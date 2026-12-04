@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice Loud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: strumento da studio, preciso e calmo, nessuna decorazione superflua.
+   IDEA: il monitor di un analizzatore vocale come quelli da sala di registrazione.
+   PICTURE: nota gigante con ago dell'intonazione, poi spettrogramma e sezione del tratto vocale che si muove.
+   COLOUR and TYPE: schermi inchiostro #0f1218, corallo dei tessuti #ff5a4e, ciano per la nota, giallo per i formanti; Hanken Grotesk.
+   LAYOUT: una colonna per il telefono; due colonne sopra 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d11);--ink:light-dark(#15171c,#eceef2);--mut:light-dark(#5b606b,#9aa1ad);--line:light-dark(#e4e5e9,#232733);--card:light-dark(#f4f5f7,#141820);--panel:#0f1218;--coral:#ff5a4e;--cyan:#35c6e6;--yel:#ffd23f;--bone:light-dark(#d9d4c7,#cfc9ba)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.hero{background:var(--panel);color:#eef1f5;padding:14px max(4vw,14px) 18px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.01em}
+.chip{font-size:13px;padding:3px 10px;border-radius:20px;background:#1e2430;color:#b9c1cf}
+.chip.on{background:#3b1614;color:#ffb3ad}
+.note{display:flex;align-items:baseline;gap:14px;margin:10px 0 2px;flex-wrap:wrap}
+#nn{font-size:clamp(72px,22vw,128px);font-weight:800;line-height:1;color:var(--cyan);transition:opacity .2s}
+#nn.off{opacity:.3}
+.nsub{display:grid;gap:2px}.nsub b{font-size:22px}.nsub span{font-size:15px;color:#9aa3b2}
+.meter{position:relative;height:30px;margin-top:10px;border-radius:6px;background:linear-gradient(90deg,#3b1614,#1b2a20 40%,#1b2a20 60%,#3b1614)}
+.meter i{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;left:50%;transition:left .08s}
+.meter span{position:absolute;top:6px;font-size:12px;color:#8e97a6}
+.vol{height:10px;margin-top:12px;border-radius:5px;background:#1e2430;overflow:hidden}
+.vol b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--yel) 70%,var(--coral))}
+.mode{margin-top:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.mode b{font-size:22px;color:var(--yel)}.mode span{color:#9aa3b2;font-size:14px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+button,.file{font:600 16px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #384152;background:#1a1f29;color:#eef1f5;cursor:pointer;display:inline-flex;align-items:center}
+button.go{background:var(--coral);border-color:var(--coral);color:#fff}
+button:focus-visible,.file:focus-within{outline:3px solid var(--cyan);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#msg{margin:10px 0 0;font-size:14px;color:#ffb3ad;min-height:0}
+main{padding:8px max(4vw,14px) 40px;display:grid;gap:22px}
+section h2{font-size:19px;margin:14px 0 4px}
+section p.h{margin:0 0 8px;color:var(--mut);font-size:14px}
+.fig{position:relative;height:200px;background:var(--panel);border-radius:10px;overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.t{height:240px}.fig.s{height:170px}.fig.v{height:230px}
+.flag{color:var(--coral);font-size:13px;margin:6px 0 0;min-height:1em}
+.tract{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.tract svg{width:100%;height:auto;display:block}
+.svgbox{background:var(--card);border-radius:10px;padding:6px}
+.bars{display:grid;gap:10px}
+.bar label{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.bar label em{font-style:normal;color:var(--mut)}
+.bar div{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar div b{display:block;height:100%;width:0;background:var(--coral);transition:width .15s}
+.bar.ct div b{background:var(--cyan)}.bar.tw div b{background:var(--yel)}
+.met{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 18px;margin:0}
+.met div{padding:8px 0;border-top:1px solid var(--line)}
+.met dt{font-size:13px;color:var(--mut)}.met dd{margin:0;font-size:22px;font-weight:600;white-space:nowrap}
+.met dd small{font-size:13px;color:var(--mut);font-weight:400}
+details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details li{margin-bottom:6px;color:var(--mut)}details b{color:var(--ink)}
+.sample{font-size:13px;color:var(--mut)}
+.types{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.types h3{font-size:14px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.trow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center;font-size:15px;margin-bottom:6px}
+.trow div{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.trow b{display:block;height:100%;width:0;background:var(--mut);transition:width .2s}
+.trow.top span{font-weight:800}.trow.top b{background:var(--coral)}.trow.tr span::after{content:" ✓";color:var(--cyan)}
+.teach{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;padding:0 14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.teach button{background:var(--coral);border-color:var(--coral);color:#fff}
+@media(max-width:520px){.types{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}.tract{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="top"><h1>Voice Loud</h1><span class="chip" id="st">In attesa</span></div>
+  <div class="note"><div id="nn" class="off">–</div><div class="nsub"><b id="nit">Canta una nota</b><span id="hz">— Hz</span></div></div>
+  <div class="meter" aria-label="Intonazione in cents"><span style="left:6px">−50 calante</span><span style="right:6px">crescente +50</span><i id="needle"></i></div>
+  <div class="vol" aria-label="Volume"><b id="volb"></b></div>
+  <div class="mode"><b id="mode">—</b><span id="modeh">Stima della qualità vocale (ipotesi)</span></div>
+  <div class="ctl">
+    <button class="go" id="mic">Avvia microfono</button>
+    <label class="file">Analizza una registrazione<input type="file" id="file" accept="audio/*"></label>
+    <button id="replay" hidden>Riascolta</button>
+    <button id="stop" hidden>Ferma</button>
+  </div>
+  <p id="msg"></p>
+</div>
+<main>
+  <section class="wide">
+    <h2>Tipo di voce</h2>
+    <p class="h" id="tmode">Modalità: regole generiche. Per risultati migliori insegna all'app la tua voce qui sotto.</p>
+    <div class="types"><div><h3>Registro</h3><div id="treg"></div></div><div><h3>Qualità</h3><div id="tqual"></div><h3 style="margin-top:12px">Distorsione</h3><div id="tdist"></div></div></div>
+    <div class="teach"><select id="tsel" aria-label="Tipo da insegnare"></select><button id="tgo">Insegna (4 s)</button><button id="tclr" style="background:var(--card);color:var(--ink);border-color:var(--line)">Cancella taratura</button></div>
+    <p class="sample" id="tinfo">Scegli un tipo, premi Insegna e canta in quel modo per 4 secondi. Ripeti per almeno due tipi.</p>
+  </section>
+  <section class="wide">
+    <h2>Intonazione nel tempo</h2>
+    <p class="h">Ultimi 6 secondi. Le righe sono i semitoni; la linea ondulata mostra il vibrato.</p>
+    <div class="fig t"><canvas id="cp"></canvas></div>
+  </section>
+  <section>
+    <h2>Spettrogramma</h2>
+    <p class="h">Frequenze da 60 Hz a 8 kHz in scala logaritmica. I puntini gialli sono i formanti stimati.</p>
+    <div class="fig"><canvas id="cs"></canvas></div>
+  </section>
+  <section>
+    <h2>Armoniche e formanti</h2>
+    <p class="h">Spettro istantaneo fino a 5 kHz, con l'inviluppo del filtro vocale (LPC) in giallo.</p>
+    <div class="fig s"><canvas id="cf"></canvas></div>
+    <p class="flag" id="fflag"></p>
+  </section>
+  <section class="wide">
+    <h2>Cosa sta facendo il tratto vocale</h2>
+    <p class="h">Sezione schematica che si muove con le stime dall'audio. È un modello, non un'immagine reale dei tuoi muscoli.</p>
+    <div class="tract">
+      <div class="svgbox">
+      <svg viewBox="0 0 360 340" role="img" aria-label="Sezione del tratto vocale">
+        <path d="M150 8C95 8 58 40 55 88L36 124Q34 131 44 133L50 135L46 150Q52 157 62 155" fill="none" stroke="var(--mut)" stroke-width="2"/>
+        <path d="M150 8C215 8 250 50 252 110C254 150 240 180 232 210C226 240 228 290 232 338" fill="none" stroke="var(--mut)" stroke-width="2"/>
+        <path d="M70 98Q120 86 190 100Q197 112 186 119L80 121Q66 112 70 98Z" fill="#202633"/>
+        <path d="M60 152L80 134Q125 124 170 128Q200 132 212 108Q226 180 216 268L194 268Q196 212 190 190Z" fill="#202633"/>
+        <path d="M214 104Q224 180 216 292" fill="none" stroke="var(--coral)" stroke-width="5" opacity=".55"/>
+        <path d="M78 129Q120 119 172 125" fill="none" stroke="var(--bone)" stroke-width="7" stroke-linecap="round"/>
+        <path id="velum" d="M170 121Q192 122 204 142Q208 154 200 158Q194 150 186 140Q178 132 168 130Z" fill="var(--coral)"/>
+        <g id="jaw"><path d="M62 160Q50 162 50 172Q52 182 60 186Q58 200 66 214Q80 228 110 230L150 236C160 260 165 300 168 338" fill="none" stroke="var(--mut)" stroke-width="2"/></g>
+        <path id="tongue" fill="var(--coral)" opacity=".9" d=""/>
+        <g id="lar">
+          <path d="M196 250Q184 232 192 220" fill="none" stroke="var(--bone)" stroke-width="5" stroke-linecap="round"/>
+          <ellipse id="aes" cx="200" cy="262" rx="13" ry="8" fill="var(--yel)" opacity="0"/>
+          <path d="M160 252L196 248L204 300L168 304Z" fill="var(--bone)" opacity=".85"/>
+          <path d="M170 278L204 276" stroke="var(--coral)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M172 304L170 338M204 300L206 338" stroke="var(--bone)" stroke-width="4"/>
+        </g>
+        <g stroke="var(--mut)" stroke-width="1" fill="none">
+          <path d="M140 104L266 70"/><path d="M200 142L266 112"/><path id="ltl" d="M150 160L266 160"/><path d="M216 210L266 205"/><path id="lal" d="M210 262L266 248"/><path id="lll" d="M204 280L266 290"/>
+        </g>
+        <g fill="var(--ink)" font-size="12" font-family="Hanken Grotesk,sans-serif">
+          <text x="270" y="74">Cavità nasale</text><text x="270" y="110">Palato molle</text><text x="270" y="124" fill="var(--mut)" font-size="11">non stimato</text>
+          <text x="270" y="164">Lingua</text><text x="270" y="209">Faringe</text><text x="270" y="252">Ariepiglottico</text><text x="270" y="294">Laringe</text><text x="270" y="308" fill="var(--mut)" font-size="11" id="larh">—</text>
+        </g>
+      </svg>
+      </div>
+      <div class="bars">
+        <svg viewBox="0 0 160 120" style="max-width:220px;margin:auto" role="img" aria-label="Corde vocali viste dall'alto">
+          <text x="80" y="12" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="Hanken Grotesk,sans-serif">Corde vocali dall'alto</text>
+          <polygon id="fl" fill="var(--coral)"/><polygon id="fr" fill="var(--coral)"/>
+          <circle cx="56" cy="108" r="6" fill="var(--bone)"/><circle cx="104" cy="108" r="6" fill="var(--bone)"/>
+        </svg>
+        <div class="bar"><label>Tiroaritenoideo (TA) <em id="tav">corde spesse</em></label><div><b id="tab"></b></div></div>
+        <div class="bar ct"><label>Cricotiroideo (CT) <em id="ctv">allungamento</em></label><div><b id="ctb"></b></div></div>
+        <div class="bar tw"><label>Twang (restringimento AES) <em id="twv">—</em></label><div><b id="twb"></b></div></div>
+        <div class="bar"><label>Chiusura delle corde <em id="clv">—</em></label><div><b id="clb"></b></div></div>
+        <button id="cal" style="background:var(--card);color:var(--ink);border-color:var(--line)">Calibra la laringe a riposo</button>
+        <span class="sample" id="calh">Parla una "a" rilassata per 3 secondi dopo aver premuto.</span>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>Vocale e forma della bocca</h2>
+    <p class="h">F1 (apertura) e F2 (lingua avanti/indietro). Le lettere sono valori medi indicativi.</p>
+    <div class="fig v"><canvas id="cv"></canvas></div>
+  </section>
+  <section>
+    <h2>Misure</h2>
+    <dl class="met" id="met"></dl>
+  </section>
+  <section class="wide">
+    <details>
+      <summary>Come vengono calcolate le stime e quanto fidarsi</summary>
+      <ul>
+        <li><b>Nota e intonazione</b> (algoritmo YIN): affidabili su voce pulita, meno su suoni molto soffiati.</li>
+        <li><b>Volume</b> in dBFS: relativo al microfono, non sono dB SPL reali. Il telefono può regolare il guadagno da solo.</li>
+        <li><b>H1–H2</b> (differenza tra prima e seconda armonica): alto indica corde sottili o falsetto, basso corde spesse o belt. Non corretto per i formanti, quindi indicativo.</li>
+        <li><b>Twang / formante del cantante</b>: energia tra 2 e 4 kHz rispetto al resto. Il restringimento ariepiglottico è dedotto da questo, non misurato.</li>
+        <li><b>Formanti</b> (LPC): attendibili sotto circa 350 Hz di fondamentale; sulle note acute si confondono con le armoniche.</li>
+        <li><b>Altezza della laringe</b>: dedotta dalla lunghezza stimata del tratto vocale rispetto alla calibrazione. Cambia anche con le labbra, quindi è un'ipotesi.</li>
+        <li><b>Tipo di voce</b>: senza taratura uso regole generiche su H1–H2, energia 2–4 kHz, chiarezza, volume, altezza della nota e della laringe. Sono indicazioni, non una diagnosi: petto/misto e testa/falsetto si confondono facilmente. Con la taratura l'app confronta la tua voce con gli esempi che le hai cantato tu, ed è molto più affidabile.</li>
+        <li><b>Distorsione (rasp, grit)</b>: misuro il rumore tra un'armonica e l'altra e le subarmoniche (metà della nota) quando il volume è alto. Riconosce che la voce è distorta, ma non distingue da dove nasce (false corde, cartilagini aritenoidi, epiglottide). Nella taratura puoi insegnare la tua distorsione come tipo a sé. Se la distorsione fa male o ti lascia rauco, fermati.</li>
+        <li><b>TA, CT e qualità vocale</b>: euristiche ispirate ai modelli Estill, con soglie provvisorie da tarare sulla tua voce.</li>
+        <li><b>Palato molle</b>: dal solo audio non si stima in modo affidabile, per ora è disegnato sollevato e non si muove.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],IT=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+const sg=x=>1/(1+Math.exp(-x)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,k)=>a==null||isNaN(a)?b:a+(b-a)*k;
+let ctx=null,an=null,src=null,stream=null,fsrc=null,fbuf=null,running=false,sr=48000,td,fd,dec=4;
+const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null};
+const hist=[],ftrail=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
+let calib=null;
+const msg=t=>$('msg').textContent=t||'';
+function status(t,on){$('st').textContent=t;$('st').classList.toggle('on',!!on)}
+function ensureCtx(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();}
+function makeAn(){sr=ctx.sampleRate;an=ctx.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;td=new Float32Array(8192);fd=new Float32Array(4096);dec=Math.max(1,Math.round(sr/11000));specMap=null}
+function stop(){running=false;try{src&&src.disconnect()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());try{fsrc&&fsrc.stop()}catch(e){}src=stream=fsrc=null;$('stop').hidden=true;status('Fermo')}
+async function startMic(){ensureCtx();stop();msg('');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('Questo browser non permette di usare il microfono qui. Usa "Analizza una registrazione".');return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){msg('Il microfono è bloccato in questa pagina (succede nell\'anteprima di Claude). Puoi intanto analizzare una registrazione fatta col telefono.');status('Microfono bloccato');return}
+  makeAn();src=ctx.createMediaStreamSource(stream);src.connect(an);running=true;$('stop').hidden=false;status('Microfono attivo',1)}
+function playFile(){if(!fbuf)return;ensureCtx();stop();makeAn();fsrc=ctx.createBufferSource();fsrc.buffer=fbuf;fsrc.connect(an);fsrc.connect(ctx.destination);
+  const me=fsrc;fsrc.onended=()=>{if(fsrc===me){running=false;$('stop').hidden=true;status('Registrazione finita')}};fsrc.start();running=true;$('stop').hidden=false;$('replay').hidden=false;status('Analisi registrazione',1)}
+$('mic').onclick=startMic;$('stop').onclick=stop;$('replay').onclick=playFile;
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;ensureCtx();msg('Carico il file…');
+  try{fbuf=await ctx.decodeAudioData(await f.arrayBuffer());msg('');playFile()}catch(err){msg('Non riesco a leggere questo file audio. Prova un formato MP3, WAV o M4A.')}};
+$('cal').onclick=()=>{calib={s:0,n:0,until:performance.now()+3000};$('calh').textContent='Calibrazione in corso: parla una "a" rilassata…'};
+
+const yd=new Float32Array(2048);
+function yin(x){const W=x.length>>1,tmin=Math.max(2,Math.floor(sr/1400)),tmax=Math.min(W-2,Math.floor(sr/60));let run=0,best=-1;yd[0]=1;
+  for(let t=1;t<=tmax;t++){let s=0;for(let i=0;i<W;i++){const d=x[i]-x[i+t];s+=d*d}run+=s;yd[t]=run?s*t/run:1}
+  for(let t=tmin;t<=tmax;t++){if(yd[t]<.15){while(t<tmax&&yd[t+1]<yd[t])t++;best=t;break}}
+  if(best<0){let m=9;for(let t=tmin;t<=tmax;t++)if(yd[t]<m){m=yd[t];best=t}}
+  {const h=Math.round(best/2);if(h-2>=tmin){let mi=h;for(let t=h-2;t<=h+2;t++)if(yd[t]<yd[mi])mi=t;if(yd[mi]<.5&&yd[mi]<yd[best]+.35)best=mi}}
+  const a=yd[best-1],b=yd[best],c=yd[best+1],den=a-2*b+c,sh=den?.5*(a-c)/den:0;return{f:sr/(best+sh),clar:cl(1-b,0,1)}}
+function lpc(x){const n=Math.floor(x.length/dec),fs=sr/dec,y=new Float64Array(n),p=12;
+  for(let i=0;i<n;i++){let s=0;for(let k=0;k<dec;k++)s+=x[i*dec+k];y[i]=s/dec}
+  for(let i=n-1;i>0;i--)y[i]-=.97*y[i-1];for(let i=0;i<n;i++)y[i]*=.54-.46*Math.cos(2*Math.PI*i/(n-1));
+  const r=new Float64Array(p+1);for(let l=0;l<=p;l++){let s=0;for(let i=l;i<n;i++)s+=y[i]*y[i-l];r[l]=s}
+  if(r[0]<=1e-12)return null;r[0]*=1.0001;let a=new Float64Array(p+1);a[0]=1;let e=r[0];
+  for(let i=1;i<=p;i++){let acc=r[i];for(let j=1;j<i;j++)acc+=a[j]*r[i-j];const k=-acc/e,na=a.slice();for(let j=1;j<i;j++)na[j]=a[j]+k*a[i-j];na[i]=k;a=na;e*=(1-k*k);if(e<=0)return null}
+  const M=220,fmax=Math.min(5000,fs/2),env=new Float32Array(M);
+  for(let m=0;m<M;m++){const w=2*Math.PI*(m/(M-1))*fmax/fs;let re=0,im=0;for(let j=0;j<=p;j++){re+=a[j]*Math.cos(w*j);im-=a[j]*Math.sin(w*j)}env[m]=-10*Math.log10(re*re+im*im+1e-12)}
+  const F=[];for(let m=1;m<M-1&&F.length<3;m++){if(env[m]>env[m-1]&&env[m]>=env[m+1]){const a1=env[m-1],b1=env[m],c1=env[m+1],d=a1-2*b1+c1,o=d?.5*(a1-c1)/d:0,f=(m+o)/(M-1)*fmax;if(f>180)F.push(f)}}
+  return{env,F,fmax}}
+const bin=()=>sr/8192;
+function pk(f){const b=Math.round(f/bin()),w=Math.max(2,Math.round(f*.03/bin()));let m=-200;for(let i=b-w;i<=b+w;i++)if(i>0&&i<fd.length&&fd[i]>m)m=fd[i];return m}
+function band(a,b){let s=0;for(let i=Math.max(1,Math.round(a/bin()));i<=Math.min(fd.length-1,Math.round(b/bin()));i++)s+=10**(fd[i]/10);return s}
+
+function frame(now){
+  an.getFloatTimeDomainData(td);an.getFloatFrequencyData(fd);
+  const x=td.subarray(8192-2048);let r=0;for(let i=0;i<x.length;i++)r+=x[i]*x[i];const db=10*Math.log10(r/x.length+1e-12);
+  S.db=sm(S.db,db,.35);const p=yin(x),voiced=db>-55&&(p.clar>.55||(db>-32&&p.clar>.35))&&p.f>60&&p.f<1400;S.voiced=voiced;S.clar=sm(S.clar,p.clar,.2);
+  let m=null;
+  if(voiced){{let ev=0,od=0;for(let k=1;k<=16&&k*p.f<5000;k++){const q=10**(pk(k*p.f)/10);k%2?od+=q:ev+=q}if(p.f*2<1400&&ev>od*2.5)p.f*=2}
+    if(S.f0&&Math.abs(Math.log2(p.f/S.f0))>.3)S.f0=p.f;S.f0=sm(S.f0||p.f,p.f,.5);m=69+12*Math.log2(S.f0/440);S.m=m;
+    {const hd=pk(S.f0)-pk(2*S.f0);if(isFinite(hd))S.h1h2=sm(S.h1h2,hd,.2)}
+    {const P=f=>10**(pk(f)/10);let hp=0,ip=0;for(let k=1;k<=8&&k*S.f0<4500;k++){hp+=P(k*S.f0);ip+=P((k+.5)*S.f0)}const ihr=10*Math.log10((hp+1e-20)/(ip+1e-20)),shr=10*Math.log10((P(.5*S.f0)+P(1.5*S.f0)+1e-20)/(P(S.f0)+P(2*S.f0)+1e-20));if(isFinite(ihr))S.ihr=sm(S.ihr,ihr,.2);if(isFinite(shr))S.shr=sm(S.shr,shr,.2)}
+    const L=lpc(x);if(L){S.env=L.env;S.fmax=L.fmax;S.envMax=Math.max(...L.env);if(L.F.length>=2){S.F=S.F?S.F.map((v,i)=>L.F[i]?sm(v,L.F[i],.25):v):L.F.slice();
+      const ls=L.F.map((f,i)=>(2*i+1)*35000/(4*f)).filter(v=>v>9&&v<24);if(ls.length)S.vtl=sm(S.vtl,ls.reduce((a,b)=>a+b)/ls.length,.1);
+      ftrail.push([S.F[0],S.F[1]]);if(ftrail.length>40)ftrail.shift()}}
+    const lo=band(80,2000),hi=band(2000,4000);S.sf=sm(S.sf,10*Math.log10(hi/lo+1e-12),.2);
+    let num=0,den=0;for(let i=Math.round(80/bin());i<Math.round(8000/bin())&&i<fd.length;i++){const q=10**(fd[i]/10);num+=q*i*bin();den+=q}S.cent=sm(S.cent,num/(den||1),.2);
+    if(calib&&S.vtl){calib.s+=S.vtl;calib.n++}}
+  if(calib&&now>calib.until){if(calib.n>10){base=calib.s/calib.n;try{localStorage.setItem('vl-base',base)}catch(e){}$('calh').textContent='Calibrato: tratto vocale a riposo circa '+base.toFixed(1)+' cm.'}else $('calh').textContent='Non ho sentito abbastanza voce, riprova.';calib=null}
+  hist.push({t:now,m});while(hist.length&&now-hist[0].t>6200)hist.shift();
+  const rec=hist.filter(h=>h.m!=null&&now-h.t<1500);S.vib=null;
+  if(rec.length>30){const n=rec.length,t0=rec[0].t,xs=rec.map(h=>(h.t-t0)/1000),ys=rec.map(h=>h.m*100),mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
+    let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2}const k=sxy/(sxx||1),res=ys.map((y,i)=>y-my-k*(xs[i]-mx));
+    let zc=0;for(let i=1;i<n;i++)if((res[i-1]<0)!==(res[i]<0))zc++;const dur=xs[n-1]-xs[0],rate=zc/2/dur,ext=(Math.max(...res)-Math.min(...res))/2;
+    if(rate>3&&rate<9&&ext>15&&ext<200)S.vib={rate,ext}}
+  const h=S.h1h2??6;S.cq=cl((S.clar-.6)/.35,0,1)*cl((14-h)/16,0,1);
+  S.ta=cl(cl((10-h)/14,0,1)*.7+cl((S.db+40)/30,0,1)*.3,0,1);S.ct=S.m==null?0:cl((S.m-45)/32,0,1);S.tw=cl((S.sf+26)/16,0,1);S.dist=S.voiced&&S.ihr!=null?sg((S.db+32)/4)*Math.max(sg((18-S.ihr)/3),sg(((S.shr??-30)+14)/3),sg((.86-S.clar)/.03)*sg((S.db+26)/3)):0;
+}
+
+const TY=[['petto','Petto','r'],['misto','Misto','r'],['testa','Testa','r'],['falsetto','Falsetto','r'],['damping','Damping','r'],['belt','Belting','q'],['twang','Twang','q'],['sob','Sob / opera','q'],['soff','Soffiato','q'],['speech','Speech','q'],['dist','Distorsione (rasp / grit)','d']];
+const TS={};let train={};try{train=JSON.parse(localStorage.getItem('vl-train')||'{}')}catch(e){}
+let teach=null;
+const lyv=()=>S.vtl?(S.vtl-base)*12:0;
+function vec(){return[(S.m??60)/8,(S.h1h2??6)/3,S.sf/4,S.clar*20,S.db/6,lyv()/6,S.cent/400,(S.ihr??25)/4,(S.shr??-25)/4]}
+function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.dist),ly=lyv();
+  return{petto:sg((3.5-h)/1.5)*c*sg((72-m)/3),misto:Math.exp(-((h-5.5)**2)/6)*c,testa:sg((h-7)/1.5)*c*sg((S.sf+24)/3),falsetto:sg((h-9)/1.5)*sg((-22-S.sf)/3),
+    damping:sg((m-77)/2)*sg((h-4)/2),belt:sg((3-h)/1.5)*sg((S.sf+17)/3)*sg((S.db+28)/4)*sg((m-60)/3),twang:sg((S.sf+14)/2.5),
+    sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:sg((.75-S.clar)/.04)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5)}}
+function trained(){const ks=Object.keys(train);if(ks.length<2)return null;const v=vec(),o={};ks.forEach(k=>{if(train[k].length!==v.length){o[k]=0;return}const d=train[k].reduce((a,x,i)=>a+(x-v[i])**2,0);o[k]=Math.exp(-d/8)});const mx=Math.max(...Object.values(o))||1;ks.forEach(k=>o[k]/=mx);return o}
+function classify(now){if(teach){if(S.voiced){teach.s.push(vec())}if(now>teach.until){if(teach.s.length>20){const n=teach.s.length;train[teach.k]=teach.s[0].map((_,i)=>teach.s.reduce((a,x)=>a+x[i],0)/n);try{localStorage.setItem('vl-train',JSON.stringify(train))}catch(e){}$('tinfo').textContent='Imparato: '+TY.find(t=>t[0]===teach.k)[1]+'. Tipi insegnati: '+Object.keys(train).length+'.'}else $('tinfo').textContent='Non ho sentito abbastanza voce, riprova cantando più a lungo.';teach=null;buildTypes()}}
+  const tr=trained(),r=S.voiced?(tr||rules()):{};TY.forEach(([k])=>TS[k]=sm(TS[k]||0,r[k]||0,.12))}
+function buildTypes(){const tr=Object.keys(train).length>=2,row=([k,l])=>(!tr||train[k])?`<div class="trow${train[k]?' tr':''}" id="r-${k}"><span>${l}</span><div><b></b></div></div>`:'';
+  $('treg').innerHTML=TY.filter(t=>t[2]==='r').map(row).join('');$('tqual').innerHTML=TY.filter(t=>t[2]==='q').map(row).join('');$('tdist').innerHTML=TY.filter(t=>t[2]==='d').map(row).join('');
+  $('tmode').textContent=tr?'Modalità: la tua taratura ('+Object.keys(train).length+' tipi). Confronto la voce con quello che mi hai insegnato.':'Modalità: regole generiche. Per risultati migliori insegna all\'app la tua voce qui sotto.'}
+$('tsel').innerHTML=TY.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+$('tgo').onclick=()=>{if(!running){$('tinfo').textContent='Prima avvia il microfono o una registrazione.';return}teach={k:$('tsel').value,s:[],until:performance.now()+4000};$('tinfo').textContent='Ascolto… canta in '+$('tsel').selectedOptions[0].text+' per 4 secondi.'};
+$('tclr').onclick=()=>{train={};try{localStorage.removeItem('vl-train')}catch(e){}buildTypes();$('tinfo').textContent='Taratura cancellata.'};
+buildTypes();
+function top(g){let b=null;TY.forEach(t=>{if(t[2]===g&&document.getElementById('r-'+t[0])&&(!b||TS[t[0]]>TS[b[0]]))b=t});return b&&TS[b[0]]>.3?b:null}
+function drawTypes(){TY.forEach(([k])=>{const e=document.getElementById('r-'+k);if(e)e.querySelector('b').style.width=Math.round((TS[k]||0)*100)+'%'});
+  ['r','q'].forEach(g=>{const t=top(g);TY.forEach(x=>{if(x[2]===g){const e=document.getElementById('r-'+x[0]);if(e)e.classList.toggle('top',!!t&&t[0]===x[0])}})})}
+function modeOf(){if(!S.voiced)return['—','Tipo di voce stimato'];const a=top('r'),b=top('q');return[[a&&a[1],b&&b[1],(TS.dist||0)>.5&&'distorta'].filter(Boolean).join(' · ')||'Incerto',Object.keys(train).length>=2?'Secondo la tua taratura':'Stima con regole generiche (ipotesi)']}
+
+const fits=new Map();
+function fit(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const g=c.getContext('2d');fits.set(c,{g,W:r.width,H:r.height,d});if(c.id==='cs'){specMap=null;g.fillStyle='#0f1218';g.fillRect(0,0,c.width,c.height)}}
+const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));['cp','cs','cf','cv'].forEach(id=>ro.observe($(id)));
+const cmap=(()=>{const st=[[0,[15,18,24]],[.3,[34,36,120]],[.55,[160,30,120]],[.8,[255,106,61]],[1,[255,233,138]]],o=[];for(let i=0;i<256;i++){const v=i/255;let k=0;while(k<st.length-2&&v>st[k+1][0])k++;const [a,ca]=st[k],[b,cb]=st[k+1],f=(v-a)/(b-a);o.push(ca.map((c,j)=>Math.round(c+(cb[j]-c)*f)))}return o})();
+let specMap=null;
+function drawSpec(){const c=$('cs'),o=fits.get(c);if(!o)return;const g=o.g,w=c.width,h=c.height;
+  if(!specMap||specMap.length!==h){specMap=new Int32Array(h);for(let y=0;y<h;y++){const f=60*(8000/60)**(1-y/(h-1));specMap[y]=Math.round(f/bin())}}
+  const step=Math.max(1,Math.round(o.d*1.5));g.setTransform(1,0,0,1,0,0);g.drawImage(c,-step,0);const im=g.createImageData(step,h);
+  for(let y=0;y<h;y++){const v=cl(Math.round((fd[Math.min(fd.length-1,specMap[y])]+100)/75*255),0,255),col=cmap[v];for(let s=0;s<step;s++){const q=(y*step+s)*4;im.data[q]=col[0];im.data[q+1]=col[1];im.data[q+2]=col[2];im.data[q+3]=255}}
+  g.putImageData(im,w-step,0);
+  if(S.voiced&&S.F){g.fillStyle='#ffd23f';S.F.forEach(f=>{const y=(1-Math.log(f/60)/Math.log(8000/60))*(h-1);g.fillRect(w-step-1,y-1.5*o.d,step+1,3*o.d)})}}
+function drawPitch(now){const o=fits.get($('cp'));if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
+  const ms=hist.filter(h=>h.m!=null).map(h=>h.m).sort((a,b)=>a-b),c=ms.length?Math.round(ms[ms.length>>1]):60,lo=c-8,hi=c+8,y=m=>H*(1-(m-lo)/(hi-lo));
+  g.font='12px Hanken Grotesk,sans-serif';g.textBaseline='middle';
+  for(let m=lo;m<=hi;m++){const n=((m%12)+12)%12,nat=!NN[n].includes('♯');g.strokeStyle=n===0?'#3a4356':nat?'#232a37':'#171c25';g.lineWidth=1;g.beginPath();g.moveTo(40,y(m));g.lineTo(W,y(m));g.stroke();
+    if(nat&&W>300||n===0){g.fillStyle=n===0?'#c9d1de':'#6f7889';g.fillText(NN[n]+(Math.floor(m/12)-1),6,y(m))}}
+  g.strokeStyle='#35c6e6';g.lineWidth=2.5;g.lineJoin='round';g.beginPath();let pen=false;
+  for(const h of hist){const xx=40+(W-40)*(1-(now-h.t)/6000);if(h.m==null||h.m<lo-1||h.m>hi+1){pen=false;continue}const yy=y(h.m);pen?g.lineTo(xx,yy):g.moveTo(xx,yy);pen=true}g.stroke()}
+function drawFreq(){const o=fits.get($('cf'));if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
+  const T=18,X=f=>W*f/5000,Y=d=>T+(H-T-14)*(1-(d+100)/80);g.font='11px Hanken Grotesk,sans-serif';g.fillStyle='#6f7889';
+  for(let k=1;k<5;k++){g.fillRect(X(k*1000),H-14,1,4);g.fillText(k+' kHz',X(k*1000)+3,H-5)}
+  if(!fd)return;g.beginPath();g.moveTo(0,H-14);for(let i=1;i*bin()<=5000;i++)g.lineTo(X(i*bin()),Y(cl(fd[i],-100,-20)));g.lineTo(W,H-14);g.closePath();g.fillStyle='rgba(53,198,230,.35)';g.fill();
+  if(S.voiced&&S.env){let sm=-200;for(let i=1;i*bin()<=5000;i++)sm=Math.max(sm,fd[i]);const off=sm+3-S.envMax;g.strokeStyle='#ffd23f';g.lineWidth=2;g.beginPath();S.env.forEach((v,i)=>{const xx=X(i/(S.env.length-1)*S.fmax),yy=Y(v+off);i?g.lineTo(xx,yy):g.moveTo(xx,yy)});g.stroke();
+    g.fillStyle='#ffffff';for(let k=1;k*S.f0<5000;k++)g.fillRect(X(k*S.f0)-.5,H-20,1.5,6);
+    if(S.F){g.fillStyle='#ffd23f';S.F.forEach((f,i)=>{g.fillRect(X(f),T,1,H-T-14);g.fillText('F'+(i+1),cl(X(f)-7,0,W-18),10)})}}}
+const VW=[['i',300,2250],['e',380,2000],['ɛ',520,1800],['a',750,1300],['ɔ',560,950],['o',400,800],['u',320,700]];
+function drawVowel(){const o=fits.get($('cv'));if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
+  const X=f2=>24+(W-48)*(1-(f2-600)/2000),Y=f1=>20+(H-44)*(f1-200)/800;g.font='12px Hanken Grotesk,sans-serif';g.fillStyle='#6f7889';
+  g.fillText('lingua avanti',8,H-8);g.textAlign='right';g.fillText('lingua indietro',W-8,H-8);g.textAlign='left';
+  g.font='600 20px Hanken Grotesk,sans-serif';g.fillStyle='#4b5466';g.textAlign='center';VW.forEach(([v,f1,f2])=>g.fillText(v,X(f2),Y(f1)+6));g.textAlign='left';
+  ftrail.forEach(([a,b],i)=>{if(!a||!b)return;g.fillStyle=`rgba(255,210,63,${(i+1)/ftrail.length*.6})`;g.beginPath();g.arc(X(cl(b,600,2600)),Y(cl(a,200,1000)),i===ftrail.length-1?7:3,0,7);g.fill()})}
+
+function drawTract(t){const F=S.F||[500,1500],fr=cl((F[1]-700)/1700,0,1),op=cl((F[0]-250)/650,0,1),dx=178-fr*58,dy=150+op*34;
+  $('tongue').setAttribute('d',`M66 166Q${dx-46} ${dy-10} ${dx} ${dy}Q${dx+26} ${dy+2} 190 192Q197 222 194 256L150 256Q100 214 66 176Z`);
+  $('jaw').setAttribute('transform',`translate(0 ${op*12})`);$('ltl').setAttribute('d',`M${dx} ${dy+4}L266 160`);
+  const ly=S.vtl?cl((S.vtl-base)*12,-26,26):0;$('lar').setAttribute('transform',`translate(0 ${ly})`);$('lal').setAttribute('d',`M210 ${262+ly}L266 248`);$('lll').setAttribute('d',`M204 ${280+ly}L266 290`);
+  $('larh').textContent=!S.vtl?'—':ly<-8?'alta (stima)':ly>8?'bassa (stima)':'neutra (stima)';$('aes').setAttribute('opacity',(S.voiced?S.tw*.9:0).toFixed(2));
+  const th=4+S.ta*12,amp=S.voiced?cl((S.db+50)/40,0,1)*(1-S.cq*.7)*5:0,gap=(S.voiced?2+(1-S.cq)*8:16)+amp*Math.abs(Math.sin(t/40));
+  $('fl').setAttribute('points',`80,22 ${56-gap/2-th},104 ${56-gap/2+2},104 ${80-.3},24`);$('fr').setAttribute('points',`80,22 ${104+gap/2+th},104 ${104+gap/2-2},104 ${80+.3},24`);
+  const bars=[['tab',S.ta],['ctb',S.ct],['twb',S.tw],['clb',S.cq]];bars.forEach(([id,v])=>$(id).style.width=(S.voiced?v*100:0)+'%');
+  $('tav').textContent=S.ta>.6?'corde spesse':S.ta<.35?'corde sottili':'intermedio';$('ctv').textContent=S.ct>.6?'molto attivo':S.ct<.3?'poco attivo':'medio';
+  $('twv').textContent=S.voiced?(S.tw>.6?'forte':S.tw>.3?'presente':'assente'):'—';$('clv').textContent=S.voiced?Math.round(S.cq*100)+'%':'—'}
+
+function hud(){const nn=$('nn');if(S.m!=null){const r=Math.round(S.m),n=((r%12)+12)%12,ce=Math.round((S.m-r)*100);nn.textContent=NN[n]+(Math.floor(r/12)-1);nn.classList.toggle('off',!S.voiced);
+    $('nit').textContent=IT[n]+' · '+(ce>0?'+':'')+ce+' cents';$('hz').textContent=S.f0.toFixed(1)+' Hz';$('needle').style.left=cl(50+ce,0,100)+'%'}
+  $('volb').style.width=cl((S.db+70)/70*100,0,100)+'%';const [md,mh]=modeOf();$('mode').textContent=md;$('modeh').textContent=mh;
+  $('fflag').textContent=S.voiced&&S.f0>350?'Nota acuta: i formanti qui sono poco affidabili.':'';
+  const v=S.voiced,F=S.F,rows=[['Volume',S.db>-99?S.db.toFixed(0):'—','dBFS'],['Chiarezza (periodicità)',v?Math.round(S.clar*100):'—','%'],['H1–H2',v&&S.h1h2!=null?S.h1h2.toFixed(1):'—','dB'],
+    ['Formante del cantante',v?S.sf.toFixed(0):'—','dB'],['Brillantezza',v?Math.round(S.cent):'—','Hz'],['Vibrato',S.vib?S.vib.rate.toFixed(1):'—',S.vib?'Hz · ±'+Math.round(S.vib.ext)+' c':''],
+    ['F1 / F2',v&&F?Math.round(F[0])+' / '+Math.round(F[1]):'—','Hz'],['F3',v&&F&&F[2]?Math.round(F[2]):'—','Hz'],['Distorsione',v?Math.round(S.dist*100):'—','%'],['Armoniche / rumore tra armoniche',v&&S.ihr!=null?S.ihr.toFixed(0):'—','dB'],['Subarmoniche',v&&S.shr!=null?S.shr.toFixed(0):'—','dB'],['Tratto vocale',S.vtl?S.vtl.toFixed(1):'—','cm']];
+  $('met').innerHTML=rows.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
+
+let last=0;
+function loop(t){requestAnimationFrame(loop);if(running&&an){frame(t);drawSpec();classify(t)}else if(!running&&S.voiced){S.voiced=false}
+  drawPitch(t);drawFreq();drawVowel();drawTract(t);if(t-last>120){hud();drawTypes();last=t}}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
