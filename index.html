@@ -68,6 +68,11 @@ details li{margin-bottom:6px;color:var(--mut)}details b{color:var(--ink)}
 .teach{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;padding:0 14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .teach button{background:var(--coral);border-color:var(--coral);color:#fff}
+#rec.on{background:#c0281e;border-color:#c0281e}
+.rrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.rrow span{flex:1 1 10em;font-size:15px}.rrow small{color:var(--mut)}
+.rrow button,.rrow a{font:600 15px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.empty{color:var(--mut);font-size:15px}
 @media(max-width:520px){.types{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}.tract{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -83,6 +88,7 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
   <div class="ctl">
     <button class="go" id="mic">Avvia microfono</button>
     <label class="file">Analizza una registrazione<input type="file" id="file" accept="audio/*"></label>
+    <button id="rec">● Registra</button>
     <button id="replay" hidden>Riascolta</button>
     <button id="stop" hidden>Ferma</button>
   </div>
@@ -168,6 +174,11 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
     <dl class="met" id="met"></dl>
   </section>
   <section class="wide">
+    <h2>Le tue registrazioni</h2>
+    <p class="h">Restano salvate in questo browser del telefono. Analizza le riascolta passando di nuovo dai grafici; Scarica le salva come file.</p>
+    <div id="recs"></div>
+  </section>
+  <section class="wide">
     <details>
       <summary>Come vengono calcolate le stime e quanto fidarsi</summary>
       <ul>
@@ -198,7 +209,7 @@ const msg=t=>$('msg').textContent=t||'';
 function status(t,on){$('st').textContent=t;$('st').classList.toggle('on',!!on)}
 function ensureCtx(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();}
 function makeAn(){sr=ctx.sampleRate;an=ctx.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;td=new Float32Array(8192);fd=new Float32Array(4096);dec=Math.max(1,Math.round(sr/11000));specMap=null}
-function stop(){running=false;try{src&&src.disconnect()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());try{fsrc&&fsrc.stop()}catch(e){}src=stream=fsrc=null;$('stop').hidden=true;status('Fermo')}
+function stop(){if(mr&&mr.state!=='inactive')mr.stop();running=false;try{src&&src.disconnect()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());try{fsrc&&fsrc.stop()}catch(e){}src=stream=fsrc=null;$('stop').hidden=true;status('Fermo')}
 async function startMic(){ensureCtx();stop();msg('');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('Questo browser non permette di usare il microfono qui. Usa "Analizza una registrazione".');return}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
@@ -206,7 +217,31 @@ async function startMic(){ensureCtx();stop();msg('');
   makeAn();src=ctx.createMediaStreamSource(stream);src.connect(an);running=true;$('stop').hidden=false;status('Microfono attivo',1)}
 function playFile(){if(!fbuf)return;ensureCtx();stop();makeAn();fsrc=ctx.createBufferSource();fsrc.buffer=fbuf;fsrc.connect(an);fsrc.connect(ctx.destination);
   const me=fsrc;fsrc.onended=()=>{if(fsrc===me){running=false;$('stop').hidden=true;status('Registrazione finita')}};fsrc.start();running=true;$('stop').hidden=false;$('replay').hidden=false;status('Analisi registrazione',1)}
-$('mic').onclick=startMic;$('stop').onclick=stop;$('replay').onclick=playFile;
+$('mic').onclick=startMic;
+let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
+function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
+function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}})}
+const mem=[];
+async function allRecs(){const a=db?await tx('readonly',st=>st.getAll()):null;return(a||mem).slice().sort((x,y)=>y.id-x.id)}
+const p2=n=>String(n).padStart(2,'0'),fdate=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes()),fdur=s=>Math.floor(s/60)+':'+p2(Math.round(s%60));
+async function renderRecs(){const L=await allRecs();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+  if(!L.length){$('recs').innerHTML='<p class="empty">Nessuna registrazione. Premi "● Registra" in alto mentre canti.</p>';return}
+  $('recs').innerHTML=L.map(r=>{const u=URL.createObjectURL(r.blob);urls.push(u);const d=new Date(r.id),ext=(r.blob.type||'').includes('mp4')?'m4a':(r.blob.type||'').includes('ogg')?'ogg':'webm';
+    return`<div class="rrow"><span>${fdate(d)} <small>${fdur(r.dur)}</small></span><button data-a="${r.id}">Analizza</button><a href="${u}" download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
+$('recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const L=await allRecs();
+  if(b.dataset.a){const r=L.find(x=>x.id==b.dataset.a);if(!r)return;ensureCtx();msg('Carico la registrazione…');try{fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());msg('');playFile();window.scrollTo({top:0,behavior:'smooth'})}catch(err){msg('Questo browser non riesce a rileggere la registrazione. Prova a scaricarla.')}}
+  if(b.dataset.d){if(b.dataset.sure){const id=+b.dataset.d;if(db)await tx('readwrite',st=>st.delete(id));else mem.splice(mem.findIndex(x=>x.id===id),1);renderRecs()}else{b.dataset.sure=1;b.textContent='Conferma eliminazione'}}};
+$('rec').onclick=async()=>{if(mr&&mr.state!=='inactive'){mr.stop();return}
+  if(!stream){await startMic();if(!stream)return}
+  if(!window.MediaRecorder){msg('Questo browser non permette di registrare.');return}
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  try{mr=new MediaRecorder(stream,type?{mimeType:type}:undefined)}catch(e){msg('Non riesco ad avviare la registrazione.');return}
+  chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{clearInterval(rtim);$('rec').textContent='● Registra';$('rec').classList.remove('on');const dur=(performance.now()-rt0)/1000,blob=new Blob(chunks,{type:mr.mimeType||type||'audio/webm'});mr=null;
+    if(blob.size<1000)return;const r={id:Date.now(),dur,blob};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);renderRecs();msg('Registrazione salvata ('+fdur(dur)+'). La trovi in fondo alla pagina.')};
+  mr.start(1000);rt0=performance.now();$('rec').classList.add('on');$('rec').textContent='■ Ferma 0:00';rtim=setInterval(()=>$('rec').textContent='■ Ferma '+fdur((performance.now()-rt0)/1000),500)};
+idb().then(d=>{db=d;renderRecs()});
+$('stop').onclick=stop;$('replay').onclick=playFile;
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;ensureCtx();msg('Carico il file…');
   try{fbuf=await ctx.decodeAudioData(await f.arrayBuffer());msg('');playFile()}catch(err){msg('Non riesco a leggere questo file audio. Prova un formato MP3, WAV o M4A.')}};
 $('cal').onclick=()=>{calib={s:0,n:0,until:performance.now()+3000};$('calh').textContent='Calibrazione in corso: parla una "a" rilassata…'};
