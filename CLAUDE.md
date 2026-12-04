@@ -1,0 +1,18 @@
+# Voice Loud
+
+App web in un solo file (`index.html`, nessuna libreria) per analizzare la voce cantata in tempo reale. Pubblicata con GitHub Pages dal branch `main`: ogni push su `main` va online.
+
+## Regola: test prima di ogni modifica pubblicata
+- Prima di ogni commit su `main` esegui `npm test` e pubblica solo se passa tutto. Se Chromium di Playwright non è installato, usa `CHROME_PATH=/usr/bin/google-chrome npm test`.
+- Ogni nuova opzione, pulsante o misura deve avere il suo test in `tests/page.test.js` (o `tests/browser.test.js` se serve un browser vero). Ogni difetto corretto deve avere un test che lo avrebbe trovato.
+- Non indebolire o saltare un test per farlo passare: se una soglia cambia, cambia il test insieme al motivo nel messaggio di commit.
+
+## Come sono fatti i test
+- `tests/synth.js`: voci sintetiche con caratteristiche note (pulita, falsetto, twang, belt, soffiato, distorta, vibrato). Verificano che l'app si comporti come progettato, non che le soglie siano giuste per la voce reale di Aldo.
+- `tests/dsp.test.js`: nota (YIN) e formanti (LPC) su segnali noti.
+- `tests/page.test.js`: ogni pulsante e opzione in jsdom con microfono, file e registratore simulati.
+- `tests/browser.test.js`: Chrome vero con microfono finto (file WAV), schermo da telefono 360px e 390px, registrazione vera, download, salvataggio in IndexedDB, layout a 1280px.
+- La pagina espone `window.VoiceLoud` (stato e funzioni di analisi) solo per i test.
+
+## Utente
+Aldo, baritono, interessato alla voce distorta grunge. Usa l'app dal telefono. Scrive in italiano.

@@ -1,0 +1,45 @@
+// Apre index.html in jsdom con microfono, audio, canvas e registratore simulati.
+const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');
+const HTML=fs.readFileSync(process.env.HTML||process.env.HTML||process.env.HTML||process.env.HTML||path.join(__dirname,'..','index.html'),'utf8');
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len;for(let i=0;i<n;i+=len)for(let j=0;j<len/2;j++){const c=Math.cos(a*j),s=Math.sin(a*j),k=i+j+len/2,vr=re[k]*c-im[k]*s,vi=re[k]*s+im[k]*c;re[k]=re[i+j]-vr;im[k]=im[i+j]-vi;re[i+j]+=vr;im[i+j]+=vi}}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pages=new Set();
+function closeAll(){for(const w of pages){try{w.close()}catch(e){}}pages.clear()}
+async function open(opt={}){
+  const errors=[],feed={sig:new Float32Array(48000),mic:new Float32Array(48000),pos:0},files={},st={mic:opt.mic??'ok',decodeFails:false,rec:opt.recorder!==false};
+  const dom=new JSDOM(HTML,{url:'https://test.local/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
+    if(opt.storage)for(const[k,v]of Object.entries(opt.storage))w.localStorage.setItem(k,v);
+    w.ResizeObserver=class{constructor(cb){this.cb=cb}observe(e){w.setTimeout(()=>this.cb([{target:e}]),0)}disconnect(){}};
+    w.HTMLCanvasElement.prototype.getContext=function(){return new Proxy({},{get:(o,k)=>k==='createImageData'?(a,b)=>({data:new Uint8ClampedArray(a*b*4)}):(k in o?o[k]:()=>{}),set:(o,k,v)=>{o[k]=v;return true}})};
+    w.HTMLElement.prototype.getBoundingClientRect=()=>({width:360,height:200,top:0,left:0});
+    w.scrollTo=()=>{};
+    const read=n=>{const s=feed.sig,o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=s[(feed.pos+i)%s.length];return o};
+    class An{constructor(){this.fftSize=8192}getFloatTimeDomainData(a){a.set(read(a.length))}
+      getFloatFrequencyData(a){const n=a.length*2,x=read(n),re=new Float64Array(n),im=new Float64Array(n);for(let i=0;i<n;i++)re[i]=x[i]*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));fft(re,im);
+        for(let i=0;i<a.length;i++)a[i]=20*Math.log10(Math.hypot(re[i],im[i])/n*2+1e-12);feed.pos=(feed.pos+800)%feed.sig.length}
+      connect(){}disconnect(){}}
+    w.AudioContext=class{constructor(){this.sampleRate=48000;this.state='running';this.destination={}}resume(){}createAnalyser(){return new An()}
+      createMediaStreamSource(){feed.sig=feed.mic;feed.pos=0;return{connect(){},disconnect(){}}}
+      async decodeAudioData(buf){if(st.decodeFails)throw new Error('bad');return{duration:files.next.length/48000,data:files.next}}
+      createBufferSource(){const s={buffer:null,onended:null,connect(){},disconnect(){},start(){feed.sig=s.buffer.data;feed.pos=0;s.t=w.setTimeout(()=>s.onended&&s.onended(),opt.fileMs||2500)},stop(){w.clearTimeout(s.t);s.onended&&s.onended()}};return s}};
+    if(st.mic==='none')delete w.navigator.mediaDevices;
+    else w.navigator.mediaDevices={getUserMedia:async()=>{if(st.mic==='deny')throw new Error('NotAllowedError');return{getTracks:()=>[{stop(){}}]}}};
+    if(st.rec)w.MediaRecorder=class{static isTypeSupported(t){return t==='audio/webm'}constructor(s,o){this.mimeType=o&&o.mimeType;this.state='inactive'}start(){this.state='recording'}
+      stop(){this.state='inactive';this.ondataavailable({data:new w.Blob([new Uint8Array(4000)],{type:'audio/webm'})});this.onstop()}};
+    w.Blob.prototype.arrayBuffer=async function(){return new ArrayBuffer(8)};
+    let u=0;w.URL.createObjectURL=()=>'blob:test/'+(u++);w.URL.revokeObjectURL=()=>{};
+    w.addEventListener('error',e=>errors.push(e.message));
+    w.console.error=(...a)=>errors.push(a.join(' '));
+  }});
+  const w=dom.window,d=w.document,$=id=>d.getElementById(id);pages.add(w);
+  await sleep(30);
+  return{w,d,$,errors,st,
+    mic(x){feed.mic=x;feed.sig=x;feed.pos=0},
+    nextFile(x){files.next=x},
+    text:id=>$(id).textContent.trim(),
+    click:id=>$(id).click(),
+    wait:sleep,
+    close(){w.close()}};
+}
+module.exports={open,sleep,closeAll};

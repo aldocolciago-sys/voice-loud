@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voice Loud</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -253,7 +254,7 @@ function yin(x){const W=x.length>>1,tmin=Math.max(2,Math.floor(sr/1400)),tmax=Ma
   if(best<0){let m=9;for(let t=tmin;t<=tmax;t++)if(yd[t]<m){m=yd[t];best=t}}
   {const h=Math.round(best/2);if(h-2>=tmin){let mi=h;for(let t=h-2;t<=h+2;t++)if(yd[t]<yd[mi])mi=t;if(yd[mi]<.5&&yd[mi]<yd[best]+.35)best=mi}}
   const a=yd[best-1],b=yd[best],c=yd[best+1],den=a-2*b+c,sh=den?.5*(a-c)/den:0;return{f:sr/(best+sh),clar:cl(1-b,0,1)}}
-function lpc(x){const n=Math.floor(x.length/dec),fs=sr/dec,y=new Float64Array(n),p=12;
+function lpc(x){const n=Math.floor(x.length/dec),fs=sr/dec,y=new Float64Array(n),p=18;
   for(let i=0;i<n;i++){let s=0;for(let k=0;k<dec;k++)s+=x[i*dec+k];y[i]=s/dec}
   for(let i=n-1;i>0;i--)y[i]-=.97*y[i-1];for(let i=0;i<n;i++)y[i]*=.54-.46*Math.cos(2*Math.PI*i/(n-1));
   const r=new Float64Array(p+1);for(let l=0;l<=p;l++){let s=0;for(let i=l;i<n;i++)s+=y[i]*y[i-l];r[l]=s}
@@ -261,8 +262,14 @@ function lpc(x){const n=Math.floor(x.length/dec),fs=sr/dec,y=new Float64Array(n)
   for(let i=1;i<=p;i++){let acc=r[i];for(let j=1;j<i;j++)acc+=a[j]*r[i-j];const k=-acc/e,na=a.slice();for(let j=1;j<i;j++)na[j]=a[j]+k*a[i-j];na[i]=k;a=na;e*=(1-k*k);if(e<=0)return null}
   const M=220,fmax=Math.min(5000,fs/2),env=new Float32Array(M);
   for(let m=0;m<M;m++){const w=2*Math.PI*(m/(M-1))*fmax/fs;let re=0,im=0;for(let j=0;j<=p;j++){re+=a[j]*Math.cos(w*j);im-=a[j]*Math.sin(w*j)}env[m]=-10*Math.log10(re*re+im*im+1e-12)}
-  const F=[];for(let m=1;m<M-1&&F.length<3;m++){if(env[m]>env[m-1]&&env[m]>=env[m+1]){const a1=env[m-1],b1=env[m],c1=env[m+1],d=a1-2*b1+c1,o=d?.5*(a1-c1)/d:0,f=(m+o)/(M-1)*fmax;if(f>180)F.push(f)}}
+  const F=roots(a).map(([re,im])=>[Math.atan2(im,re)*fs/(2*Math.PI),-Math.log(Math.hypot(re,im))*fs/Math.PI]).filter(([f,bw])=>f>150&&f<fmax&&bw<600).map(x=>x[0]).sort((x,y)=>x-y).slice(0,3);
   return{env,F,fmax}}
+function roots(a){const p=a.length-1;let R=[],re=.4,im=.9,cr=1,ci=0;for(let i=0;i<p;i++){const t=cr*re-ci*im;ci=cr*im+ci*re;cr=t;R.push([cr,ci])}
+  const ev=(zr,zi)=>{let pr=1,pi=0;for(let j=1;j<=p;j++){const t=pr*zr-pi*zi+a[j];pi=pr*zi+pi*zr;pr=t}return[pr,pi]};
+  for(let it=0;it<80;it++){let mv=0;for(let i=0;i<p;i++){const[zr,zi]=R[i];let[nr,ni]=ev(zr,zi),dr=1,di=0;
+    for(let j=0;j<p;j++)if(j!==i){const xr=zr-R[j][0],xi=zi-R[j][1],t=dr*xr-di*xi;di=dr*xi+di*xr;dr=t}
+    const dd=dr*dr+di*di||1e-30,qr=(nr*dr+ni*di)/dd,qi=(ni*dr-nr*di)/dd;R[i]=[zr-qr,zi-qi];mv=Math.max(mv,Math.abs(qr)+Math.abs(qi))}if(mv<1e-9)break}
+  return R.filter(([r,i])=>i>0)}
 const bin=()=>sr/8192;
 function pk(f){const b=Math.round(f/bin()),w=Math.max(2,Math.round(f*.03/bin()));let m=-200;for(let i=b-w;i<=b+w;i++)if(i>0&&i<fd.length&&fd[i]>m)m=fd[i];return m}
 function band(a,b){let s=0;for(let i=Math.max(1,Math.round(a/bin()));i<=Math.min(fd.length-1,Math.round(b/bin()));i++)s+=10**(fd[i]/10);return s}
@@ -276,7 +283,7 @@ function frame(now){
     if(S.f0&&Math.abs(Math.log2(p.f/S.f0))>.3)S.f0=p.f;S.f0=sm(S.f0||p.f,p.f,.5);m=69+12*Math.log2(S.f0/440);S.m=m;
     {const hd=pk(S.f0)-pk(2*S.f0);if(isFinite(hd))S.h1h2=sm(S.h1h2,hd,.2)}
     {const P=f=>10**(pk(f)/10);let hp=0,ip=0;for(let k=1;k<=8&&k*S.f0<4500;k++){hp+=P(k*S.f0);ip+=P((k+.5)*S.f0)}const ihr=10*Math.log10((hp+1e-20)/(ip+1e-20)),shr=10*Math.log10((P(.5*S.f0)+P(1.5*S.f0)+1e-20)/(P(S.f0)+P(2*S.f0)+1e-20));if(isFinite(ihr))S.ihr=sm(S.ihr,ihr,.2);if(isFinite(shr))S.shr=sm(S.shr,shr,.2)}
-    const L=lpc(x);if(L){S.env=L.env;S.fmax=L.fmax;S.envMax=Math.max(...L.env);if(L.F.length>=2){S.F=S.F?S.F.map((v,i)=>L.F[i]?sm(v,L.F[i],.25):v):L.F.slice();
+    const L=lpc(x);if(L){S.env=L.env;S.fmax=L.fmax;S.envMax=Math.max(...L.env);if(L.F.length>=2){S.F=S.F&&S.F.length===L.F.length&&L.F.every((f,i)=>Math.abs(f/S.F[i]-1)<.3)?S.F.map((v,i)=>sm(v,L.F[i],.25)):L.F.slice();
       const ls=L.F.map((f,i)=>(2*i+1)*35000/(4*f)).filter(v=>v>9&&v<24);if(ls.length)S.vtl=sm(S.vtl,ls.reduce((a,b)=>a+b)/ls.length,.1);
       ftrail.push([S.F[0],S.F[1]]);if(ftrail.length>40)ftrail.shift()}}
     const lo=band(80,2000),hi=band(2000,4000);S.sf=sm(S.sf,10*Math.log10(hi/lo+1e-12),.2);
@@ -290,7 +297,7 @@ function frame(now){
     let zc=0;for(let i=1;i<n;i++)if((res[i-1]<0)!==(res[i]<0))zc++;const dur=xs[n-1]-xs[0],rate=zc/2/dur,ext=(Math.max(...res)-Math.min(...res))/2;
     if(rate>3&&rate<9&&ext>15&&ext<200)S.vib={rate,ext}}
   const h=S.h1h2??6;S.cq=cl((S.clar-.6)/.35,0,1)*cl((14-h)/16,0,1);
-  S.ta=cl(cl((10-h)/14,0,1)*.7+cl((S.db+40)/30,0,1)*.3,0,1);S.ct=S.m==null?0:cl((S.m-45)/32,0,1);S.tw=cl((S.sf+26)/16,0,1);S.dist=S.voiced&&S.ihr!=null?sg((S.db+32)/4)*Math.max(sg((18-S.ihr)/3),sg(((S.shr??-30)+14)/3),sg((.86-S.clar)/.03)*sg((S.db+26)/3)):0;
+  S.ta=cl(cl((10-h)/14,0,1)*.7+cl((S.db+40)/30,0,1)*.3,0,1);S.ct=S.m==null?0:cl((S.m-45)/32,0,1);S.tw=cl((S.sf+26)/16,0,1);S.dist=S.voiced&&S.ihr!=null?sg((S.db+32)/4)*Math.max(sg((18-S.ihr)/3)*sg((.95-S.clar)/.02),sg(((S.shr??-30)+14)/3),sg((.86-S.clar)/.03)*sg((S.db+26)/3)):0;
 }
 
 const TY=[['petto','Petto','r'],['misto','Misto','r'],['testa','Testa','r'],['falsetto','Falsetto','r'],['damping','Damping','r'],['belt','Belting','q'],['twang','Twang','q'],['sob','Sob / opera','q'],['soff','Soffiato','q'],['speech','Speech','q'],['dist','Distorsione (rasp / grit)','d']];
@@ -298,9 +305,9 @@ const TS={};let train={};try{train=JSON.parse(localStorage.getItem('vl-train')||
 let teach=null;
 const lyv=()=>S.vtl?(S.vtl-base)*12:0;
 function vec(){return[(S.m??60)/8,(S.h1h2??6)/3,S.sf/4,S.clar*20,S.db/6,lyv()/6,S.cent/400,(S.ihr??25)/4,(S.shr??-25)/4]}
-function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.dist),ly=lyv();
+function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.dist),ly=lyv(),belt=sg((3-h)/1.5)*sg((S.sf+17)/3)*sg((S.db+28)/4)*sg((m-60)/3);
   return{petto:sg((3.5-h)/1.5)*c*sg((72-m)/3),misto:Math.exp(-((h-5.5)**2)/6)*c,testa:sg((h-7)/1.5)*c*sg((S.sf+24)/3),falsetto:sg((h-9)/1.5)*sg((-22-S.sf)/3),
-    damping:sg((m-77)/2)*sg((h-4)/2),belt:sg((3-h)/1.5)*sg((S.sf+17)/3)*sg((S.db+28)/4)*sg((m-60)/3),twang:sg((S.sf+14)/2.5),
+    damping:sg((m-77)/2)*sg((h-4)/2),belt,twang:sg((S.sf+14)/2.5)*(1-.5*belt),
     sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:sg((.75-S.clar)/.04)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5)}}
 function trained(){const ks=Object.keys(train);if(ks.length<2)return null;const v=vec(),o={};ks.forEach(k=>{if(train[k].length!==v.length){o[k]=0;return}const d=train[k].reduce((a,x,i)=>a+(x-v[i])**2,0);o[k]=Math.exp(-d/8)});const mx=Math.max(...Object.values(o))||1;ks.forEach(k=>o[k]/=mx);return o}
 function classify(now){if(teach){if(S.voiced){teach.s.push(vec())}if(now>teach.until){if(teach.s.length>20){const n=teach.s.length;train[teach.k]=teach.s[0].map((_,i)=>teach.s.reduce((a,x)=>a+x[i],0)/n);try{localStorage.setItem('vl-train',JSON.stringify(train))}catch(e){}$('tinfo').textContent='Imparato: '+TY.find(t=>t[0]===teach.k)[1]+'. Tipi insegnati: '+Object.keys(train).length+'.'}else $('tinfo').textContent='Non ho sentito abbastanza voce, riprova cantando più a lungo.';teach=null;buildTypes()}}
@@ -373,6 +380,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);if(running&&an){frame(t);drawSpec();classify(t)}else if(!running&&S.voiced){S.voiced=false}
   drawPitch(t);drawFreq();drawVowel();drawTract(t);if(t-last>120){hud();drawTypes();last=t}}
 requestAnimationFrame(loop);
+window.VoiceLoud={S,TS,yin,lpc,get train(){return train},get sr(){return sr}};
 }
 </script>
 </body>
