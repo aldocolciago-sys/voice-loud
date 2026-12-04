@@ -9,10 +9,14 @@ App web in un solo file (`index.html`, nessuna libreria) per analizzare la voce 
 
 ## Come sono fatti i test
 - `tests/synth.js`: voci sintetiche con caratteristiche note (pulita, falsetto, twang, belt, soffiato, distorta, vibrato). Verificano che l'app si comporti come progettato, non che le soglie siano giuste per la voce reale di Aldo.
+- `tests/static.test.js`: manifest, icone, service worker, presenza di `anatomia.html`.
 - `tests/dsp.test.js`: nota (YIN) e formanti (LPC) su segnali noti.
 - `tests/page.test.js`: ogni pulsante e opzione in jsdom con microfono, file e registratore simulati.
-- `tests/browser.test.js`: Chrome vero con microfono finto (file WAV), schermo da telefono 360px e 390px, registrazione vera, download, salvataggio in IndexedDB, layout a 1280px.
+- `tests/browser.test.js`: Chrome vero con microfono finto (file WAV), schermo da telefono 360px e 390px, registrazione vera, download, salvataggio in IndexedDB, vista anatomica incorporata, apertura senza rete, layout a 1280px.
 - La pagina espone `window.VoiceLoud` (stato e funzioni di analisi) solo per i test.
 
+## Vista anatomica
+`anatomia.html` è una copia di `/mnt/project-files/vista-anatomica/index.html`, mantenuta da un altro thread del progetto. Per aggiornarla ricopia quel file; l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `VoceVista.rest`.
+
 ## Utente
-Aldo, baritono, interessato alla voce distorta grunge. Usa l'app dal telefono. Scrive in italiano.
+Aldo, baritono, interessato alla voce distorta grunge. Usa l'app dal telefono. Scrive in italiano. Notazione predefinita italiana con La3 = 440 Hz.

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tratto vocale animato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinico ma caldo, una tavola d'atlante che respira con la voce
+   IDEA: la tavola anatomica in sezione sagittale di un atlante, ma viva
+   PICTURE: la testa in sezione, con lingua, palato molle, mandibola e laringe che si muovono
+   COLOUR and TYPE: bianco/notte, rosso muscolo, rosa mucosa, avorio osso, verde acqua per le misure; Newsreader + Manrope
+   LAYOUT: mobile-first, titolo piccolo, figura grande, controlli, letture, muscoli, onestà */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#111416);--ink:light-dark(#1b1d20,#ecebe7);--mute:light-dark(#5d6168,#a3a7ad);--line:light-dark(#e3e0da,#2a2f33);
+--card:light-dark(#ffffff,#181c1f);--mus:#c0352b;--muc:light-dark(#efb3a9,#a8635b);--muc2:light-dark(#d98479,#c27a70);--bone:light-dark(#efe6d2,#cfc4ad);--boneS:light-dark(#b9ab8c,#8e8470);
+--cart:light-dark(#cfe0e6,#7f9aa3);--air:light-dark(#fff,#0b0d0f);--meas:light-dark(#0b6f6a,#4cc3b9);--est:light-dark(#a86400,#e6a23c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,6vw,40px)}h2{font-size:clamp(22px,4.5vw,30px);margin-bottom:12px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+.sub{color:var(--mute);margin:6px 0 12px;font-size:15px}
+.grid{display:grid;gap:18px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.plate{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;position:relative}
+.plate svg{display:block;width:100%;height:auto;max-height:74vh}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button,select,.file{font:600 16px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.on{background:var(--mus);border-color:var(--mus);color:#fff}
+button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid var(--meas);outline-offset:2px}
+.file{display:inline-flex;align-items:center}.file input{position:absolute;opacity:0;width:1px}
+.msg{font-size:14px;padding:10px 12px;border-radius:12px;background:light-dark(#fff4e0,#2c2414);color:var(--ink);display:none}
+.msg.show{display:block}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.note{font:600 clamp(40px,11vw,64px)/1 Newsreader,serif;color:var(--meas)}
+.hz{color:var(--mute);white-space:nowrap}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.r{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.r b{display:block;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}.r span{font-size:13px;color:var(--mute)}
+.fig{position:relative;height:150px;border-radius:12px;border:1px solid var(--line);background:var(--card);overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;white-space:nowrap;display:inline-block}
+.t-m{background:var(--meas);color:var(--bg)}.t-e{border:1.5px solid var(--est);color:var(--est)}.t-i{border:1.5px dashed var(--mute);color:var(--mute)}
+.mus{display:grid;gap:8px;margin-top:8px}
+.m{display:grid;grid-template-columns:28px minmax(0,1fr) 48px;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.m .n{width:24px;height:24px;border-radius:50%;background:var(--mus);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.m .nm{font-weight:700;font-size:15px}.m .d{grid-column:2/4;font-size:13px;color:var(--mute)}
+.m .pc{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--mus);width:0}
+.conf{font-size:14px;margin:8px 0;color:var(--mute)}.conf b{color:var(--ink)}
+.band{border-top:1px solid var(--line);margin-top:28px;padding-top:24px}
+.cols{display:grid;gap:16px}@media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cols h3{font-size:17px;margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cols p,.cols li{font-size:15px;max-width:68ch}.cols ul{padding-left:18px;margin:6px 0}
+.lbl{font:600 10.5px Manrope,sans-serif;fill:var(--mute)}.lbl2{font:700 11px Manrope,sans-serif;fill:var(--ink)}
+.small{font-size:13px;color:var(--mute)}
+html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none}html.embed .nx{display:none!important}html.embed .band{margin-top:12px;padding-top:12px}html.embed .grid{gap:12px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 class="nx">La tua voce, vista da dentro</h1>
+<p class="sub nx">Sezione sagittale animata dalle stime ricavate dall'audio. Le misure sono in verde, le stime in arancio, le ipotesi tratteggiate.</p>
+
+<div class="grid">
+<div>
+ <div class="plate">
+  <svg id="sag" viewBox="0 0 360 440" role="img" aria-label="Sezione sagittale di testa e collo con lingua, palato molle, mandibola e laringe">
+   <g id="stat"></g><g id="dyn"></g>
+  </svg>
+ </div>
+ <div class="ctl nx">
+  <button id="bMic">Microfono</button>
+  <button id="bDemo">Demo</button>
+  <label class="file">Carica registrazione<input id="fIn" type="file" accept="audio/*"></label>
+  <select id="vt" aria-label="Tipo di voce">
+   <option value="82,330">Basso</option><option value="98,392" selected>Baritono</option><option value="130,523">Tenore</option>
+   <option value="164,660">Contralto</option><option value="196,880">Mezzosoprano</option><option value="247,1047">Soprano</option>
+  </select>
+ </div>
+ <p class="msg nx" id="msg"></p>
+</div>
+
+<div>
+ <div class="big nx"><span class="note" id="nNote">–</span><span class="hz" id="nHz">in attesa di voce</span><span class="tag t-m">misurato</span></div>
+ <div class="reads nx">
+  <div class="r"><b id="rDb">–</b><span>Intensità, dB relativi</span></div>
+  <div class="r"><b id="rF1">–</b><span>F1, Hz</span></div>
+  <div class="r"><b id="rF2">–</b><span>F2, Hz</span></div>
+  <div class="r"><b id="rF3">–</b><span>F3, Hz</span></div>
+  <div class="r"><b id="rSq">–</b><span>Squillo 2–4 kHz</span></div>
+  <div class="r"><b id="rH">–</b><span>H1–H2, dB</span></div>
+  <div class="r"><b id="rAp">–</b><span>Aperiodicità</span></div>
+  <div class="r"><b id="rSub">–</b><span>Subarmoniche, dB</span></div>
+  <div class="r"><b id="rDi">–</b><span>Distorsione stimata</span></div>
+ </div>
+ <div class="fig nx"><canvas id="spec"></canvas></div>
+ <p class="small nx">Spettro 0–5 kHz: in grigio le armoniche, in verde l'inviluppo LPC con le formanti F1, F2, F3.</p>
+ <p class="conf nx" id="conf">Affidabilità: <b>nessun segnale</b></p>
+ <div class="plate" style="padding:8px 12px;display:flex;gap:12px;align-items:center">
+  <svg id="glo" viewBox="0 0 120 120" style="width:120px;flex:none" role="img" aria-label="Corde vocali viste dall'alto"></svg>
+  <div class="small"><b style="color:var(--ink)">Corde vocali dall'alto</b>, schematico. Più lunghe e sottili quando lavora il cricotiroideo (acuti), più spesse con il tiroaritenoideo (voce piena). Il movimento è rallentato: le vere vibrano centinaia di volte al secondo.</div>
+ </div>
+</div>
+</div>
+
+<div class="band">
+ <h2>Muscoli e strutture</h2>
+ <p class="small">I numeri corrispondono ai cerchi rossi sul disegno. Nessun microfono misura un muscolo: queste percentuali sono un modello basato sugli indizi acustici indicati accanto.</p>
+ <div class="mus" id="mus"></div>
+</div>
+
+<div class="band nx">
+ <h2>Cosa si può davvero sapere dall'audio</h2>
+ <div class="cols">
+  <div><h3><span class="tag t-m">misurato</span> Direttamente dal suono</h3>
+   <ul><li>Nota e frequenza fondamentale, con algoritmo YIN.</li><li>Intensità in dB relativi: il microfono del telefono non è calibrato, quindi non sono dB SPL.</li><li>Spettro, formanti F1–F3 con analisi LPC, squillo (energia 2–4 kHz) e H1–H2.</li></ul>
+   <p>Limite: sopra circa 350 Hz di fondamentale le armoniche sono troppo distanti e le formanti diventano inaffidabili. La pagina lo segnala e rallenta il disegno.</p></div>
+  <div><h3><span class="tag t-e">stimato, base solida</span> Forma della bocca</h3>
+   <ul><li>F1 alto significa mandibola e lingua più basse (vocale aperta come la "a").</li><li>F2 alto significa lingua avanti ("i", "e"); basso, lingua indietro ("o", "u").</li><li>F2 molto basso suggerisce labbra arrotondate: in italiano arrotondamento e lingua indietro vanno insieme, quindi non si possono separare.</li></ul></div>
+  <div><h3><span class="tag t-e">stima debole</span> Laringe e palato molle</h3>
+   <ul><li>Altezza della laringe: dedotta dalla lunghezza apparente del tratto vocale (da F3), confrontata con la tua media recente. Anche labbra e lingua la influenzano.</li><li>Palato molle: dedotto dalla nasalità (picco nasale vicino a 250 Hz contro l'armonica di F1). Funziona solo su vocali aperte e note non troppo acute.</li></ul></div>
+  <div><h3><span class="tag t-i">ipotesi</span> Attivazione muscolare</h3>
+   <ul><li>Cricotiroideo: cresce con l'altezza della nota nella tua estensione.</li><li>Tiroaritenoideo: cresce con intensità e voce "piena" (H1–H2 basso).</li><li>Muscoli di lingua, collo e labbra: seguono le forme stimate sopra.</li></ul>
+   <p>Per misurarli davvero servono elettromiografia, laringoscopia, ecografia o risonanza magnetica.</p></div>
+  <div><h3><span class="tag t-i">ipotesi</span> Distorsione grunge</h3>
+   <ul><li>Si misurano due indizi reali: aperiodicità (quanto ogni ciclo della voce differisce dal precedente) e subarmoniche (energia a metà della nota e tra le armoniche).</li><li>Gli studi con laringoscopia sui cantanti rock indicano che la distorsione nasce soprattutto sopra le corde vere: false corde, pieghe ariepiglottiche e mucosa delle aritenoidi che vibrano insieme. L'audio non dice quale struttura vibra: il disegno mostra l'ipotesi più comune.</li><li>L'audio non distingue una distorsione sana da corde vere troppo strette. Raucedine, dolore o voce che si perde il giorno dopo sono segnali per fermarsi.</li></ul></div>
+ </div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), L=(a,b,t)=>a+(b-a)*t;
+const REST={op:.18,fr:.5,rd:.2,lar:0,nas:.55,ct:.2,ta:.15,loud:0,dist:0,ap:0};
+const S={...REST}, T={...REST};
+const M=[
+ {k:'lev',n:'Elevatore del velo palatino',d:'Alza il palato molle e chiude il passaggio verso il naso.',src:'dalla nasalità',t:'e'},
+ {k:'pgl',n:'Palatoglosso',d:'Abbassa il palato molle verso la lingua: voce più nasale.',src:'dalla nasalità',t:'e'},
+ {k:'gen',n:'Genioglosso',d:'Porta la lingua avanti e in alto (i, e).',src:'da F1 e F2',t:'e'},
+ {k:'sti',n:'Stiloglosso',d:'Tira la lingua indietro e in alto (u).',src:'da F1 e F2',t:'e'},
+ {k:'sup',n:'Sopraioidei (digastrico, miloioideo)',d:'Alzano la laringe e aiutano ad aprire la mandibola.',src:'da F1 e lunghezza del tratto',t:'i'},
+ {k:'inf',n:'Sottoioidei (sternotiroideo)',d:'Abbassano la laringe.',src:'da lunghezza del tratto',t:'i'},
+ {k:'ct',n:'Cricotiroideo',d:'Allunga e assottiglia le corde vocali: note acute.',src:'dalla nota',t:'i'},
+ {k:'ta',n:'Tiroaritenoideo (vocale)',d:'Accorcia e ispessisce le corde: voce piena, di petto.',src:'da intensità e H1–H2',t:'i'},
+ {k:'orb',n:'Orbicolare della bocca',d:'Arrotonda e protrude le labbra (o, u).',src:'da F2',t:'e'},
+ {k:'fvf',n:'False corde (pieghe ventricolari)',d:'Si avvicinano e possono vibrare insieme alle corde vere: una delle sorgenti della distorsione rock.',src:'da aperiodicità e subarmoniche',t:'i'},
+ {k:'aes',n:'Ariepiglottici e aritenoidi',d:'Restringono l\'ingresso della laringe; la mucosa sopra le aritenoidi può vibrare e dare il ruggito.',src:'da aperiodicità e subarmoniche',t:'i'}];
+const TAG={e:'<span class="tag t-e">stima</span>',i:'<span class="tag t-i">ipotesi</span>'};
+$('mus').innerHTML=M.map((m,i)=>`<div class="m"><span class="n">${i+1}</span><span class="nm">${m.n}</span><span class="pc" id="p_${m.k}">0%</span><div class="bar"><i id="b_${m.k}"></i></div><span class="d">${m.d} ${TAG[m.t]} ${m.src}</span></div>`).join('');
+
+/* ---------- disegno statico ---------- */
+$('stat').innerHTML=`
+<path d="M96 14 C70 40 72 78 70 96 L42 140 L62 158" fill="none" stroke="var(--boneS)" stroke-width="1.5" opacity=".6"/>
+<path d="M96 14 C190 -6 330 20 344 120 C352 190 320 240 304 300 L300 440" fill="none" stroke="var(--boneS)" stroke-width="1.5" opacity=".6"/>
+<path d="M70 150 C90 118 170 104 226 118 C240 126 246 140 244 150 L190 163 L92 168 Z" fill="var(--muc)" opacity=".45"/>
+<path d="M88 170 L190 162 L192 169 L92 177 Z" fill="var(--bone)" stroke="var(--boneS)"/>
+<path d="M242 112 C254 180 254 300 240 440" fill="none" stroke="var(--muc)" stroke-width="10"/>
+${[0,1,2,3,4,5,6,7].map(i=>`<rect x="262" y="${150+i*36}" width="34" height="28" rx="6" fill="var(--bone)" stroke="var(--boneS)"/>`).join('')}
+<path d="M84 174 L91 174 L89 197 L82 196 Z" fill="#fff" stroke="var(--boneS)"/>
+<text class="lbl" x="118" y="140">Cavità nasale</text>
+<text class="lbl" x="120" y="160">Palato duro</text>
+`;
+
+function rot(x,y,a){const r=-a*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=x-225,dy=y-150;return[225+dx*c-dy*s,150+dx*s+dy*c]}
+function circ(p,i){return`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="7.5" fill="var(--mus)"/><text x="${p[0].toFixed(1)}" y="${(p[1]+3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${i}</text>`}
+function mline(pts,a,w=4){const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');return`<path d="${d}" fill="none" stroke="var(--mus)" stroke-linecap="round" stroke-width="${(w+a*5).toFixed(1)}" opacity="${(.14+.86*a).toFixed(2)}"/>`}
+let gPh=0;
+function draw(A){
+ const op=S.op,fr=S.fr,rd=S.rd,dy=-S.lar*20,vel=1-S.nas,ang=3+op*10,f=v=>v.toFixed(1);
+ const tip=[98+6*(1-fr)-3*rd,206+op*24], D=[L(210,142,fr),L(180,232,op)], R=[cl(218+(1-fr)*10+op*6,0,236),292+dy*.6], H=[200,330+dy], F=[132,262+op*26];
+ const tongue=`M${f(tip[0])} ${f(tip[1])} C${f(tip[0]+8)} ${f(tip[1]-16)} ${f(D[0]-40)} ${f(D[1])} ${f(D[0])} ${f(D[1])} C${f(D[0]+28)} ${f(D[1])} ${f(R[0])} ${f(R[1]-55)} ${f(R[0])} ${f(R[1])} Q${f(R[0]-4)} ${f(H[1]-10)} ${f(H[0])} ${f(H[1])} L${f(F[0])} ${f(F[1])} Q${f(tip[0]+5)} ${f(F[1]-5)} ${f(tip[0])} ${f(tip[1]+6)} Z`;
+ const A0=[190,165], vt=[L(212,237,vel),L(214,148,vel)], vc=[L(A0[0],vt[0],.5)+(vel>.5?2:8),L(A0[1],vt[1],.5)-6+vel*2], vm=[L(A0[0],vt[0],.55),L(A0[1],vt[1],.55)];
+ const rx=-8*rd;
+ const G=rot(118,272,ang), Sup=rot(124,290,ang);
+ let s=`<path d="M62 158 C${f(57+rx)} 170 ${f(53+rx)} 182 ${f(58+rx)} 192 C${f(64+rx)} 198 76 198 84 190 L86 174 Z" fill="var(--muc2)"/>`;
+ s+=`<g transform="rotate(${f(-ang)} 225 150)"><path d="M84 199 L91 199 L93 220 L86 221 Z" fill="#fff" stroke="var(--boneS)"/>
+ <path d="M84 206 L${f(60+rx)} 205 C${f(55+rx)} 212 ${f(60+rx)} 226 78 224 Z" fill="var(--muc2)"/>
+ <path d="M80 228 C82 262 100 284 125 288 L205 268 L222 166" fill="none" stroke="var(--bone)" stroke-width="9" stroke-linejoin="round"/>
+ <path d="M80 228 C82 262 100 284 125 288 L205 268 L222 166" fill="none" stroke="var(--boneS)" stroke-width="1" opacity=".7"/>
+ <path d="M62 226 C56 256 72 300 122 308 L170 314" fill="none" stroke="var(--boneS)" stroke-width="1.5" opacity=".6"/></g>`;
+ s+=`<path d="${tongue}" fill="var(--muc2)" stroke="var(--mus)" stroke-width="1" stroke-opacity=".5"/>`;
+ s+=`<path d="M${A0[0]} ${A0[1]} Q${f(vc[0])} ${f(vc[1])} ${f(vt[0])} ${f(vt[1])}" fill="none" stroke="var(--muc2)" stroke-width="10" stroke-linecap="round"/><circle cx="${f(vt[0])}" cy="${f(vt[1])}" r="5.5" fill="var(--muc2)"/>`;
+ s+=`<g transform="translate(0 ${f(dy)})">
+ <ellipse cx="200" cy="330" rx="14" ry="5" fill="var(--bone)" stroke="var(--boneS)"/>
+ <path d="M214 342 C220 322 226 306 232 292" fill="none" stroke="var(--cart)" stroke-width="5" stroke-linecap="round"/>
+ <path d="M178 342 L214 345 L216 392 L184 392 C176 372 176 355 178 342 Z" fill="var(--cart)" opacity=".85"/>
+ <path d="M186 396 L222 394 L232 410 L190 410 Z" fill="var(--cart)"/>
+ ${[0,1,2,3].map(i=>`<rect x="190" y="${414+i*9}" width="38" height="5" rx="2" fill="var(--cart)" opacity=".7"/>`).join('')}
+ <path d="M230 298 Q238 330 232 368" fill="none" stroke="var(--muc2)" stroke-width="${f(2+S.dist*4)}" stroke-dasharray="${S.dist>.15?'none':'3 3'}"/>
+ <line x1="188" y1="363" x2="228" y2="363" stroke="var(--muc2)" stroke-width="${f(2+S.dist*5)}" stroke-linecap="round"/>
+ <line x1="186" y1="374" x2="230" y2="374" stroke="light-dark(#fff,#f3dcd6)" stroke-width="${f(3+S.ta*4)}" stroke-linecap="round"/>
+ <path d="M234 360 L240 440" stroke="var(--muc)" stroke-width="6"/></g>`;
+ const act=A;
+ s+=mline([[262,134],vm],act.lev)+mline([vm,[L(205,180,fr),L(222,252,op)]],act.pgl);
+ const dt=[[tip[0]+10,tip[1]-8],D,[R[0]-6,R[1]-30]];
+ s+=dt.map(p=>mline([G,p],act.gen,2.5)).join('');
+ s+=mline([[270,184],[D[0]+22,D[1]+16]],act.sti)+mline([Sup,[194,326+dy]],act.sup);
+ s+=mline([[186,388+dy],[180,440]],act.inf)+mline([[183,388+dy],[192,405+dy]],act.ct,6);
+ s+=mline([[188,370+dy],[226,370+dy]],act.ta,2)+mline([[190,361+dy],[226,361+dy]],act.fvf,1.5)+mline([[234,304+dy],[236,360+dy]],act.aes,1.5);
+ s+=`<ellipse cx="${f(68+rx)}" cy="${f(203+op*14)}" rx="11" ry="${f(17+op*11)}" fill="none" stroke="var(--mus)" stroke-width="${f(2+act.orb*4)}" opacity="${(.14+.86*act.orb).toFixed(2)}"/>`;
+ const lm=[[255,124],[L(205,182,fr)+8,L(222,252,op)+6],[G[0]+12,G[1]-14],[272,196],[L(Sup[0],194,.5),L(Sup[1],326+dy,.5)],[198,436],[164,398+dy],[207,386+dy],[44+rx,206+op*12],[176,356+dy],[244,330+dy]];
+ s+=lm.map((p,i)=>circ(p,i+1)).join('');
+ s+=`<text class="lbl2" x="${f(D[0]-24)}" y="${f(D[1]+28)}">Lingua</text>
+ <path d="M300 104 L${f(vc[0])} ${f(vc[1])}" stroke="var(--mute)" stroke-width=".8"/><text class="lbl2" x="270" y="100">Palato molle</text>
+ <text class="lbl" x="18" y="${f(334+dy)}">Osso ioide</text><path d="M78 ${f(331+dy)} L184 ${f(330+dy)}" stroke="var(--mute)" stroke-width=".6"/>
+ <text class="lbl" x="18" y="${f(366+dy)}">Cartilagine tiroide</text><path d="M118 ${f(363+dy)} L176 ${f(362+dy)}" stroke="var(--mute)" stroke-width=".6"/>
+ <text class="lbl2" x="18" y="${f(384+dy)}">Corde vocali</text><path d="M92 ${f(381+dy)} L184 ${f(375+dy)}" stroke="var(--mute)" stroke-width=".6"/>
+ <text class="lbl" x="18" y="300">Mandibola</text>`;
+ $('dyn').innerHTML=s;
+ // glottide vista dall'alto
+ gPh+=.12+S.ct*.25; const len=62+S.ct*30, th=(5+S.ta*10)*(1-S.ct*.35), amp=S.loud>.05?(2+S.loud*9)*Math.abs(Math.sin(gPh)):0, x0=60,y0=14;
+ const lf=`M${x0} ${y0} L${f(x0-amp-2)} ${f(y0+len)} L${f(x0-amp-2-th)} ${f(y0+len)} L${f(x0-th*.6)} ${y0+4} Z`, rf=`M${x0} ${y0} L${f(x0+amp+2)} ${f(y0+len)} L${f(x0+amp+2+th)} ${f(y0+len)} L${f(x0+th*.6)} ${y0+4} Z`;
+ const fv=10-S.dist*7,jx=S.dist*(Math.random()-.5)*5;
+ $('glo').innerHTML=`<path d="M20 8 Q60 -2 100 8 L108 104 Q60 118 12 104 Z" fill="var(--muc)" opacity=".5"/><path d="M${f(x0-th-fv-14)} 18 L${f(x0-th-fv)} 22 L${f(x0-th-fv-2)} 90 L${f(x0-th-fv-16)} 92 Z M${f(x0+th+fv+14)} 18 L${f(x0+th+fv)} 22 L${f(x0+th+fv+2)} 90 L${f(x0+th+fv+16)} 92 Z" fill="var(--muc2)" opacity="${(.35+S.dist*.6).toFixed(2)}"/><path d="${lf}" fill="light-dark(#fff,#f3dcd6)" stroke="var(--muc2)"/><path d="${rf}" fill="light-dark(#fff,#f3dcd6)" stroke="var(--muc2)"/>
+ <path d="M${f(x0-amp-4-th)} ${f(y0+len)} l-10 0 l6 14 Z M${f(x0+amp+4+th)} ${f(y0+len)} l10 0 l-6 14 Z" fill="var(--cart)" transform="translate(${f(jx)} 0)"/><text x="60" y="8" text-anchor="middle" font-size="8" fill="var(--mute)">avanti</text>`;
+}
+
+/* ---------- audio ---------- */
+let ctx,anF,anL,src,demo=null,raf,mode='',fbuf,lbuf,spec,lastT=0,env=[],fmts=[0,0,0],Lbase=0,lastF0=0;
+function setMsg(t){$('msg').textContent=t;$('msg').classList.toggle('show',!!t)}
+function graph(){
+ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+ anF=ctx.createAnalyser();anF.fftSize=4096;anF.smoothingTimeConstant=0;
+ anL=ctx.createAnalyser();anL.fftSize=2048;anL.smoothingTimeConstant=0;
+ const l1=ctx.createBiquadFilter(),l2=ctx.createBiquadFilter();l1.type=l2.type='lowpass';l1.frequency.value=l2.frequency.value=4800;
+ l1.connect(l2);l2.connect(anL);
+ fbuf=new Float32Array(anF.fftSize);lbuf=new Float32Array(anL.fftSize);spec=new Float32Array(anF.frequencyBinCount);
+ return n=>{n.connect(anF);n.connect(l1)};
+}
+function stop(){try{src&&src.disconnect();src&&src.stop&&src.stop()}catch(e){}if(src&&src.mediaStream)src.mediaStream.getTracks().forEach(t=>t.stop());
+ if(demo){clearTimeout(demo.tm);demo.o.stop();demo.o2.stop();demo=null}src=null;mode='';['bMic','bDemo'].forEach(b=>$(b).classList.remove('on'));Object.assign(T,REST)}
+async function startMic(){
+ stop();try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const con=graph();await ctx.resume();src=ctx.createMediaStreamSource(st);src.mediaStream=st;con(src);mode='mic';$('bMic').classList.add('on');setMsg('');loop();
+ }catch(e){setMsg("Il microfono non è disponibile qui. Dentro l'anteprima di Claude il browser lo blocca: usa Demo o carica una registrazione (memo vocale), oppure apri questa stessa pagina da un indirizzo https dove il microfono funziona.")}
+}
+const V={a:[700,1220,2600],e:[460,1900,2650],i:[290,2250,2950],o:[460,880,2500],u:[310,760,2400],an:[650,1150,2550]};
+const SEQ=[['a',131],['e',147],['i',165],['o',196],['u',220],['a',262],['an',196],['dist',196],['i',294],['a',110]];V.dist=V.a;
+async function startDemo(){
+ stop();const con=graph();await ctx.resume();
+ const o=ctx.createOscillator();o.type='sawtooth';const sum=ctx.createGain(),out=ctx.createGain();out.gain.value=.6;
+ const bp=[0,1,2,3].map(i=>{const b=ctx.createBiquadFilter();b.type='bandpass';const g=ctx.createGain();o.connect(b);b.connect(g);g.connect(sum);return{b,g}});
+ const o2=ctx.createOscillator(),g2=ctx.createGain();o2.type='sawtooth';g2.gain.value=0;o2.connect(g2);bp.forEach(x=>g2.connect(x.b));o2.start();const g2set=v=>g2.gain.setTargetAtTime(v,ctx.currentTime,.05);
+ sum.connect(out);con(out);o.start();demo={o,o2,bp,i:0};mode='demo';$('bDemo').classList.add('on');setMsg('Demo: una voce sintetica canta a, e, i, o, u, una "an" nasale, un tratto distorto e salti di nota. Passa per la stessa analisi del microfono.');
+ const step=()=>{if(!demo)return;const[v,f0]=SEQ[demo.i++%SEQ.length],F=V[v],t=ctx.currentTime;o.frequency.setTargetAtTime(f0,t,.06);demo.o2.frequency.setTargetAtTime(f0/2,t,.06);g2set(v=='dist'?.35:0);
+  F.forEach((fq,i)=>{bp[i].b.frequency.setTargetAtTime(fq,t,.05);bp[i].b.Q.value=fq/[90,110,160][i];bp[i].g.gain.setTargetAtTime([v=='an'?.35:1,.45,.22][i],t,.05)});
+  bp[3].b.frequency.value=250;bp[3].b.Q.value=4;bp[3].g.gain.setTargetAtTime(v=='an'?1.1:0,t,.05);demo.tm=setTimeout(step,1700)};
+ step();loop();
+}
+$('bMic').onclick=()=>mode=='mic'?stop():startMic();
+$('bDemo').onclick=()=>{if(mode=='demo'){clearTimeout(demo&&demo.tm);stop()}else startDemo()};
+$('fIn').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;stop();const con=graph();await ctx.resume();
+ try{const buf=await ctx.decodeAudioData(await fl.arrayBuffer());src=ctx.createBufferSource();src.buffer=buf;con(src);src.connect(ctx.destination);src.onended=()=>{if(mode=='file')stop()};src.start();mode='file';setMsg('Analizzo: '+fl.name);loop()}
+ catch(err){setMsg('Non riesco a leggere questo file audio. Prova con mp3 o wav.')}};
+const vt=$('vt');try{const sv=localStorage.getItem('vt');if(sv)vt.value=sv}catch(e){}vt.onchange=()=>{try{localStorage.setItem('vt',vt.value)}catch(e){}};
+
+function yin(b,sr){const W=b.length>>1,tmin=Math.floor(sr/1100),tmax=Math.min(W-1,Math.floor(sr/65)),d=new Float32Array(tmax+1);let run=0;d[0]=1;
+ for(let t=1;t<=tmax;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}run+=s;d[t]=run?s*t/run:1}
+ let t=tmin;for(;t<tmax;t++)if(d[t]<.15){while(t+1<tmax&&d[t+1]<d[t])t++;break}
+ if(t>=tmax){t=tmin;for(let k=tmin;k<tmax;k++)if(d[k]<d[t])t=k}if(d[t]>.5)return null;
+ const a=d[t-1],c=d[t+1],den=a-2*d[t]+c,tt=den?t+.5*(a-c)/den:t;return{f:sr/tt,c:1-d[t]}}
+function lpc(sr){const D=Math.max(1,Math.floor(sr/11000)),fs=sr/D,N=Math.floor(lbuf.length/D),x=new Float32Array(N);
+ for(let i=0;i<N;i++)x[i]=lbuf[i*D];for(let i=N-1;i>0;i--)x[i]-=.9*x[i-1];for(let i=0;i<N;i++)x[i]*=.54-.46*Math.cos(2*Math.PI*i/(N-1));
+ const p=Math.round(fs/1000)+2,r=[];for(let k=0;k<=p;k++){let s=0;for(let i=k;i<N;i++)s+=x[i]*x[i-k];r.push(s)}if(r[0]<=0)return null;r[0]*=1.0001;
+ let a=new Float64Array(p+1);a[0]=1;let e=r[0];for(let i=1;i<=p;i++){let acc=r[i];for(let j=1;j<i;j++)acc+=a[j]*r[i-j];const k=-acc/e,tp=a.slice();a[i]=k;for(let j=1;j<i;j++)a[j]=tp[j]+k*tp[i-j];e*=1-k*k}
+ const NP=256,out=[];for(let n=0;n<NP;n++){const w=Math.PI*n/NP;let re=0,im=0;for(let j=0;j<=p;j++){re+=a[j]*Math.cos(j*w);im-=a[j]*Math.sin(j*w)}out.push({f:n*fs/2/NP,db:-10*Math.log10(re*re+im*im)})}
+ const pk=[];for(let n=1;n<NP-1;n++)if(out[n].db>out[n-1].db&&out[n].db>=out[n+1].db&&out[n].f>180){const y0=out[n-1].db,y1=out[n].db,y2=out[n+1].db,dn=.5*(y0-y2)/(y0-2*y1+y2||1);pk.push((n+dn)*fs/2/NP)}
+ const F=[0,0,0];let i=0;const rg=[[200,1100],[600,3000],[1700,4200]];for(const q of pk){if(i>2)break;if(q>=rg[i][0]&&q<=rg[i][1]&&(!i||q>F[i-1]+150)){F[i]=q;i++}}
+ env=out;return i>=2?F:null}
+const bin=f=>Math.round(f*anF.fftSize/ctx.sampleRate);
+function pkDb(f,w){const b=bin(f),r=Math.max(1,Math.round(w*anF.fftSize/ctx.sampleRate));let m=-200;for(let k=Math.max(1,b-r);k<=b+r&&k<spec.length;k++)m=Math.max(m,spec[k]);return m}
+function band(a,b){let s=0;for(let k=bin(a);k<=bin(b)&&k<spec.length;k++)s+=10**(spec[k]/10);return s}
+const NOTE=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+function analyse(){
+ const sr=ctx.sampleRate;anF.getFloatTimeDomainData(fbuf);anL.getFloatTimeDomainData(lbuf);anF.getFloatFrequencyData(spec);
+ let rms=0;for(const v of fbuf)rms+=v*v;rms=Math.sqrt(rms/fbuf.length);const db=20*Math.log10(rms+1e-9);
+ const p=db>-52?yin(fbuf.subarray(0,2048),sr):null;
+ if(!p){Object.assign(T,REST);$('nHz').textContent=db>-52?'suono senza nota chiara':'in attesa di voce';$('conf').innerHTML='Affidabilità: <b>nessuna voce intonata</b>';$('rDb').textContent=db>-90?(db+90).toFixed(0):'–';return}
+ const f0=p.f;lastF0=f0;const midi=69+12*Math.log2(f0/440),mr=Math.round(midi),cents=Math.round((midi-mr)*100);
+ $('nNote').textContent=NOTE[(mr%12+12)%12]+(Math.floor(mr/12)-2);$('nHz').textContent=f0.toFixed(1)+' Hz · '+(cents>0?'+':'')+cents+' cent';
+ $('rDb').textContent=(db+90).toFixed(0);T.loud=cl((db+55)/45);
+ const [lo,hi]=vt.value.split(',').map(Number);T.ct=cl(Math.log2(f0/lo)/Math.log2(hi/lo));
+ const h12=pkDb(f0,f0*.3)-pkDb(2*f0,f0*.3);$('rH').textContent=h12.toFixed(1);
+ const sq=10*Math.log10(band(2000,4000)/(band(50,1000)+1e-12));$('rSq').textContent=sq.toFixed(0)+' dB';
+ const nw=f0*.12,sub=(pkDb(f0/2,nw)+pkDb(1.5*f0,nw))/2-(pkDb(f0,nw)+pkDb(2*f0,nw))/2,ap=cl((.92-p.c)/.4);
+ T.dist=cl((.5*ap+.5*cl((sub+28)/18))*cl((T.loud-.2)/.3));T.ap=ap;
+ $('rAp').textContent=Math.round(ap*100)+'%';$('rSub').textContent=sub.toFixed(0);$('rDi').textContent=Math.round(T.dist*100)+'%';
+ const chest=cl((8-h12)/14);T.ta=cl(.45*chest+.35*T.loud+.2*(1-T.ct));
+ const F=lpc(sr),good=f0<350&&p.c>.8;
+ if(F&&f0<520){const k=good?1:.35;fmts=F;$('rF1').textContent=F[0].toFixed(0);$('rF2').textContent=F[1].toFixed(0);$('rF3').textContent=F[2]?F[2].toFixed(0):'–';
+  const mix=(key,v)=>T[key]=L(T[key],v,k);
+  mix('op',cl((F[0]-280)/520));mix('fr',cl((F[1]-900)/1300));mix('rd',cl((1350-F[1])/550));
+  if(F[2]){const Lt=43750/F[2];Lbase=Lbase?L(Lbase,Lt,.004):Lt;mix('lar',cl((Lbase-Lt)/1.5,-1,1))}
+  if(F[0]>450&&f0<350){const A1=pkDb(F[0],f0*.5),P0=pkDb(260,60);T.nas=L(T.nas,cl((14-(A1-P0))/14),.5)}else T.nas=L(T.nas,.15,.05);
+ }
+ $('conf').innerHTML='Affidabilità formanti: <b>'+(good?'buona':f0>=350?'bassa, nota troppo acuta':'media')+'</b> · voce intonata '+Math.round(p.c*100)+'%';
+}
+function acts(){return{lev:cl(1-S.nas),pgl:cl(S.nas*.85),gen:cl(.7*S.fr+.3*(1-S.op)),sti:cl((1-S.fr)*(1-S.op)*1.2),sup:cl(.6*Math.max(S.lar,0)+.4*S.op),inf:cl(Math.max(-S.lar,0)),ct:S.ct,ta:S.ta,orb:S.rd,fvf:S.dist,aes:cl(S.dist*.9)}}
+function specDraw(){const c=$('spec'),dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!=W*dpr){c.width=W*dpr;c.height=H*dpr}
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const cs=getComputedStyle(document.body),fmax=5000;
+ if(mode&&ctx){g.strokeStyle=cs.getPropertyValue('--mute');g.globalAlpha=.6;g.beginPath();const nb=bin(fmax);for(let k=1;k<nb;k++){const x=k/nb*W,y=H-cl((spec[k]+100)/80)*H;k==1?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();g.globalAlpha=1;
+  if(env.length){const mx=Math.max(...env.map(e=>e.db));g.strokeStyle=cs.getPropertyValue('--meas');g.lineWidth=2;g.beginPath();env.forEach((e,i)=>{if(e.f>fmax)return;const x=e.f/fmax*W,y=H-cl((e.db-mx+50)/55)*H;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.lineWidth=1;
+   g.fillStyle=cs.getPropertyValue('--meas');g.font='600 12px Manrope';fmts.forEach((q,i)=>{if(!q)return;const x=q/fmax*W;g.fillRect(x,0,1,H);g.fillText('F'+(i+1),Math.min(x+3,W-20),14)})}}
+ g.fillStyle=cs.getPropertyValue('--mute');g.font='12px Manrope';['1k','2k','3k','4k'].forEach((t,i)=>g.fillText(t,(i+1)/5*W-8,H-4))}
+function frame(t){
+ if(mode&&t-lastT>30){analyse();lastT=t}if(!mode&&!ext)Object.assign(T,REST);
+ const sm=matchMedia('(prefers-reduced-motion: reduce)').matches?1:.18;for(const k in S)S[k]+=(T[k]-S[k])*sm;
+ const A=acts();draw(A);M.forEach(m=>{const v=Math.round(A[m.k]*100);$('p_'+m.k).textContent=v+'%';$('b_'+m.k).style.width=v+'%'});
+ if(mode)specDraw();raf=requestAnimationFrame(frame)}
+function loop(){if(!raf)raf=requestAnimationFrame(frame)}
+let ext=false;
+window.VoceVista={set:o=>{if(!ext){ext=true;if(mode)stop()}Object.assign(T,o)},rest:()=>{Object.assign(T,REST)}}; // integrazione: valori 0..1 (lar -1..1, positivo = laringe alta)
+const emb=()=>document.documentElement.classList.toggle('embed',location.hash=='#embed');emb();addEventListener('hashchange',emb);
+draw(acts());specDraw();loop();
+}
+</script>
+</body>
+</html>

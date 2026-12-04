@@ -30,6 +30,11 @@ const P={
   belt:{f0:330,tilt:-4,amp:.6,boost:[[3000,300,6]],formants:[[800,100],[1300,110],[2800,160]]},
   soffiato:{f0:150,tilt:-16,amp:.03,noise:1.2},
   distorta:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06},
-  vibrato:{f0:196,tilt:-6,amp:.25,vib:{rate:5.5,cents:60}}
+  vibrato:{f0:196,tilt:-6,amp:.25,vib:{rate:5.5,cents:60}},
+  pressata:{f0:196,tilt:2,amp:.8},
+  growl:{f0:130,tilt:-8,amp:.5,noise:.2,sub:.5},
+  rasp:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06},
+  pulita220:{f0:220,tilt:-6,amp:.2},
+  nasale220:{f0:220,tilt:-6,amp:.2,formants:[[700,150],[1200,110,-4],[2600,160,-16]],boost:[[260,50,6]]}
 };
 module.exports={voice,silence,wav,P};

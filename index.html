@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voice Loud</title>
 <link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#0f1218">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +77,14 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
 .rrow span{flex:1 1 10em;font-size:15px}.rrow small{color:var(--mut)}
 .rrow button,.rrow a{font:600 15px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
 .empty{color:var(--mut);font-size:15px}
+.top select{margin-left:auto;min-height:44px;font-size:14px;background:#1a1f29;color:#eef1f5;border-color:#384152}
+.warn{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#3b1614;color:#ffd3cf;font-size:15px}
+#guide{margin-top:14px;padding:14px;border-radius:10px;background:var(--card)}#gtxt{margin:0 0 4px;font-size:16px}
+#gres table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}#gres td,#gres th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}#gres td.n{text-align:right;white-space:nowrap}
+.res{font-size:16px;font-weight:600;margin:10px 0 0}
+.vt{display:flex;gap:6px;margin-bottom:8px}.vt button{min-height:44px;font-size:14px;background:var(--bg);color:var(--ink);border-color:var(--line)}.vt button.on{background:var(--ink);color:var(--bg)}
+#anat{display:block;width:100%;height:1200px;border:0;background:transparent}
+button:disabled{opacity:.5;cursor:default}
 @media(max-width:520px){.types{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}.tract{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -81,11 +92,12 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
 </head>
 <body>
 <div class="hero">
-  <div class="top"><h1>Voice Loud</h1><span class="chip" id="st">In attesa</span></div>
+  <div class="top"><h1>Voice Loud</h1><span class="chip" id="st">In attesa</span><select id="notaz" aria-label="Notazione delle note"><option value="it">Do Re Mi (La3 = 440)</option><option value="en">C D E (A4 = 440)</option></select></div>
   <div class="note"><div id="nn" class="off">–</div><div class="nsub"><b id="nit">Canta una nota</b><span id="hz">— Hz</span></div></div>
   <div class="meter" aria-label="Intonazione in cents"><span style="left:6px">−50 calante</span><span style="right:6px">crescente +50</span><i id="needle"></i></div>
   <div class="vol" aria-label="Volume"><b id="volb"></b></div>
   <div class="mode"><b id="mode">—</b><span id="modeh">Stima della qualità vocale (ipotesi)</span></div>
+  <p id="dwarn" class="warn" hidden></p>
   <div class="ctl">
     <button class="go" id="mic">Avvia microfono</button>
     <label class="file">Analizza una registrazione<input type="file" id="file" accept="audio/*"></label>
@@ -102,6 +114,14 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
     <div class="types"><div><h3>Registro</h3><div id="treg"></div></div><div><h3>Qualità</h3><div id="tqual"></div><h3 style="margin-top:12px">Distorsione</h3><div id="tdist"></div></div></div>
     <div class="teach"><select id="tsel" aria-label="Tipo da insegnare"></select><button id="tgo">Insegna (4 s)</button><button id="tclr" style="background:var(--card);color:var(--ink);border-color:var(--line)">Cancella taratura</button></div>
     <p class="sample" id="tinfo">Scegli un tipo, premi Insegna e canta in quel modo per 4 secondi. Ripeti per almeno due tipi.</p>
+    <div class="teach"><button id="ggo">Taratura guidata (5 minuti)</button></div>
+    <div id="guide" hidden><p id="gtxt"></p><div class="teach"><button id="gnext">Pronto</button><button id="gskip" style="background:var(--bg);color:var(--ink);border-color:var(--line)">Salta</button><button id="gstop" style="background:var(--bg);color:var(--ink);border-color:var(--line)">Interrompi</button></div><div id="gres"></div></div>
+  </section>
+  <section class="wide">
+    <h2>Distorsione sicura</h2>
+    <p class="h">Tipo di distorsione, quanto stai spingendo e quanta voce hai usato in questa sessione. Gli avvisi compaiono in alto, sotto la nota.</p>
+    <dl class="met" id="smet"></dl>
+    <p class="sample">Soglie provvisorie: lo sforzo è stimato da corde molto chiuse (H1–H2 sotto −2 dB) insieme a volume alto. La pausa è consigliata dopo 5 minuti di voce distorta o 20 minuti di voce senza pause di almeno 2 minuti.</p>
   </section>
   <section class="wide">
     <h2>Intonazione nel tempo</h2>
@@ -121,10 +141,12 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
   </section>
   <section class="wide">
     <h2>Cosa sta facendo il tratto vocale</h2>
-    <p class="h">Sezione schematica che si muove con le stime dall'audio. È un modello, non un'immagine reale dei tuoi muscoli.</p>
+    <p class="h">Sezione anatomica che si muove con le stime dall'audio, con false corde, ariepiglottici e muscoli numerati. È un modello, non un'immagine reale dei tuoi muscoli.</p>
     <div class="tract">
       <div class="svgbox">
-      <svg viewBox="0 0 360 340" role="img" aria-label="Sezione del tratto vocale">
+      <div class="vt"><button id="vA" class="on">Anatomica</button><button id="vS">Semplice</button></div>
+      <iframe id="anat" src="anatomia.html#embed" title="Vista anatomica animata"></iframe>
+      <svg id="simple" hidden viewBox="0 0 360 340" role="img" aria-label="Sezione del tratto vocale">
         <path d="M150 8C95 8 58 40 55 88L36 124Q34 131 44 133L50 135L46 150Q52 157 62 155" fill="none" stroke="var(--mut)" stroke-width="2"/>
         <path d="M150 8C215 8 250 50 252 110C254 150 240 180 232 210C226 240 228 290 232 338" fill="none" stroke="var(--mut)" stroke-width="2"/>
         <path d="M70 98Q120 86 190 100Q197 112 186 119L80 121Q66 112 70 98Z" fill="#202633"/>
@@ -145,7 +167,7 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
           <path d="M140 104L266 70"/><path d="M200 142L266 112"/><path id="ltl" d="M150 160L266 160"/><path d="M216 210L266 205"/><path id="lal" d="M210 262L266 248"/><path id="lll" d="M204 280L266 290"/>
         </g>
         <g fill="var(--ink)" font-size="12" font-family="Hanken Grotesk,sans-serif">
-          <text x="270" y="74">Cavità nasale</text><text x="270" y="110">Palato molle</text><text x="270" y="124" fill="var(--mut)" font-size="11">non stimato</text>
+          <text x="270" y="74">Cavità nasale</text><text x="270" y="110">Palato molle</text><text x="270" y="124" fill="var(--mut)" font-size="11" id="velh">fai il test</text>
           <text x="270" y="164">Lingua</text><text x="270" y="209">Faringe</text><text x="270" y="252">Ariepiglottico</text><text x="270" y="294">Laringe</text><text x="270" y="308" fill="var(--mut)" font-size="11" id="larh">—</text>
         </g>
       </svg>
@@ -169,6 +191,13 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
     <h2>Vocale e forma della bocca</h2>
     <p class="h">F1 (apertura) e F2 (lingua avanti/indietro). Le lettere sono valori medi indicativi.</p>
     <div class="fig v"><canvas id="cv"></canvas></div>
+  </section>
+  <section>
+    <h2>Test del palato molle</h2>
+    <p class="h">Tieni una "a" sulla stessa nota due volte: prima normale, poi chiudendo il naso con le dita. Se il suono cambia, il palato è abbassato e l'aria passa anche dal naso.</p>
+    <button id="ptest">Inizia il test</button>
+    <p class="sample" id="ptxt"></p>
+    <p class="res" id="pres"></p>
   </section>
   <section>
     <h2>Misure</h2>
@@ -201,23 +230,25 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
 {
 const $=id=>document.getElementById(id);
 const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],IT=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+let notaz='it';try{notaz=localStorage.getItem('vl-not')||'it'}catch(e){}
+function nname(r,alt){const n=((r%12)+12)%12,it=IT[n]+(Math.floor(r/12)-2),en=NN[n]+(Math.floor(r/12)-1);return(notaz==='it')!==!!alt?it:en}
 const sg=x=>1/(1+Math.exp(-x)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,k)=>a==null||isNaN(a)?b:a+(b-a)*k;
 let ctx=null,an=null,src=null,stream=null,fsrc=null,fbuf=null,running=false,sr=48000,td,fd,dec=4;
-const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null};
+const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null};
 const hist=[],ftrail=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
 let calib=null;
 const msg=t=>$('msg').textContent=t||'';
 function status(t,on){$('st').textContent=t;$('st').classList.toggle('on',!!on)}
 function ensureCtx(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();}
 function makeAn(){sr=ctx.sampleRate;an=ctx.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;td=new Float32Array(8192);fd=new Float32Array(4096);dec=Math.max(1,Math.round(sr/11000));specMap=null}
-function stop(){if(mr&&mr.state!=='inactive')mr.stop();running=false;try{src&&src.disconnect()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());try{fsrc&&fsrc.stop()}catch(e){}src=stream=fsrc=null;$('stop').hidden=true;status('Fermo')}
+function stop(){if(mr&&mr.state!=='inactive')mr.stop();wake(false);if(pt)ptFail('Test interrotto.');running=false;try{src&&src.disconnect()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());try{fsrc&&fsrc.stop()}catch(e){}src=stream=fsrc=null;$('stop').hidden=true;status('Fermo')}
 async function startMic(){ensureCtx();stop();msg('');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('Questo browser non permette di usare il microfono qui. Usa "Analizza una registrazione".');return}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){msg('Il microfono è bloccato in questa pagina (succede nell\'anteprima di Claude). Puoi intanto analizzare una registrazione fatta col telefono.');status('Microfono bloccato');return}
-  makeAn();src=ctx.createMediaStreamSource(stream);src.connect(an);running=true;$('stop').hidden=false;status('Microfono attivo',1)}
+  makeAn();src=ctx.createMediaStreamSource(stream);src.connect(an);running=true;wake(true);$('stop').hidden=false;status('Microfono attivo',1)}
 function playFile(){if(!fbuf)return;ensureCtx();stop();makeAn();fsrc=ctx.createBufferSource();fsrc.buffer=fbuf;fsrc.connect(an);fsrc.connect(ctx.destination);
-  const me=fsrc;fsrc.onended=()=>{if(fsrc===me){running=false;$('stop').hidden=true;status('Registrazione finita')}};fsrc.start();running=true;$('stop').hidden=false;$('replay').hidden=false;status('Analisi registrazione',1)}
+  const me=fsrc;fsrc.onended=()=>{if(fsrc===me){running=false;$('stop').hidden=true;status('Registrazione finita')}};fsrc.start();running=true;wake(true);$('stop').hidden=false;$('replay').hidden=false;status('Analisi registrazione',1)}
 $('mic').onclick=startMic;
 let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
 function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
@@ -290,6 +321,7 @@ function frame(now){
     let num=0,den=0;for(let i=Math.round(80/bin());i<Math.round(8000/bin())&&i<fd.length;i++){const q=10**(fd[i]/10);num+=q*i*bin();den+=q}S.cent=sm(S.cent,num/(den||1),.2);
     if(calib&&S.vtl){calib.s+=S.vtl;calib.n++}}
   if(calib&&now>calib.until){if(calib.n>10){base=calib.s/calib.n;try{localStorage.setItem('vl-base',base)}catch(e){}$('calh').textContent='Calibrato: tratto vocale a riposo circa '+base.toFixed(1)+' cm.'}else $('calh').textContent='Non ho sentito abbastanza voce, riprova.';calib=null}
+  if(pt&&pt.until){if(voiced){if(!pt.acc)pt.acc=new Float64Array(Math.round(4000/bin()));for(let i=1;i<pt.acc.length;i++)pt.acc[i]+=fd[i];pt.n++}if(now>pt.until)ptEnd()}
   hist.push({t:now,m});while(hist.length&&now-hist[0].t>6200)hist.shift();
   const rec=hist.filter(h=>h.m!=null&&now-h.t<1500);S.vib=null;
   if(rec.length>30){const n=rec.length,t0=rec[0].t,xs=rec.map(h=>(h.t-t0)/1000),ys=rec.map(h=>h.m*100),mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
@@ -310,7 +342,8 @@ function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.di
     damping:sg((m-77)/2)*sg((h-4)/2),belt,twang:sg((S.sf+14)/2.5)*(1-.5*belt),
     sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:sg((.75-S.clar)/.04)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5)}}
 function trained(){const ks=Object.keys(train);if(ks.length<2)return null;const v=vec(),o={};ks.forEach(k=>{if(train[k].length!==v.length){o[k]=0;return}const d=train[k].reduce((a,x,i)=>a+(x-v[i])**2,0);o[k]=Math.exp(-d/8)});const mx=Math.max(...Object.values(o))||1;ks.forEach(k=>o[k]/=mx);return o}
-function classify(now){if(teach){if(S.voiced){teach.s.push(vec())}if(now>teach.until){if(teach.s.length>20){const n=teach.s.length;train[teach.k]=teach.s[0].map((_,i)=>teach.s.reduce((a,x)=>a+x[i],0)/n);try{localStorage.setItem('vl-train',JSON.stringify(train))}catch(e){}$('tinfo').textContent='Imparato: '+TY.find(t=>t[0]===teach.k)[1]+'. Tipi insegnati: '+Object.keys(train).length+'.'}else $('tinfo').textContent='Non ho sentito abbastanza voce, riprova cantando più a lungo.';teach=null;buildTypes()}}
+function classify(now){if(teach){if(S.voiced){teach.s.push(vec())}if(now>teach.until){if(teach.s.length>20){const n=teach.s.length;train[teach.k]=teach.s[0].map((_,i)=>teach.s.reduce((a,x)=>a+x[i],0)/n);try{localStorage.setItem('vl-train',JSON.stringify(train))}catch(e){}$('tinfo').textContent='Imparato: '+TY.find(t=>t[0]===teach.k)[1]+'. Tipi insegnati: '+Object.keys(train).length+'.';if(teach.guided)setTimeout(()=>gAfter(true))}else{$('tinfo').textContent='Non ho sentito abbastanza voce, riprova cantando più a lungo.';if(teach.guided)setTimeout(()=>gAfter(false))}teach=null;buildTypes()}}
+  if(chk){const tr=trained();if(S.voiced&&tr){let b=null;for(const k in tr)if(!b||tr[k]>tr[b])b=k;chk.c[b]=(chk.c[b]||0)+1;chk.n++}if(now>chk.until)gAfterCheck()}
   const tr=trained(),r=S.voiced?(tr||rules()):{};TY.forEach(([k])=>TS[k]=sm(TS[k]||0,r[k]||0,.12))}
 function buildTypes(){const tr=Object.keys(train).length>=2,row=([k,l])=>(!tr||train[k])?`<div class="trow${train[k]?' tr':''}" id="r-${k}"><span>${l}</span><div><b></b></div></div>`:'';
   $('treg').innerHTML=TY.filter(t=>t[2]==='r').map(row).join('');$('tqual').innerHTML=TY.filter(t=>t[2]==='q').map(row).join('');$('tdist').innerHTML=TY.filter(t=>t[2]==='d').map(row).join('');
@@ -319,7 +352,11 @@ $('tsel').innerHTML=TY.map(([k,l])=>`<option value="${k}">${l}</option>`).join('
 $('tgo').onclick=()=>{if(!running){$('tinfo').textContent='Prima avvia il microfono o una registrazione.';return}teach={k:$('tsel').value,s:[],until:performance.now()+4000};$('tinfo').textContent='Ascolto… canta in '+$('tsel').selectedOptions[0].text+' per 4 secondi.'};
 $('tclr').onclick=()=>{train={};try{localStorage.removeItem('vl-train')}catch(e){}buildTypes();$('tinfo').textContent='Taratura cancellata.'};
 buildTypes();
-function top(g){let b=null;TY.forEach(t=>{if(t[2]===g&&document.getElementById('r-'+t[0])&&(!b||TS[t[0]]>TS[b[0]]))b=t});return b&&TS[b[0]]>.3?b:null}
+function best(g){let b=null;TY.forEach(t=>{if(t[2]===g&&document.getElementById('r-'+t[0])&&(!b||TS[t[0]]>TS[b[0]]))b=t});return b&&TS[b[0]]>.3?b:null}
+const cur={r:null,q:null},cand={r:undefined,q:undefined},since={r:0,q:0};
+function settle(now){for(const g of['r','q']){const b=best(g),k=b?b[0]:null,ck=cur[g]?cur[g][0]:null;if(k===ck){cand[g]=undefined;continue}
+  if(cand[g]!==k){cand[g]=k;since[g]=now;continue}if(now-since[g]>=(ck?600:250)){cur[g]=b;cand[g]=undefined}}}
+function top(g){return cur[g]}
 function drawTypes(){TY.forEach(([k])=>{const e=document.getElementById('r-'+k);if(e)e.querySelector('b').style.width=Math.round((TS[k]||0)*100)+'%'});
   ['r','q'].forEach(g=>{const t=top(g);TY.forEach(x=>{if(x[2]===g){const e=document.getElementById('r-'+x[0]);if(e)e.classList.toggle('top',!!t&&t[0]===x[0])}})})}
 function modeOf(){if(!S.voiced)return['—','Tipo di voce stimato'];const a=top('r'),b=top('q');return[[a&&a[1],b&&b[1],(TS.dist||0)>.5&&'distorta'].filter(Boolean).join(' · ')||'Incerto',Object.keys(train).length>=2?'Secondo la tua taratura':'Stima con regole generiche (ipotesi)']}
@@ -339,7 +376,7 @@ function drawPitch(now){const o=fits.get($('cp'));if(!o)return;const{g,W,H}=o;g.
   const ms=hist.filter(h=>h.m!=null).map(h=>h.m).sort((a,b)=>a-b),c=ms.length?Math.round(ms[ms.length>>1]):60,lo=c-8,hi=c+8,y=m=>H*(1-(m-lo)/(hi-lo));
   g.font='12px Hanken Grotesk,sans-serif';g.textBaseline='middle';
   for(let m=lo;m<=hi;m++){const n=((m%12)+12)%12,nat=!NN[n].includes('♯');g.strokeStyle=n===0?'#3a4356':nat?'#232a37':'#171c25';g.lineWidth=1;g.beginPath();g.moveTo(40,y(m));g.lineTo(W,y(m));g.stroke();
-    if(nat&&W>300||n===0){g.fillStyle=n===0?'#c9d1de':'#6f7889';g.fillText(NN[n]+(Math.floor(m/12)-1),6,y(m))}}
+    if(nat&&W>300||n===0){g.fillStyle=n===0?'#c9d1de':'#6f7889';g.fillText(nname(m),6,y(m))}}
   g.strokeStyle='#35c6e6';g.lineWidth=2.5;g.lineJoin='round';g.beginPath();let pen=false;
   for(const h of hist){const xx=40+(W-40)*(1-(now-h.t)/6000);if(h.m==null||h.m<lo-1||h.m>hi+1){pen=false;continue}const yy=y(h.m);pen?g.lineTo(xx,yy):g.moveTo(xx,yy);pen=true}g.stroke()}
 function drawFreq(){const o=fits.get($('cf'));if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
@@ -360,27 +397,92 @@ function drawTract(t){const F=S.F||[500,1500],fr=cl((F[1]-700)/1700,0,1),op=cl((
   $('tongue').setAttribute('d',`M66 166Q${dx-46} ${dy-10} ${dx} ${dy}Q${dx+26} ${dy+2} 190 192Q197 222 194 256L150 256Q100 214 66 176Z`);
   $('jaw').setAttribute('transform',`translate(0 ${op*12})`);$('ltl').setAttribute('d',`M${dx} ${dy+4}L266 160`);
   const ly=S.vtl?cl((S.vtl-base)*12,-26,26):0;$('lar').setAttribute('transform',`translate(0 ${ly})`);$('lal').setAttribute('d',`M210 ${262+ly}L266 248`);$('lll').setAttribute('d',`M204 ${280+ly}L266 290`);
-  $('larh').textContent=!S.vtl?'—':ly<-8?'alta (stima)':ly>8?'bassa (stima)':'neutra (stima)';$('aes').setAttribute('opacity',(S.voiced?S.tw*.9:0).toFixed(2));
+  $('larh').textContent=!S.vtl?'—':ly<-8?'alta (stima)':ly>8?'bassa (stima)':'neutra (stima)';$('velum').setAttribute('transform',`rotate(${(S.nas-.15)*40} 170 124)`);$('aes').setAttribute('opacity',(S.voiced?S.tw*.9:0).toFixed(2));
   const th=4+S.ta*12,amp=S.voiced?cl((S.db+50)/40,0,1)*(1-S.cq*.7)*5:0,gap=(S.voiced?2+(1-S.cq)*8:16)+amp*Math.abs(Math.sin(t/40));
   $('fl').setAttribute('points',`80,22 ${56-gap/2-th},104 ${56-gap/2+2},104 ${80-.3},24`);$('fr').setAttribute('points',`80,22 ${104+gap/2+th},104 ${104+gap/2-2},104 ${80+.3},24`);
   const bars=[['tab',S.ta],['ctb',S.ct],['twb',S.tw],['clb',S.cq]];bars.forEach(([id,v])=>$(id).style.width=(S.voiced?v*100:0)+'%');
   $('tav').textContent=S.ta>.6?'corde spesse':S.ta<.35?'corde sottili':'intermedio';$('ctv').textContent=S.ct>.6?'molto attivo':S.ct<.3?'poco attivo':'medio';
   $('twv').textContent=S.voiced?(S.tw>.6?'forte':S.tw>.3?'presente':'assente'):'—';$('clv').textContent=S.voiced?Math.round(S.cq*100)+'%':'—'}
 
-function hud(){const nn=$('nn');if(S.m!=null){const r=Math.round(S.m),n=((r%12)+12)%12,ce=Math.round((S.m-r)*100);nn.textContent=NN[n]+(Math.floor(r/12)-1);nn.classList.toggle('off',!S.voiced);
-    $('nit').textContent=IT[n]+' · '+(ce>0?'+':'')+ce+' cents';$('hz').textContent=S.f0.toFixed(1)+' Hz';$('needle').style.left=cl(50+ce,0,100)+'%'}
+function hud(){const nn=$('nn');if(S.m!=null){const r=Math.round(S.m),n=((r%12)+12)%12,ce=Math.round((S.m-r)*100);nn.textContent=nname(r);nn.classList.toggle('off',!S.voiced);
+    $('nit').textContent=nname(r,true)+' · '+(ce>0?'+':'')+ce+' cents';$('hz').textContent=S.f0.toFixed(1)+' Hz';$('needle').style.left=cl(50+ce,0,100)+'%'}
   $('volb').style.width=cl((S.db+70)/70*100,0,100)+'%';const [md,mh]=modeOf();$('mode').textContent=md;$('modeh').textContent=mh;
   $('fflag').textContent=S.voiced&&S.f0>350?'Nota acuta: i formanti qui sono poco affidabili.':'';
   const v=S.voiced,F=S.F,rows=[['Volume',S.db>-99?S.db.toFixed(0):'—','dBFS'],['Chiarezza (periodicità)',v?Math.round(S.clar*100):'—','%'],['H1–H2',v&&S.h1h2!=null?S.h1h2.toFixed(1):'—','dB'],
     ['Formante del cantante',v?S.sf.toFixed(0):'—','dB'],['Brillantezza',v?Math.round(S.cent):'—','Hz'],['Vibrato',S.vib?S.vib.rate.toFixed(1):'—',S.vib?'Hz · ±'+Math.round(S.vib.ext)+' c':''],
     ['F1 / F2',v&&F?Math.round(F[0])+' / '+Math.round(F[1]):'—','Hz'],['F3',v&&F&&F[2]?Math.round(F[2]):'—','Hz'],['Distorsione',v?Math.round(S.dist*100):'—','%'],['Armoniche / rumore tra armoniche',v&&S.ihr!=null?S.ihr.toFixed(0):'—','dB'],['Subarmoniche',v&&S.shr!=null?S.shr.toFixed(0):'—','dB'],['Tratto vocale',S.vtl?S.vtl.toFixed(1):'—','cm']];
-  $('met').innerHTML=rows.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
+  $('met').innerHTML=rows.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('');safeHud()}
 
+// --- schermo acceso, app installabile ---
+let wl=null;async function wake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const w=wl;wl=null;await w.release()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake(true)});
+try{if('serviceWorker'in navigator&&/^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+// --- notazione ---
+$('notaz').value=notaz;$('notaz').onchange=()=>{notaz=$('notaz').value;try{localStorage.setItem('vl-not',notaz)}catch(e){}hud()};
+// --- taratura guidata ---
+const GS=[['speech','parla o canta rilassato, come quando parli.'],['petto','una nota comoda di petto, piena.'],['falsetto','leggero e sottile, in falsetto.'],['twang','squillante e stretto, come una papera, senza spingere.'],['belt','forte e pieno, su una nota medio-alta.'],['dist','la tua distorsione, rasp o growl, senza stringere la gola.']];
+const lab=k=>TY.find(t=>t[0]===k)[1];let guide=null,chk=null;
+function gshow(m){const g=guide;$('guide').hidden=!g;if(!g)return;$('gnext').disabled=!!(teach||chk);$('gskip').hidden=g.phase==='done';
+  if(g.phase==='teach'){const[k,t]=GS[g.i];$('gtxt').textContent=(m?m+' ':'')+`Passo ${g.i+1} di ${GS.length}, ${lab(k)}: ${t} Premi Pronto e canta per 4 secondi.`;$('gnext').textContent='Pronto'}
+  else if(g.phase==='check'){$('gtxt').textContent=(m?m+' ':'')+`Verifica ${g.i+1} di ${g.list.length}: ricanta ${lab(g.list[g.i])} per 3 secondi.`;$('gnext').textContent='Pronto'}
+  else{$('gtxt').textContent=m||'Taratura completata.';$('gnext').textContent='Rifai la taratura'}}
+function gAfter(ok){const g=guide;if(!g||g.phase!=='teach')return;if(!ok){gshow('Non ho sentito abbastanza voce, riprova.');return}g.i++;gNextTeach()}
+function gNextTeach(){const g=guide;if(g.i<GS.length){gshow();return}g.list=GS.map(x=>x[0]).filter(k=>train[k]);g.i=0;g.res=[];
+  if(g.list.length<2){g.phase='done';gshow('Servono almeno 2 tipi insegnati per la verifica.');return}g.phase='check';gshow()}
+function gAfterCheck(){const g=guide,c=chk;chk=null;if(!g)return;const k=g.list[g.i];
+  if(c.n<20){gshow('Non ho sentito abbastanza voce, riprova.');return}
+  let o=null;for(const x in c.c)if(x!==k&&(!o||c.c[x]>c.c[o]))o=x;g.res.push({k,ok:(c.c[k]||0)/c.n,o,on:o?c.c[o]/c.n:0});g.i++;
+  if(g.i<g.list.length){gshow();return}g.phase='done';const good=g.res.filter(r=>r.ok>=.7).length;
+  $('gres').innerHTML='<table><thead><tr><th>Tipo</th><th>Riconosciuto</th><th>Confuso con</th></tr></thead><tbody>'+g.res.map(r=>`<tr><td>${lab(r.k)}</td><td class="n">${Math.round(r.ok*100)}%</td><td>${r.o&&r.on>=.1?lab(r.o)+' '+Math.round(r.on*100)+'%':'—'}</td></tr>`).join('')+'</tbody></table>';
+  gshow(`Taratura completata: l'app riconosce bene ${good} tipi su ${g.res.length} (almeno 70% del tempo). Se due tipi si confondono, prova a cantarli in modo più netto e rifai la taratura.`)}
+$('ggo').onclick=()=>{guide={phase:'teach',i:0};$('gres').innerHTML='';gshow()};
+$('gnext').onclick=async()=>{const g=guide;if(!g)return;if(g.phase==='done'){$('ggo').onclick();return}
+  if(!running){await startMic();if(!running){gshow('Serve il microfono.');return}}
+  if(g.phase==='teach'){teach={k:GS[g.i][0],s:[],until:performance.now()+4000,guided:true};$('gtxt').textContent='Ascolto: '+lab(GS[g.i][0])+' per 4 secondi…'}
+  else{chk={c:{},n:0,until:performance.now()+3000};$('gtxt').textContent='Ascolto: '+lab(g.list[g.i])+' per 3 secondi…'}$('gnext').disabled=true};
+$('gskip').onclick=()=>{const g=guide;if(!g||teach||chk)return;g.i++;if(g.phase==='teach')gNextTeach();else if(g.i>=g.list.length){g.phase='done';gshow('Verifica interrotta.')}else gshow()};
+$('gstop').onclick=()=>{guide=null;if(teach&&teach.guided)teach=null;chk=null;gshow()};
+setInterval(()=>{if(guide)$('gnext').disabled=!!(teach||chk)},200);
+// --- test del palato molle ---
+let pt=null;
+function ptFail(m){pt=null;$('ptxt').textContent=m;$('ptest').textContent='Inizia il test';$('ptest').disabled=false}
+$('ptest').onclick=async()=>{if(!running){await startMic();if(!running)return}
+  if(pt&&pt.phase===2&&!pt.until){pt.until=performance.now()+3000;pt.acc=null;pt.n=0;$('ptxt').textContent='2 di 2: tieni la stessa "a" col naso chiuso per 3 secondi…';$('ptest').disabled=true;return}
+  pt={phase:1,until:performance.now()+3000,acc:null,n:0};$('pres').textContent='';$('ptxt').textContent='1 di 2: tieni una "a" comoda per 3 secondi, naso libero…';$('ptest').disabled=true};
+function ptEnd(){const p=pt;$('ptest').disabled=false;if(p.n<20){ptFail('Non ho sentito abbastanza voce, riprova.');return}const avg=Array.from(p.acc,v=>v/p.n);
+  if(p.phase===1){pt={phase:2,A:avg,until:0,acc:null,n:0};$('ptxt').textContent='Ora chiudi il naso con le dita e premi il pulsante.';$('ptest').textContent='Pronto, naso chiuso';return}
+  const A=p.A,B=avg,i0=Math.round(200/bin()),i1=Math.min(A.length,Math.round(3000/bin())),ok=[];for(let i=i0;i<i1;i++)if(A[i]>-95&&B[i]>-95)ok.push(i);
+  const ma=ok.reduce((s,i)=>s+A[i],0)/ok.length,mb=ok.reduce((s,i)=>s+B[i],0)/ok.length,diff=ok.reduce((s,i)=>s+Math.abs((A[i]-ma)-(B[i]-mb)),0)/ok.length;
+  S.nas=cl((diff-2)/4,0,1)*.85+.15;pt=null;$('ptest').textContent='Rifai il test';$('ptxt').textContent='Differenza tra naso libero e chiuso: '+diff.toFixed(1)+' dB (soglie provvisorie: sotto 2,5 dB chiuso, sopra 5 dB aperto).';
+  $('pres').textContent=diff<2.5?'Palato sollevato: l\'aria esce tutta dalla bocca.':diff<5?'Palato in parte abbassato: un po\' d\'aria passa dal naso.':'Palato abbassato: voce nasale, l\'aria passa anche dal naso.';
+  $('velh').textContent=diff<2.5?'sollevato (test)':diff<5?'in parte abbassato (test)':'abbassato (test)'}
+// --- distorsione sicura ---
+const SES={voice:0,dist:0,distSince:0,sincePause:0,quiet:0,press:0,last:0};
+function safety(now){const dt=SES.last?Math.min(.1,(now-SES.last)/1000):0;SES.last=now;
+  if(S.voiced){SES.voice+=dt;SES.sincePause+=dt;SES.quiet=0;if(S.dist>.5){SES.dist+=dt;SES.distSince+=dt}}else{SES.quiet+=dt;if(SES.quiet>120){SES.sincePause=0;SES.distSince=0}}
+  S.press=S.voiced?sg((-2-(S.h1h2??6))/1.2)*sg((S.db+20)/3):0;SES.press=S.press>.6?SES.press+dt:Math.max(0,SES.press-dt*2);
+  S.dtype=S.voiced&&S.dist>.5?((S.shr??-40)>-12?'growl':'rasp'):null}
+const mmss=s=>Math.floor(s/60)+':'+p2(Math.floor(s%60));
+function safeHud(){const w=SES.press>4?'Stai spingendo: corde molto chiuse e volume alto da più di 4 secondi. Togli pressione e cerca la distorsione sopra le corde, non stringendole.':
+    SES.distSince>=300?'Pausa consigliata: 5 minuti di voce distorta. Riposa la voce qualche minuto in silenzio.':SES.sincePause>=1200?'Pausa consigliata: 20 minuti di voce senza pause.':'';
+  $('dwarn').hidden=!w;$('dwarn').textContent=w;
+  $('smet').innerHTML=[['Tipo di distorsione',S.dtype||'—',S.dtype==='growl'?'subarmoniche':S.dtype==='rasp'?'ruvida':''],['Sforzo',S.voiced?Math.round(S.press*100):'—','%'],
+    ['Voce in questa sessione',mmss(SES.voice),'min'],['Di cui distorta',mmss(SES.dist),'min'],['Distorta dall\'ultima pausa',mmss(SES.distSince),'min']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
+// --- vista anatomica ---
+function anatWin(){try{const f=$('anat');return f&&f.contentWindow&&f.contentWindow.VoceVista?f.contentWindow:null}catch(e){return null}}
+function feedAnat(){const f=$('anat');if(f.hidden)return;const w=anatWin();if(!w)return;
+  try{const h=f.contentDocument.documentElement.scrollHeight;if(h>200&&Math.abs(h-f.offsetHeight)>4)f.style.height=h+'px'}catch(e){}
+  const V=w.VoceVista;if(!S.voiced||!running){V.rest&&V.rest();return}const F=S.F||[500,1500,2500];
+  V.set({op:cl((F[0]-280)/520,0,1),fr:cl((F[1]-900)/1300,0,1),rd:cl((1350-F[1])/550,0,1),lar:S.vtl?cl(-(S.vtl-base)/1.5,-1,1):0,nas:S.nas,ct:S.ct,ta:S.ta,loud:cl((S.db+55)/45,0,1),dist:S.dist,ap:cl((.92-S.clar)/.4,0,1)})}
+function vview(a){$('anat').hidden=!a;$('simple').hidden=a;$('vA').classList.toggle('on',a);$('vS').classList.toggle('on',!a)}
+$('vA').onclick=()=>vview(true);$('vS').onclick=()=>vview(false);
+$('anat').addEventListener('load',()=>{if(!anatWin())vview(false)});
+setTimeout(()=>{if(!anatWin())vview(false)},4000);
 let last=0;
 function loop(t){requestAnimationFrame(loop);if(running&&an){frame(t);drawSpec();classify(t)}else if(!running&&S.voiced){S.voiced=false}
-  drawPitch(t);drawFreq();drawVowel();drawTract(t);if(t-last>120){hud();drawTypes();last=t}}
+  drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an)safety(t);if(t-last>120){settle(t);hud();drawTypes();feedAnat();last=t}}
 requestAnimationFrame(loop);
-window.VoiceLoud={S,TS,yin,lpc,get train(){return train},get sr(){return sr}};
+window.VoiceLoud={S,TS,SES,yin,lpc,get guide(){return guide},get train(){return train},get sr(){return sr}};
 }
 </script>
 </body>

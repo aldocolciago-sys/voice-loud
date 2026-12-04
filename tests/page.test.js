@@ -2,7 +2,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const {open,closeAll}=require('./harness');
 test.afterEach(closeAll);const {voice,silence,P}=require('./synth');
-const NAMES={82.41:'E2',110:'A2',146.83:'D3',196:'G3',220:'A3',293.66:'D4',392:'G4'};
+const NAMES={82.41:'Mi1',110:'La1',146.83:'Re2',196:'Sol2',220:'La2',293.66:'Re3',392:'Sol3'}; // notazione italiana, La3 = 440 Hz
 async function live(prof,o={}){const p=await open(o);p.mic(voice(prof));p.click('mic');await p.wait(1800);return p}
 const pct=el=>parseFloat(el.style.width)||0;
 function done(p){assert.deepEqual(p.errors,[],'errori JavaScript nella pagina');p.close()}
@@ -41,7 +41,7 @@ test('intonazione: +30 cents e -30 cents, con l\'ago nella posizione giusta',asy
   let c=parseInt(p.text('nit').match(/([+-]?\d+) cents/)[1]);assert.ok(Math.abs(c-30)<=3,'cents '+c);
   assert.ok(Math.abs(parseFloat(p.$('needle').style.left)-80)<=3,'ago '+p.$('needle').style.left);
   p.mic(voice({...P.pulita,f0:220*2**(-30/1200)}));await p.wait(900);
-  c=parseInt(p.text('nit').match(/([+-]?\d+) cents/)[1]);assert.ok(Math.abs(c+30)<=3,'cents '+c);assert.match(p.text('nit'),/^La /);done(p)});
+  c=parseInt(p.text('nit').match(/([+-]?\d+) cents/)[1]);assert.ok(Math.abs(c+30)<=3,'cents '+c);assert.match(p.text('nit'),/^A3 /);done(p)});
 
 test('volume: la barra sale con la voce e scende col silenzio',async()=>{
   const p=await live({...P.pulita,amp:.5});const alto=pct(p.$('volb'));
@@ -81,7 +81,7 @@ for(const [prof,reg,qual,dist] of [
     assert.match(p.text('modeh'),/regole generiche/);done(p)});
 
 test('nota con subarmoniche (growl): resta l\'ottava giusta',async()=>{
-  const p=await live(P.distorta);assert.equal(p.text('nn'),'C3');done(p)});
+  const p=await live(P.distorta);assert.equal(p.text('nn'),'Do2');done(p)});
 
 test('calibrazione della laringe: messaggio, salvataggio e caso senza voce',async()=>{
   const p=await live(P.pulita);p.click('cal');assert.match(p.text('calh'),/in corso/);await p.wait(3400);
@@ -113,7 +113,7 @@ test('taratura: troppo poca voce non viene salvata',async()=>{
 test('registrazione da file: analisi, riascolta, fine e file illeggibile',async()=>{
   const p=await open({fileMs:2000});p.nextFile(voice({...P.pulita,f0:196}));
   const inp=p.$('file');Object.defineProperty(inp,'files',{value:[new p.w.Blob(['x'])]});inp.dispatchEvent(new p.w.Event('change'));
-  await p.wait(1500);assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.text('nn'),'G3');assert.equal(p.$('replay').hidden,false);
+  await p.wait(1500);assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.text('nn'),'Sol2');assert.equal(p.$('replay').hidden,false);
   await p.wait(900);assert.equal(p.text('st'),'Registrazione finita');
   p.click('replay');await p.wait(800);assert.equal(p.text('st'),'Analisi registrazione');p.click('stop');assert.equal(p.text('st'),'Fermo');
   p.st.decodeFails=true;inp.dispatchEvent(new p.w.Event('change'));await p.wait(100);assert.match(p.text('msg'),/Non riesco a leggere/);done(p)});
@@ -125,7 +125,7 @@ test('registra: avvio col microfono, timer, salvataggio, analizza, scarica, elim
   const rows=p.d.querySelectorAll('#recs .rrow');assert.equal(rows.length,1);
   assert.match(rows[0].querySelector('a').getAttribute('download'),/^voiceloud-\d{8}-\d{4}\.webm$/);
   p.nextFile(voice({...P.pulita,f0:110}));rows[0].querySelector('[data-a]').click();await p.wait(1000);
-  assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.text('nn'),'A2');
+  assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.text('nn'),'La1');
   let del=p.d.querySelector('#recs [data-d]');del.click();await p.wait(50);
   assert.equal(p.d.querySelectorAll('#recs .rrow').length,1,'prima chiede conferma');assert.equal(del.textContent,'Conferma eliminazione');
   del.click();await p.wait(100);assert.match(p.text('recs'),/Nessuna registrazione/);done(p)});
@@ -136,3 +136,75 @@ test('registra: fermare il microfono ferma anche la registrazione',async()=>{
 
 test('registra: browser senza registratore mostra un messaggio',async()=>{
   const p=await open({recorder:false});p.click('rec');await p.wait(100);assert.match(p.text('msg'),/non permette di registrare/);done(p)});
+
+// ---------- novità: notazione, stabilità, schermo acceso, taratura guidata, palato, distorsione sicura, vista anatomica ----------
+
+test('notazione: italiana di default (La2 = 220 Hz), inglese a scelta e ricordata',async()=>{
+  const p=await live(P.pulita220);assert.equal(p.text('nn'),'La2');assert.match(p.text('nit'),/^A3 /);
+  p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));await p.wait(200);
+  assert.equal(p.text('nn'),'A3');assert.match(p.text('nit'),/^La2 /);assert.equal(p.w.localStorage.getItem('vl-not'),'en');
+  const q=await open({storage:{'vl-not':'en'}});assert.equal(q.$('notaz').value,'en');done(q);done(p)});
+
+const qtop=p=>{const t=p.d.querySelector('#tqual .trow.top span');return t?t.textContent:null};
+test('tipo di voce stabile: non salta a ogni cambio rapido, cambia se il suono resta',async()=>{
+  const p=await live(P.pulita);await p.wait(800);assert.equal(qtop(p),'Speech');
+  const A=voice(P.pulita),B=voice(P.twang);let changes=0,prev=qtop(p);
+  for(let i=0;i<20;i++){p.mic(i%2?A:B);for(let j=0;j<2;j++){await p.wait(100);const c=qtop(p);if(c!==prev){changes++;prev=c}}}
+  assert.ok(changes<=2,'etichetta cambiata '+changes+' volte in 4 secondi di cambi rapidi');
+  p.mic(B);await p.wait(2500);assert.equal(qtop(p),'Twang','dopo un suono stabile la nuova etichetta arriva');done(p)});
+
+test('schermo acceso: richiesto quando parte il microfono, rilasciato allo stop',async()=>{
+  const p=await live(P.pulita);assert.equal(p.wl.req,1);p.click('stop');await p.wait(50);assert.equal(p.wl.rel,1);done(p)});
+
+test('taratura guidata: insegna, verifica e mostra il risultato',async()=>{
+  const p=await open();p.mic(voice(P.pulita));
+  p.click('ggo');assert.equal(p.$('guide').hidden,false);assert.match(p.text('gtxt'),/Passo 1 di 6, Speech/);
+  p.click('gnext');await p.wait(300);assert.equal(p.text('st'),'Microfono attivo','il microfono parte da solo');assert.equal(p.$('gnext').disabled,true);
+  await p.wait(4600);assert.match(p.text('gtxt'),/Passo 2 di 6, Petto/);
+  for(let i=0;i<4;i++)p.click('gskip');assert.match(p.text('gtxt'),/Passo 6 di 6, Distorsione/);
+  p.mic(voice(P.distorta));await p.wait(300);p.click('gnext');await p.wait(4700);
+  assert.match(p.text('gtxt'),/Verifica 1 di 2: ricanta Speech/);
+  p.mic(voice(P.pulita));await p.wait(500);p.click('gnext');await p.wait(3600);assert.match(p.text('gtxt'),/Verifica 2 di 2: ricanta Distorsione/);
+  p.mic(voice(P.distorta));await p.wait(500);p.click('gnext');await p.wait(3600);
+  assert.match(p.text('gtxt'),/riconosce bene 2 tipi su 2/);
+  const rows=[...p.d.querySelectorAll('#gres tbody tr')].map(r=>[...r.cells].map(c=>c.textContent));
+  assert.equal(rows.length,2);rows.forEach(r=>assert.ok(parseInt(r[1])>=70,r.join(' ')));
+  assert.equal(p.text('gnext'),'Rifai la taratura');p.click('gstop');assert.equal(p.$('guide').hidden,true);done(p)});
+
+test('taratura guidata: saltando tutto avvisa che servono almeno 2 tipi',async()=>{
+  const p=await open();p.click('ggo');for(let i=0;i<6;i++)p.click('gskip');assert.match(p.text('gtxt'),/almeno 2 tipi/);done(p)});
+
+async function palato(p,a,b){p.mic(voice(a));p.click('ptest');await p.wait(300);assert.equal(p.$('ptest').disabled,true);await p.wait(3200);
+  assert.match(p.text('ptxt'),/chiudi il naso/);assert.equal(p.text('ptest'),'Pronto, naso chiuso');p.mic(voice(b));await p.wait(300);p.click('ptest');await p.wait(3500)}
+test('palato molle: suono uguale col naso chiuso = palato sollevato',async()=>{
+  const p=await live(P.pulita220);await palato(p,P.pulita220,P.pulita220);
+  assert.match(p.text('pres'),/Palato sollevato/);assert.match(p.text('ptxt'),/Differenza .* dB/);assert.ok(p.w.VoiceLoud.S.nas<.3);done(p)});
+test('palato molle: suono diverso col naso chiuso = palato abbassato, e il disegno si muove',async()=>{
+  const p=await live(P.pulita220);await palato(p,P.nasale220,P.pulita220);
+  assert.match(p.text('pres'),/abbassato/);assert.ok(p.w.VoiceLoud.S.nas>.4,'nas '+p.w.VoiceLoud.S.nas);
+  assert.match(p.$('velum').getAttribute('transform'),/rotate\((?!0 )/);assert.match(p.text('velh'),/abbassato/);done(p)});
+test('palato molle: senza voce chiede di riprovare',async()=>{
+  const p=await open();p.mic(silence());p.click('mic');await p.wait(200);p.click('ptest');await p.wait(3400);assert.match(p.text('ptxt'),/Non ho sentito/);
+  assert.equal(p.text('ptest'),'Inizia il test');done(p)});
+
+const smet=(p,k)=>[...p.d.querySelectorAll('#smet div')].find(d=>d.querySelector('dt').textContent===k).querySelector('dd').textContent;
+test('distorsione sicura: riconosce growl e rasp, niente con voce pulita',async()=>{
+  const p=await live(P.growl);await p.wait(300);assert.match(smet(p,'Tipo di distorsione'),/^growl/);
+  p.mic(voice(P.rasp));await p.wait(1500);assert.match(smet(p,'Tipo di distorsione'),/^rasp/);
+  p.mic(voice(P.pulita));await p.wait(1500);assert.match(smet(p,'Tipo di distorsione'),/^—/);done(p)});
+test('distorsione sicura: avviso se spingi per più di 4 secondi, poi sparisce',async()=>{
+  const p=await live(P.pressata);assert.equal(p.$('dwarn').hidden,true,'non subito');
+  await p.wait(3500);assert.equal(p.$('dwarn').hidden,false);assert.match(p.text('dwarn'),/Stai spingendo/);
+  p.mic(voice(P.pulita));await p.wait(3500);assert.equal(p.$('dwarn').hidden,true);done(p)});
+test('distorsione sicura: tempi di sessione e pause consigliate',async()=>{
+  const p=await live(P.distorta);await p.wait(1200);const V=p.w.VoiceLoud;
+  assert.ok(V.SES.voice>2&&V.SES.dist>1.5,'tempi '+V.SES.voice+' '+V.SES.dist);assert.match(smet(p,'Voce in questa sessione'),/^0:0[2-4]/);
+  V.SES.distSince=299;await p.wait(1500);assert.match(p.text('dwarn'),/5 minuti di voce distorta/);
+  p.mic(silence());V.SES.quiet=119.5;await p.wait(1000);assert.equal(V.SES.distSince,0,'dopo 2 minuti di silenzio la pausa è fatta');assert.equal(p.$('dwarn').hidden,true);
+  p.mic(voice(P.pulita));V.SES.sincePause=1199;await p.wait(1500);assert.match(p.text('dwarn'),/20 minuti/);done(p)});
+
+test('vista anatomica: se non si carica resta la vista semplice; i pulsanti cambiano vista',async()=>{
+  const p=await open();await p.wait(100);p.$('anat').dispatchEvent(new p.w.Event('load'));
+  assert.equal(p.$('simple').hidden,false);assert.equal(p.$('anat').hidden,true);
+  p.click('vA');assert.equal(p.$('anat').hidden,false);assert.equal(p.$('simple').hidden,true);assert.ok(p.$('vA').classList.contains('on'));
+  p.click('vS');assert.equal(p.$('simple').hidden,false);done(p)});
