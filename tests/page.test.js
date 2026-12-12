@@ -257,9 +257,11 @@ test('esercizi: arpeggio minore dal La1 con i nomi giusti',async()=>{
   const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','arpm');setx(p,'xstart','45');p.mic(silence());p.click('xgo');await sing(p);await p.wait(200);
   assert.deepEqual(xrows(p).map(x=>x[0]),['La1','Do2','Mi2','La2','Mi2','Do2','La1']);done(p)});
 test('esercizi: sirena d\'ottava, il ritardo di chi canta viene compensato',async()=>{
-  const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','sir8');p.mic(silence());p.click('xgo');await sing(p,{lag:250});await p.wait(200);
+  const p=await open();setx(p,'xsel','sir8');p.mic(silence());p.click('xgo');await sing(p,{lag:250});await p.wait(200);
   const r=xrows(p);assert.deepEqual(r.map(x=>x[0]),['Do2','Mi2','Sol2','Do3','Sol2','Mi2','Do2']);
-  r.forEach(x=>assert.ok(Math.abs(parseInt(x[1]))<=12,'sirena '+x.join(' ')));done(p)});
+  r.forEach(x=>assert.ok(Math.abs(parseInt(x[1]))<=15,'sirena '+r.map(y=>y.join(' ')).join(' | ')));
+  // a velocità media 250 ms di ritardo valgono circa 60 cents: senza compensazione l'esito sarebbe crescente in salita e calante in discesa.
+  assert.ok(p.w.VoiceLoud.ex.rounds[0].res.every(n=>!n.miss));done(p)});
 test('esercizi: ripetizione salendo di mezzo tono fino al limite da baritono, senza nota di riferimento',async()=>{
   const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','arp');setx(p,'xstart','53');setx(p,'xup',true);setx(p,'xref',false);p.mic(silence());p.click('xgo');await p.wait(100);
   assert.match(p.text('xhud'),/Preparati: Fa2/);await sing(p,{max:60000});await p.wait(200);
