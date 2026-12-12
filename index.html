@@ -466,31 +466,6 @@ $('gnext').onclick=async()=>{const g=guide;if(!g)return;if(g.phase==='done'){$('
 $('gskip').onclick=()=>{const g=guide;if(!g||teach||chk)return;g.i++;if(g.phase==='teach')gNextTeach();else if(g.i>=g.list.length){g.phase='done';gshow('Verifica interrotta.')}else gshow()};
 $('gstop').onclick=()=>{guide=null;if(teach&&teach.guided)teach=null;chk=null;gshow()};
 setInterval(()=>{if(guide)$('gnext').disabled=!!(teach||chk)},200);
-// --- test del palato molle ---
-let pt=null;
-function ptFail(m){pt=null;$('ptxt').textContent=m;$('ptest').textContent='Inizia il test';$('ptest').disabled=false}
-$('ptest').onclick=async()=>{if(!running){await startMic();if(!running)return}
-  if(pt&&pt.phase===2&&!pt.until){pt.until=performance.now()+3000;pt.acc=null;pt.n=0;$('ptxt').textContent='2 di 2: tieni la stessa "a" col naso chiuso per 3 secondi…';$('ptest').disabled=true;return}
-  pt={phase:1,until:performance.now()+3000,acc:null,n:0};$('pres').textContent='';$('ptxt').textContent='1 di 2: tieni una "a" comoda per 3 secondi, naso libero…';$('ptest').disabled=true};
-function ptEnd(){const p=pt;$('ptest').disabled=false;if(p.n<20){ptFail('Non ho sentito abbastanza voce, riprova.');return}const avg=Array.from(p.acc,v=>v/p.n);
-  if(p.phase===1){pt={phase:2,A:avg,until:0,acc:null,n:0};$('ptxt').textContent='Ora chiudi il naso con le dita e premi il pulsante.';$('ptest').textContent='Pronto, naso chiuso';return}
-  const A=p.A,B=avg,i0=Math.round(200/bin()),i1=Math.min(A.length,Math.round(3000/bin())),ok=[];for(let i=i0;i<i1;i++)if(A[i]>-95&&B[i]>-95)ok.push(i);
-  const ma=ok.reduce((s,i)=>s+A[i],0)/ok.length,mb=ok.reduce((s,i)=>s+B[i],0)/ok.length,diff=ok.reduce((s,i)=>s+Math.abs((A[i]-ma)-(B[i]-mb)),0)/ok.length;
-  S.nas=cl((diff-2)/4,0,1)*.85+.15;pt=null;$('ptest').textContent='Rifai il test';$('ptxt').textContent='Differenza tra naso libero e chiuso: '+diff.toFixed(1)+' dB (soglie provvisorie: sotto 2,5 dB chiuso, sopra 5 dB aperto).';
-  $('pres').textContent=diff<2.5?'Palato sollevato: l\'aria esce tutta dalla bocca.':diff<5?'Palato in parte abbassato: un po\' d\'aria passa dal naso.':'Palato abbassato: voce nasale, l\'aria passa anche dal naso.';
-  $('velh').textContent=diff<2.5?'sollevato (test)':diff<5?'in parte abbassato (test)':'abbassato (test)'}
-// --- distorsione sicura ---
-const SES={voice:0,dist:0,distSince:0,sincePause:0,quiet:0,press:0,last:0};
-function safety(now){const dt=SES.last?Math.min(.1,(now-SES.last)/1000):0;SES.last=now;
-  if(S.voiced){SES.voice+=dt;SES.sincePause+=dt;SES.quiet=0;if(S.dist>.5){SES.dist+=dt;SES.distSince+=dt}}else{SES.quiet+=dt;if(SES.quiet>120){SES.sincePause=0;SES.distSince=0}}
-  S.press=S.voiced?sg((-2-(S.h1h2??6))/1.2)*sg((S.db+20)/3):0;SES.press=S.press>.6?SES.press+dt:Math.max(0,SES.press-dt*2);
-  S.dtype=S.voiced&&S.dist>.5?((S.shr??-40)>-12?'growl':'rasp'):null}
-const mmss=s=>Math.floor(s/60)+':'+p2(Math.floor(s%60));
-function safeHud(){const w=SES.press>4?'Stai spingendo: corde molto chiuse e volume alto da più di 4 secondi. Togli pressione e cerca la distorsione sopra le corde, non stringendole.':
-    SES.distSince>=300?'Pausa consigliata: 5 minuti di voce distorta. Riposa la voce qualche minuto in silenzio.':SES.sincePause>=1200?'Pausa consigliata: 20 minuti di voce senza pause.':'';
-  $('dwarn').hidden=!w;$('dwarn').textContent=w;
-  $('smet').innerHTML=[['Tipo di distorsione',S.dtype||'—',S.dtype==='growl'?'subarmoniche':S.dtype==='rasp'?'ruvida':''],['Sforzo',S.voiced?Math.round(S.press*100):'—','%'],
-    ['Voce in questa sessione',mmss(SES.voice),'min'],['Di cui distorta',mmss(SES.dist),'min'],['Distorta dall\'ultima pausa',mmss(SES.distSince),'min']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
 // --- esercizi guidati ---
 // Offset in semitoni dalla nota di partenza. Nelle sirene il terzo valore è l'ampiezza del glissando e la sequenza indica le note su cui dare il punteggio.
 const EXS={scala5:['Scala di 5 note',[0,2,4,5,7,5,4,2,0]],scala8:['Scala maggiore (ottava)',[0,2,4,5,7,9,11,12,11,9,7,5,4,2,0]],arp:['Arpeggio maggiore',[0,4,7,12,7,4,0]],arpm:['Arpeggio minore',[0,3,7,12,7,3,0]],
@@ -557,6 +532,31 @@ function xhud(){const e=$('xhud');if(!X||X.phase==='fine'){e.hidden=true;return}
   let dv='—',c='';if(S.voiced&&S.m!=null&&X.target!=null){let d=(S.m-X.target)*100;d-=1200*Math.round(d/1200);d=Math.round(d);dv=(d>0?'+':'')+d+' c';c=xcls(d)[0]}
   e.innerHTML=`Bersaglio <b>${nname(Math.round(X.target))}</b> ${X.i>=0?(X.i+1)+'/'+p.notes.length:''} · tu <em class="${c}">${dv}</em>`}
 xopts();xrender();
+// --- test del palato molle ---
+let pt=null;
+function ptFail(m){pt=null;$('ptxt').textContent=m;$('ptest').textContent='Inizia il test';$('ptest').disabled=false}
+$('ptest').onclick=async()=>{if(!running){await startMic();if(!running)return}
+  if(pt&&pt.phase===2&&!pt.until){pt.until=performance.now()+3000;pt.acc=null;pt.n=0;$('ptxt').textContent='2 di 2: tieni la stessa "a" col naso chiuso per 3 secondi…';$('ptest').disabled=true;return}
+  pt={phase:1,until:performance.now()+3000,acc:null,n:0};$('pres').textContent='';$('ptxt').textContent='1 di 2: tieni una "a" comoda per 3 secondi, naso libero…';$('ptest').disabled=true};
+function ptEnd(){const p=pt;$('ptest').disabled=false;if(p.n<20){ptFail('Non ho sentito abbastanza voce, riprova.');return}const avg=Array.from(p.acc,v=>v/p.n);
+  if(p.phase===1){pt={phase:2,A:avg,until:0,acc:null,n:0};$('ptxt').textContent='Ora chiudi il naso con le dita e premi il pulsante.';$('ptest').textContent='Pronto, naso chiuso';return}
+  const A=p.A,B=avg,i0=Math.round(200/bin()),i1=Math.min(A.length,Math.round(3000/bin())),ok=[];for(let i=i0;i<i1;i++)if(A[i]>-95&&B[i]>-95)ok.push(i);
+  const ma=ok.reduce((s,i)=>s+A[i],0)/ok.length,mb=ok.reduce((s,i)=>s+B[i],0)/ok.length,diff=ok.reduce((s,i)=>s+Math.abs((A[i]-ma)-(B[i]-mb)),0)/ok.length;
+  S.nas=cl((diff-2)/4,0,1)*.85+.15;pt=null;$('ptest').textContent='Rifai il test';$('ptxt').textContent='Differenza tra naso libero e chiuso: '+diff.toFixed(1)+' dB (soglie provvisorie: sotto 2,5 dB chiuso, sopra 5 dB aperto).';
+  $('pres').textContent=diff<2.5?'Palato sollevato: l\'aria esce tutta dalla bocca.':diff<5?'Palato in parte abbassato: un po\' d\'aria passa dal naso.':'Palato abbassato: voce nasale, l\'aria passa anche dal naso.';
+  $('velh').textContent=diff<2.5?'sollevato (test)':diff<5?'in parte abbassato (test)':'abbassato (test)'}
+// --- distorsione sicura ---
+const SES={voice:0,dist:0,distSince:0,sincePause:0,quiet:0,press:0,last:0};
+function safety(now){const dt=SES.last?Math.min(.1,(now-SES.last)/1000):0;SES.last=now;
+  if(S.voiced){SES.voice+=dt;SES.sincePause+=dt;SES.quiet=0;if(S.dist>.5){SES.dist+=dt;SES.distSince+=dt}}else{SES.quiet+=dt;if(SES.quiet>120){SES.sincePause=0;SES.distSince=0}}
+  S.press=S.voiced?sg((-2-(S.h1h2??6))/1.2)*sg((S.db+20)/3):0;SES.press=S.press>.6?SES.press+dt:Math.max(0,SES.press-dt*2);
+  S.dtype=S.voiced&&S.dist>.5?((S.shr??-40)>-12?'growl':'rasp'):null}
+const mmss=s=>Math.floor(s/60)+':'+p2(Math.floor(s%60));
+function safeHud(){const w=SES.press>4?'Stai spingendo: corde molto chiuse e volume alto da più di 4 secondi. Togli pressione e cerca la distorsione sopra le corde, non stringendole.':
+    SES.distSince>=300?'Pausa consigliata: 5 minuti di voce distorta. Riposa la voce qualche minuto in silenzio.':SES.sincePause>=1200?'Pausa consigliata: 20 minuti di voce senza pause.':'';
+  $('dwarn').hidden=!w;$('dwarn').textContent=w;
+  $('smet').innerHTML=[['Tipo di distorsione',S.dtype||'—',S.dtype==='growl'?'subarmoniche':S.dtype==='rasp'?'ruvida':''],['Sforzo',S.voiced?Math.round(S.press*100):'—','%'],
+    ['Voce in questa sessione',mmss(SES.voice),'min'],['Di cui distorta',mmss(SES.dist),'min'],['Distorta dall\'ultima pausa',mmss(SES.distSince),'min']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
 // --- vista anatomica ---
 function anatWin(){try{const f=$('anat');return f&&f.contentWindow&&f.contentWindow.VoceVista?f.contentWindow:null}catch(e){return null}}
 function feedAnat(){const f=$('anat');if(f.hidden)return;const w=anatWin();if(!w)return;

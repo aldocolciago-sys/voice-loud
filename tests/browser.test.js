@@ -64,12 +64,6 @@ test('app installabile: il service worker si registra e la pagina si apre senza 
   await ctx.setOffline(true);await pg.reload();assert.equal(await pg.textContent('h1'),'Voice Loud');
   await ctx.setOffline(false);assert.deepEqual(errs.filter(e=>!/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e)),[]);await ctx.close()});
 
-test('computer 1280px: due colonne e nessuno sbordamento',async()=>{
-  const {pg,ctx,errs}=await page(1280,900,false);
-  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=1280,'larghezza '+sw);
-  const cols=await pg.evaluate(()=>getComputedStyle(document.querySelector('main')).gridTemplateColumns.split(' ').length);assert.equal(cols,2);
-  assert.deepEqual(errs,[]);await ctx.close()});
-
 test('telefono: esercizio guidato vero, con nota di riferimento suonata e il microfono finto che canta La2',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
   await pg.selectOption('#xsel','scala5');await pg.selectOption('#xstart','57');await pg.selectOption('#xspd','veloce');
@@ -85,4 +79,10 @@ test('telefono: esercizio guidato vero, con nota di riferimento suonata e il mic
   assert.equal(await vis('xstop'),false,'a esercizio finito Interrompi sparisce davvero');assert.equal(await vis('xgo'),true);
   assert.equal(await vis('replay'),false,'Riascolta resta nascosto finché non analizzi un file (prima il CSS lo mostrava comunque)');
   await pg.locator('#exs').screenshot({path:path.join(ROOT,'test-results','telefono-esercizio-risultati.png')});
+  assert.deepEqual(errs,[]);await ctx.close()});
+
+test('computer 1280px: due colonne e nessuno sbordamento',async()=>{
+  const {pg,ctx,errs}=await page(1280,900,false);
+  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=1280,'larghezza '+sw);
+  const cols=await pg.evaluate(()=>getComputedStyle(document.querySelector('main')).gridTemplateColumns.split(' ').length);assert.equal(cols,2);
   assert.deepEqual(errs,[]);await ctx.close()});
