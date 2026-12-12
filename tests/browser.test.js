@@ -69,3 +69,20 @@ test('computer 1280px: due colonne e nessuno sbordamento',async()=>{
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=1280,'larghezza '+sw);
   const cols=await pg.evaluate(()=>getComputedStyle(document.querySelector('main')).gridTemplateColumns.split(' ').length);assert.equal(cols,2);
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono: esercizio guidato vero, con nota di riferimento suonata e il microfono finto che canta La2',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);
+  await pg.selectOption('#xsel','scala5');await pg.selectOption('#xstart','57');await pg.selectOption('#xspd','veloce');
+  await pg.click('#xgo');await pg.waitForFunction(()=>!document.getElementById('xhud').hidden);
+  assert.match(await pg.textContent('#xhud'),/Ascolta: La2/);
+  await pg.waitForFunction(()=>/Bersaglio/.test(document.getElementById('xhud').textContent),null,{timeout:5000});
+  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza durante l\'esercizio '+sw);
+  await pg.screenshot({path:path.join(ROOT,'test-results','telefono-esercizio.png')});
+  await pg.waitForSelector('#xres table',{timeout:10000});
+  const first=await pg.evaluate(()=>[...document.querySelector('#xres tbody tr').cells].map(c=>c.textContent));
+  assert.equal(first[0],'La2');assert.equal(first[2],'intonata','la prima nota è il La2 che canta il microfono: '+first.join(' '));
+  const vis=id=>pg.evaluate(i=>{const e=document.getElementById(i);return getComputedStyle(e).display!=='none'},id);
+  assert.equal(await vis('xstop'),false,'a esercizio finito Interrompi sparisce davvero');assert.equal(await vis('xgo'),true);
+  assert.equal(await vis('replay'),false,'Riascolta resta nascosto finché non analizzi un file (prima il CSS lo mostrava comunque)');
+  await pg.locator('#exs').screenshot({path:path.join(ROOT,'test-results','telefono-esercizio-risultati.png')});
+  assert.deepEqual(errs,[]);await ctx.close()});
