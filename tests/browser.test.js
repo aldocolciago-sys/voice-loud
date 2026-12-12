@@ -69,3 +69,11 @@ test('computer 1280px: due colonne e nessuno sbordamento',async()=>{
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=1280,'larghezza '+sw);
   const cols=await pg.evaluate(()=>getComputedStyle(document.querySelector('main')).gridTemplateColumns.split(' ').length);assert.equal(cols,2);
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono: il carico in alto compare solo quando canti (hidden rispettato dal CSS)',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);
+  const vis=id=>pg.evaluate(i=>getComputedStyle(document.getElementById(i)).display!=='none',id);
+  assert.equal(await vis('loadc'),false,'senza voce il carico non si vede');assert.equal(await vis('replay'),false,'Riascolta nascosto');
+  await pg.click('#mic');await pg.waitForFunction(()=>!document.getElementById('loadc').hidden,null,{timeout:8000});
+  assert.equal(await vis('loadc'),true);assert.match(await pg.textContent('#loadc'),/^Carico basso$/,'La2 pulito: carico basso');
+  assert.deepEqual(errs,[]);await ctx.close()});
