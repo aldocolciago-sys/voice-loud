@@ -19,6 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d11);--ink:light-dark(#15171c,#eceef2);--mut:light-dark(#5b606b,#9aa1ad);--line:light-dark(#e4e5e9,#232733);--card:light-dark(#f4f5f7,#141820);--panel:#0f1218;--coral:#ff5a4e;--cyan:#35c6e6;--yel:#ffd23f;--bone:light-dark(#d9d4c7,#cfc9ba)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .hero{background:var(--panel);color:#eef1f5;padding:14px max(4vw,14px) 18px}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -78,6 +79,10 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
 .rrow button,.rrow a{font:600 15px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
 .empty{color:var(--mut);font-size:15px}
 .top select{margin-left:auto;min-height:44px;font-size:14px;background:#1a1f29;color:#eef1f5;border-color:#384152}
+.lc{font-size:14px;font-weight:600;padding:3px 10px 3px 8px;border-radius:20px;background:#1e2430;color:#dfe5ee;display:inline-flex;align-items:center;gap:6px}.lc::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--lv,#6f7889)}
+.lv-basso{--lv:#3ccf7a}.lv-medio{--lv:#ffd23f}.lv-alto{--lv:#ff5a4e}
+.load{display:grid;gap:6px;margin:6px 0 12px}.load b{font-size:22px}.load b::before{content:"● ";color:var(--lv,var(--mut))}
+.lbar{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,#3ccf7a 0 35%,#ffd23f 35% 65%,#ff5a4e 65%)}.lbar i{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink);left:0;transition:left .15s}
 .warn{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#3b1614;color:#ffd3cf;font-size:15px}
 #guide{margin-top:14px;padding:14px;border-radius:10px;background:var(--card)}#gtxt{margin:0 0 4px;font-size:16px}
 #gres table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}#gres td,#gres th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}#gres td.n{text-align:right;white-space:nowrap}
@@ -96,7 +101,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class="note"><div id="nn" class="off">–</div><div class="nsub"><b id="nit">Canta una nota</b><span id="hz">— Hz</span></div></div>
   <div class="meter" aria-label="Intonazione in cents"><span style="left:6px">−50 calante</span><span style="right:6px">crescente +50</span><i id="needle"></i></div>
   <div class="vol" aria-label="Volume"><b id="volb"></b></div>
-  <div class="mode"><b id="mode">—</b><span id="modeh">Stima della qualità vocale (ipotesi)</span></div>
+  <div class="mode"><b id="mode">—</b><span id="modeh">Stima della qualità vocale (ipotesi)</span><span id="loadc" class="lc" hidden></span></div>
   <p id="dwarn" class="warn" hidden></p>
   <div class="ctl">
     <button class="go" id="mic">Avvia microfono</button>
@@ -119,9 +124,10 @@ button:disabled{opacity:.5;cursor:default}
   </section>
   <section class="wide">
     <h2>Distorsione sicura</h2>
-    <p class="h">Tipo di distorsione, quanto stai spingendo e quanta voce hai usato in questa sessione. Gli avvisi compaiono in alto, sotto la nota.</p>
+    <p class="h">Quanto è ruvida la voce, quante subarmoniche ci sono, quanto stai caricando le corde e per quanto tempo. Gli avvisi compaiono in alto, sotto la nota.</p>
+    <div class="load" id="load"><div><span class="sample">Carico vocale</span> <b id="loadt">—</b></div><div class="lbar" aria-label="Carico vocale: verde basso, giallo medio, rosso alto"><i id="loadn"></i></div><span class="sample" id="loadh">Verde: carico basso. Giallo: distorsione forte, tienila breve. Rosso: stai spingendo o sei in distorsione da troppo tempo.</span></div>
     <dl class="met" id="smet"></dl>
-    <p class="sample">Soglie provvisorie: lo sforzo è stimato da corde molto chiuse (H1–H2 sotto −2 dB) insieme a volume alto. La pausa è consigliata dopo 5 minuti di voce distorta o 20 minuti di voce senza pause di almeno 2 minuti.</p>
+    <p class="sample">Soglie euristiche, non verificate sulla tua voce e non una diagnosi. Rugosità: rumore tra le armoniche e voce poco periodica a volume alto. Subarmoniche: energia a metà della nota (tipica del growl). Sforzo: corde molto chiuse (H1–H2 sotto −2 dB) con volume alto. Il carico unisce sforzo, volume, distorsione e minuti di distorsione forte. L'avviso di affaticamento arriva dopo 3 minuti di distorsione forte, la pausa dopo 5 minuti di voce distorta o 20 minuti di voce, e si azzerano con 2 minuti di silenzio. Se senti dolore, bruciore o raucedine che resta, fermati.</p>
   </section>
   <section class="wide">
     <h2>Intonazione nel tempo</h2>
@@ -220,6 +226,7 @@ button:disabled{opacity:.5;cursor:default}
         <li><b>Altezza della laringe</b>: dedotta dalla lunghezza stimata del tratto vocale rispetto alla calibrazione. Cambia anche con le labbra, quindi è un'ipotesi.</li>
         <li><b>Tipo di voce</b>: senza taratura uso regole generiche su H1–H2, energia 2–4 kHz, chiarezza, volume, altezza della nota e della laringe. Sono indicazioni, non una diagnosi: petto/misto e testa/falsetto si confondono facilmente. Con la taratura l'app confronta la tua voce con gli esempi che le hai cantato tu, ed è molto più affidabile.</li>
         <li><b>Distorsione (rasp, grit)</b>: misuro il rumore tra un'armonica e l'altra e le subarmoniche (metà della nota) quando il volume è alto. Riconosce che la voce è distorta, ma non distingue da dove nasce (false corde, cartilagini aritenoidi, epiglottide). Nella taratura puoi insegnare la tua distorsione come tipo a sé. Se la distorsione fa male o ti lascia rauco, fermati.</li>
+        <li><b>Carico vocale</b> (verde, giallo, rosso): somma pesata di sforzo delle corde, volume, rugosità e subarmoniche, più un aumento dopo minuti di distorsione forte. Le soglie sono euristiche scelte su voci sintetiche: misura l'impegno, non il danno. Distorsioni fatte bene sopra le corde (false corde, ariepiglottici) possono restare in giallo a lungo senza problemi, una voce pulita ma spinta va in rosso.</li>
         <li><b>TA, CT e qualità vocale</b>: euristiche ispirate ai modelli Estill, con soglie provvisorie da tarare sulla tua voce.</li>
         <li><b>Palato molle</b>: dal solo audio non si stima in modo affidabile, per ora è disegnato sollevato e non si muove.</li>
       </ul>
@@ -234,7 +241,7 @@ let notaz='it';try{notaz=localStorage.getItem('vl-not')||'it'}catch(e){}
 function nname(r,alt){const n=((r%12)+12)%12,it=IT[n]+(Math.floor(r/12)-2),en=NN[n]+(Math.floor(r/12)-1);return(notaz==='it')!==!!alt?it:en}
 const sg=x=>1/(1+Math.exp(-x)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,k)=>a==null||isNaN(a)?b:a+(b-a)*k;
 let ctx=null,an=null,src=null,stream=null,fsrc=null,fbuf=null,running=false,sr=48000,td,fd,dec=4;
-const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null};
+const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null,rough:0,subh:0,load:0,loadNow:0};
 const hist=[],ftrail=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
 let calib=null;
 const msg=t=>$('msg').textContent=t||'';
@@ -457,17 +464,29 @@ function ptEnd(){const p=pt;$('ptest').disabled=false;if(p.n<20){ptFail('Non ho 
   $('pres').textContent=diff<2.5?'Palato sollevato: l\'aria esce tutta dalla bocca.':diff<5?'Palato in parte abbassato: un po\' d\'aria passa dal naso.':'Palato abbassato: voce nasale, l\'aria passa anche dal naso.';
   $('velh').textContent=diff<2.5?'sollevato (test)':diff<5?'in parte abbassato (test)':'abbassato (test)'}
 // --- distorsione sicura ---
-const SES={voice:0,dist:0,distSince:0,sincePause:0,quiet:0,press:0,last:0};
+const SES={voice:0,dist:0,distSince:0,heavy:0,heavySince:0,sincePause:0,quiet:0,press:0,last:0};
+// Carico: soglie euristiche (verde sotto 0,35, giallo fino a 0,65, rosso sopra). Sforzo pesa più della distorsione.
+const LOADT=[.35,.65],lvOf=v=>v<LOADT[0]?'basso':v<LOADT[1]?'medio':'alto';
 function safety(now){const dt=SES.last?Math.min(.1,(now-SES.last)/1000):0;SES.last=now;
-  if(S.voiced){SES.voice+=dt;SES.sincePause+=dt;SES.quiet=0;if(S.dist>.5){SES.dist+=dt;SES.distSince+=dt}}else{SES.quiet+=dt;if(SES.quiet>120){SES.sincePause=0;SES.distSince=0}}
   S.press=S.voiced?sg((-2-(S.h1h2??6))/1.2)*sg((S.db+20)/3):0;SES.press=S.press>.6?SES.press+dt:Math.max(0,SES.press-dt*2);
-  S.dtype=S.voiced&&S.dist>.5?((S.shr??-40)>-12?'growl':'rasp'):null}
+  S.dtype=S.voiced&&S.dist>.5?((S.shr??-40)>-12?'growl':'rasp'):null;
+  const gate=sg((S.db+30)/3);
+  S.rough=S.voiced&&S.ihr!=null?cl(Math.max(sg((26-S.ihr)/3),(.95-S.clar)/.35),0,1)*sg((.95-S.clar)/.03)*gate:0;
+  S.subh=S.voiced&&S.shr!=null?sg((S.shr+14)/3)*gate:0;
+  const loud=cl((S.db+30)/20,0,1),inst=S.voiced?cl(.7*S.press+.2*loud+.4*S.dist*Math.max(S.rough,S.subh),0,1):0,fat=Math.min(.25,SES.heavySince/720);
+  S.loadNow=inst;S.load=S.voiced?sm(S.load,cl(inst+fat,0,1),.08):Math.max(0,(S.load||0)-dt*.5);
+  if(S.voiced){SES.voice+=dt;SES.sincePause+=dt;SES.quiet=0;if(S.dist>.5){SES.dist+=dt;SES.distSince+=dt}if(S.dtype&&inst>=LOADT[0]){SES.heavy+=dt;SES.heavySince+=dt}}
+  else{SES.quiet+=dt;if(SES.quiet>120){SES.sincePause=0;SES.distSince=0;SES.heavySince=0}}}
 const mmss=s=>Math.floor(s/60)+':'+p2(Math.floor(s%60));
 function safeHud(){const w=SES.press>4?'Stai spingendo: corde molto chiuse e volume alto da più di 4 secondi. Togli pressione e cerca la distorsione sopra le corde, non stringendole.':
+    SES.heavySince>=180?'Possibile affaticamento: 3 minuti di distorsione forte senza pause. Torna a voce pulita e leggera o riposa 2 minuti in silenzio.':
     SES.distSince>=300?'Pausa consigliata: 5 minuti di voce distorta. Riposa la voce qualche minuto in silenzio.':SES.sincePause>=1200?'Pausa consigliata: 20 minuti di voce senza pause.':'';
   $('dwarn').hidden=!w;$('dwarn').textContent=w;
-  $('smet').innerHTML=[['Tipo di distorsione',S.dtype||'—',S.dtype==='growl'?'subarmoniche':S.dtype==='rasp'?'ruvida':''],['Sforzo',S.voiced?Math.round(S.press*100):'—','%'],
-    ['Voce in questa sessione',mmss(SES.voice),'min'],['Di cui distorta',mmss(SES.dist),'min'],['Distorta dall\'ultima pausa',mmss(SES.distSince),'min']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
+  const on=S.voiced||(S.load||0)>.02,lv=lvOf(S.load||0);
+  $('loadt').textContent=on?lv[0].toUpperCase()+lv.slice(1)+' ('+Math.round(S.load*100)+'%)':'—';$('load').className='load'+(on?' lv-'+lv:'');$('loadn').style.left=(on?Math.round(S.load*100):0)+'%';
+  $('loadc').hidden=!S.voiced;$('loadc').className='lc lv-'+lv;$('loadc').textContent='Carico '+lv;
+  $('smet').innerHTML=[['Tipo di distorsione',S.dtype||'—',S.dtype==='growl'?'subarmoniche':S.dtype==='rasp'?'ruvida':''],['Rugosità',S.voiced?Math.round(S.rough*100):'—','%'],['Subarmoniche',S.voiced?Math.round(S.subh*100):'—','%'],['Sforzo',S.voiced?Math.round(S.press*100):'—','%'],
+    ['Voce in questa sessione',mmss(SES.voice),'min'],['Di cui distorta',mmss(SES.dist),'min'],['Distorta dall\'ultima pausa',mmss(SES.distSince),'min'],['Distorsione forte dall\'ultima pausa',mmss(SES.heavySince),'min']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
 // --- vista anatomica ---
 function anatWin(){try{const f=$('anat');return f&&f.contentWindow&&f.contentWindow.VoceVista?f.contentWindow:null}catch(e){return null}}
 function feedAnat(){const f=$('anat');if(f.hidden)return;const w=anatWin();if(!w)return;

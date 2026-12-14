@@ -203,6 +203,29 @@ test('distorsione sicura: tempi di sessione e pause consigliate',async()=>{
   p.mic(silence());V.SES.quiet=119.5;await p.wait(1000);assert.equal(V.SES.distSince,0,'dopo 2 minuti di silenzio la pausa è fatta');assert.equal(p.$('dwarn').hidden,true);
   p.mic(voice(P.pulita));V.SES.sincePause=1199;await p.wait(1500);assert.match(p.text('dwarn'),/20 minuti/);done(p)});
 
+const lv=p=>p.$('load').className.replace('load','').trim();
+test('distorsione sicura: rugosità e subarmoniche distinguono growl, rasp e voce pulita',async()=>{
+  const p=await live(P.growl);await p.wait(300);
+  assert.ok(parseInt(smet(p,'Rugosità'))>60,'growl ruvido '+smet(p,'Rugosità'));assert.ok(parseInt(smet(p,'Subarmoniche'))>60,'growl subarmoniche '+smet(p,'Subarmoniche'));
+  p.mic(voice(P.rasp));await p.wait(1500);assert.ok(parseInt(smet(p,'Rugosità'))>50,'rasp ruvido '+smet(p,'Rugosità'));assert.ok(parseInt(smet(p,'Subarmoniche'))<20,'rasp senza subarmoniche '+smet(p,'Subarmoniche'));
+  p.mic(voice(P.pulita));await p.wait(1500);assert.ok(parseInt(smet(p,'Rugosità'))<10);assert.ok(parseInt(smet(p,'Subarmoniche'))<10);
+  p.mic(voice(P.vibrato));await p.wait(1500);assert.ok(parseInt(smet(p,'Rugosità'))<35,'il vibrato non è rugosità: '+smet(p,'Rugosità'));done(p)});
+test('distorsione sicura: carico verde con voce pulita, giallo in distorsione, rosso spingendo, anche in alto sullo schermo',async()=>{
+  const p=await live(P.pulita);await p.wait(300);assert.equal(lv(p),'lv-basso');assert.match(p.text('loadt'),/^Basso/);
+  assert.equal(p.$('loadc').hidden,false);assert.equal(p.text('loadc'),'Carico basso');
+  for(const [prof,l] of [['belt','basso'],['rasp','medio'],['growl','medio'],['pressata','alto'],['soffiato','basso']]){p.mic(voice(P[prof]));await p.wait(1800);
+    assert.equal(lv(p),'lv-'+l,prof+': '+p.text('loadt'));assert.equal(p.text('loadc'),'Carico '+l,prof)}
+  p.mic(silence());await p.wait(3000);assert.equal(p.$('loadc').hidden,true,'senza voce il carico in alto sparisce');assert.equal(p.text('loadt'),'—');done(p)});
+test('distorsione sicura: dopo 3 minuti di distorsione forte avvisa di affaticamento e il carico va in rosso',async()=>{
+  const p=await live(P.growl);await p.wait(600);const V=p.w.VoiceLoud;
+  assert.ok(V.SES.heavySince>1.5,'il tempo di distorsione forte cresce: '+V.SES.heavySince);assert.equal(lv(p),'lv-medio');assert.equal(p.$('dwarn').hidden,true);
+  V.SES.heavySince=179;await p.wait(2500);assert.match(p.text('dwarn'),/affaticamento: 3 minuti di distorsione forte/);assert.equal(lv(p),'lv-alto',p.text('loadt'));
+  assert.match(smet(p,'Distorsione forte dall\'ultima pausa'),/^3:0/);
+  p.mic(silence());V.SES.quiet=119.5;await p.wait(1000);assert.equal(V.SES.heavySince,0,'2 minuti di silenzio azzerano');assert.equal(p.$('dwarn').hidden,true);done(p)});
+test('distorsione sicura: voce pulita e distorsione leggera non contano come distorsione forte',async()=>{
+  const p=await live(P.pulita);await p.wait(500);assert.equal(p.w.VoiceLoud.SES.heavy,0);
+  p.mic(voice({...P.rasp,amp:.1}));await p.wait(1500);assert.equal(p.w.VoiceLoud.SES.heavy,0,'rasp piano');done(p)});
+
 test('vista anatomica: se non si carica resta la vista semplice; i pulsanti cambiano vista',async()=>{
   const p=await open();await p.wait(100);p.$('anat').dispatchEvent(new p.w.Event('load'));
   assert.equal(p.$('simple').hidden,false);assert.equal(p.$('anat').hidden,true);
