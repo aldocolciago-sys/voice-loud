@@ -15,7 +15,7 @@ test('avvio: la pagina si carica senza errori e mostra lo stato iniziale',async(
   assert.equal(p.d.querySelectorAll('#tdist .trow').length,1,'riga distorsione');
   assert.equal(p.d.querySelectorAll('#tsel option').length,11);
   assert.match(p.text('recs'),/Nessuna registrazione/);
-  assert.equal(p.$('stop').hidden,true);assert.equal(p.$('replay').hidden,true);
+  assert.equal(p.$('stop').hidden,true);assert.equal(p.$('replay').hidden,true);assert.equal(p.$('pb').hidden,true,'riascolto nascosto');assert.match(p.text('hsum'),/Ancora nessun dato/);
   await p.wait(300);assert.equal(p.d.querySelectorAll('#met div').length,12,'12 misure');done(p)});
 
 test('microfono: avvio e stop',async()=>{
@@ -246,7 +246,7 @@ async function sing(p,{cents=0,oct=0,lag=0,skip=[],max=40000}={}){const V=p.w.Vo
   throw new Error('esercizio non finito')}
 test('esercizi: opzioni, estensione da baritono, notazione e scelte ricordate',async()=>{
   const p=await open();
-  assert.equal(p.d.querySelectorAll('#xsel option').length,6);assert.equal(p.d.querySelectorAll('#xspd option').length,3);
+  assert.equal(p.d.querySelectorAll('#xsel option').length,8,'6 esercizi più i 2 di intonazione');assert.equal(p.d.querySelectorAll('#xspd option').length,3);
   assert.equal(p.$('xstart').selectedOptions[0].textContent,'Parti da Do2','partenza predefinita Do2 (130,8 Hz)');
   assert.equal(p.$('xstart').options[0].textContent,'Parti da Mi1');assert.equal(p.$('xstart').options[20].textContent,'Parti da Do3');
   assert.equal(p.text('xinfo'),'Note da Do2 a Sol2.');
@@ -297,3 +297,110 @@ test('esercizi: Interrompi e Ferma fermano l\'esercizio',async()=>{
   p.click('xgo');await p.wait(300);p.click('stop');assert.equal(p.w.VoiceLoud.ex,null);assert.match(p.text('xinfo'),/microfono si è fermato/);done(p)});
 test('esercizi: senza microfono spiega che serve',async()=>{
   const p=await open({mic:'deny'});p.click('xgo');await p.wait(100);assert.match(p.text('xinfo'),/serve il microfono/);assert.equal(p.w.VoiceLoud.ex,null);done(p)});
+
+// ---------- riascolto sincronizzato ----------
+const fileIn=(p,x)=>{p.nextFile(x);const inp=p.$('file');Object.defineProperty(inp,'files',{value:[new p.w.Blob(['x'])],configurable:true});inp.dispatchEvent(new p.w.Event('change'))};
+const clickAt=(p,id,x)=>p.$(id).dispatchEvent(new p.w.MouseEvent('click',{clientX:x,bubbles:true}));
+test('riascolto: la registrazione salva nota, volume e distorsione 20 volte al secondo',async()=>{
+  const p=await open({fileMs:3000});p.mic(voice({...P.pulita220,secs:4}));p.click('rec');await p.wait(2500);
+  const T=p.w.VoiceLoud.trk;assert.ok(T&&T.m.length>=40&&T.m.length<=55,'campioni '+(T&&T.m.length));
+  p.click('rec');await p.wait(100);assert.equal(p.w.VoiceLoud.trk,null);
+  assert.match(p.d.querySelector('#recs .rrow small').textContent,/La2–La2/,'la riga mostra l\'estensione registrata');
+  assert.equal(p.d.querySelector('#recs [data-a]').textContent,'Riascolta');
+  p.nextFile(voice({...P.pulita220,secs:3}));p.d.querySelector('#recs [data-a]').click();await p.wait(200);
+  const V=p.w.VoiceLoud,tr=V.player.track,sung=tr.m.filter(v=>v!=null);
+  assert.ok(sung.length>tr.m.length*.8,'quasi tutto cantato');sung.forEach(v=>assert.ok(Math.abs(v-57)<.15,'nota salvata '+v));
+  tr.db.forEach(v=>assert.equal(typeof v,'number'));assert.ok(tr.d.every(v=>v<50),'voce pulita: niente distorsione salvata');
+  assert.equal(p.$('pb').hidden,false);assert.match(p.text('pbt'),/^Registrazione del \d\d\/\d\d/);
+  assert.match(p.text('pbsum'),/estensione La2–La2 · scarto medio \d cents · voce 0:0[12], distorta 0:00/);
+  assert.equal(p.text('st'),'Analisi registrazione');await p.wait(800);
+  assert.match(p.text('pbtime'),/^0:01 \/ 0:03$/);assert.match(p.text('pbnow'),/^In questo punto: La2 [+-]\d+ cents · -?\d+ dBFS\.$/);assert.equal(p.text('nn'),'La2');done(p)});
+
+test('riascolto: pausa, riprendi, tocco sul grafico, −5 s, fine e da capo, chiudi',async()=>{
+  const p=await open({fileMs:3000});p.mic(voice(P.pulita220));p.click('rec');await p.wait(1200);p.click('rec');await p.wait(100);
+  p.nextFile(voice({...P.pulita220,secs:3}));p.d.querySelector('#recs [data-a]').click();await p.wait(700);const V=p.w.VoiceLoud;
+  assert.equal(p.text('pbplay'),'Pausa');p.click('pbplay');assert.equal(p.text('st'),'In pausa');assert.equal(p.text('pbplay'),'Riprendi');
+  const at=V.player.off;assert.ok(at>.4&&at<1.2,'posizione in pausa '+at);await p.wait(400);assert.equal(V.player.off,at,'in pausa la posizione non avanza');
+  clickAt(p,'cpb',270);assert.ok(Math.abs(V.player.off-2.25)<.01,'tocco a tre quarti del grafico: '+V.player.off);assert.equal(V.player.playing,false,'in pausa il tocco sposta senza far partire');
+  assert.match(p.text('pbtime'),/^0:02 \/ 0:03$/);
+  p.click('pbplay');await p.wait(100);assert.ok(Math.abs(p.st.starts.at(-1)-2.25)<.01,'riprende da 2,25 s: '+p.st.starts.at(-1));assert.equal(p.text('st'),'Analisi registrazione');
+  clickAt(p,'cpb',120);await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-1)<.01,'mentre suona il tocco salta a 1 s: '+p.st.starts.at(-1));
+  p.click('pbback');await p.wait(50);assert.equal(p.st.starts.at(-1),0,'−5 s non va prima dell\'inizio');
+  await p.wait(3200);assert.equal(p.text('st'),'Registrazione finita');assert.equal(V.player.playing,false);assert.equal(p.text('pbplay'),'Da capo');
+  p.click('pbplay');await p.wait(50);assert.equal(p.st.starts.at(-1),0,'da capo riparte dall\'inizio');assert.equal(V.player.playing,true);
+  p.click('pbclose');assert.equal(p.$('pb').hidden,true);assert.equal(p.text('st'),'Fermo');assert.equal(V.player,null);done(p)});
+
+test('riascolto: file o registrazione senza dati salvati, il grafico si costruisce ascoltando',async()=>{
+  const p=await open({fileMs:2000});fileIn(p,voice({...P.distorta,secs:2}));await p.wait(1500);
+  assert.equal(p.$('pb').hidden,false);assert.match(p.text('pbsum'),/non ha i dati di analisi salvati/);
+  const tr=p.w.VoiceLoud.player.track,got=tr.m.filter(v=>v!=null);assert.ok(tr.live&&got.length>10,'campioni raccolti ascoltando '+got.length);
+  assert.ok(got.every(v=>Math.abs(v-48)<.3),'Do2');assert.ok(tr.d.filter(v=>v>50).length>got.length/2,'distorsione raccolta');
+  assert.match(p.text('pbnow'),/Do2 .* distorta/);done(p)});
+
+// ---------- storico dei progressi ----------
+const D0=new Date(2026,11,16,20,0,0);
+test('storico: il microfono accumula voce, note tenute e scarto del giorno; riascoltare non conta',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;V.setClock(()=>D0);
+  p.mic(voice({...P.pulita220,f0:220*2**(12/1200),secs:3}));p.click('mic');await p.wait(2200);p.click('stop');await p.wait(50);
+  const D=V.days['2026-12-16'];assert.ok(D,'giorno creato');assert.ok(D.v>1.6&&D.v<2.4,'secondi di voce '+D.v);assert.equal(D.x,0);
+  assert.deepEqual(Object.keys(D.n),['57'],'solo La2');assert.ok(D.n[57]>1.5);const dev=D.dv/D.dt;assert.ok(Math.abs(dev-12)<=3,'scarto medio '+dev);
+  assert.ok(JSON.parse(p.w.localStorage.getItem('vl-days'))['2026-12-16'],'salvato');
+  const v0=D.v;fileIn(p,voice(P.pulita220));await p.wait(1500);assert.equal(V.days['2026-12-16'].v,v0,'una registrazione riascoltata non si somma');done(p)});
+
+test('storico: il vibrato non allarga l\'estensione né lo scarto; la distorsione viene contata',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;V.setClock(()=>D0);p.mic(voice(P.vibrato));p.click('mic');await p.wait(2200);
+  p.mic(voice(P.growl));await p.wait(2000);p.click('stop');await p.wait(50);
+  const D=V.days['2026-12-16'];assert.deepEqual(Object.keys(D.n).filter(k=>D.n[k]>=.5).sort(),['48','55'],'Sol2 col vibrato e Do2 in growl');
+  assert.ok(D.dv/D.dt<10,'scarto medio con vibrato ±60 cents: '+D.dv/D.dt);assert.ok(D.x>1.2,'secondi di distorsione '+D.x);assert.ok(D.h>1,'distorsione forte '+D.h);done(p)});
+
+test('storico: a mezzanotte i dati passano al giorno nuovo',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;let now=D0;V.setClock(()=>now);p.mic(voice(P.pulita220));p.click('mic');await p.wait(1200);
+  now=new Date(2026,11,17,0,0,5);await p.wait(1200);p.click('stop');await p.wait(50);
+  assert.ok(V.days['2026-12-16'].v>.8&&V.days['2026-12-17'].v>.8,Object.entries(V.days).map(([k,d])=>k+' '+d.v).join(', '));done(p)});
+
+const DAYS={'2026-12-10':{v:600,x:60,h:20,n:{50:30,52:4,62:12,63:.3},dv:1500,dt:60,es:0,en:0},'2026-12-12':{v:900,x:240,h:100,n:{45:10,48:50,64:3},dv:900,dt:60,es:150,en:2},
+  '2026-12-15':{v:3,x:0,h:0,n:{},dv:0,dt:0,es:0,en:0},'2026-12-16':{v:750,x:190,h:60,n:{47:6,55:80,66:2},dv:480,dt:60,es:88,en:1}};
+test('storico: riepilogo di oggi, estensione più ampia, tabella, tocco su un giorno e cancella con conferma',async()=>{
+  const p=await open({storage:{'vl-days':JSON.stringify(DAYS)}});p.w.VoiceLoud.setClock(()=>D0);p.w.VoiceLoud.hRender();
+  assert.equal(p.text('hsum'),'Oggi: voce 12:30, distorta 3:10 · estensione Si1–Fa♯3 (19 semitoni) · scarto medio 8 cents · esercizi 88/100. Estensione più ampia: La1–Mi3 il 12/12.');
+  const rows=[...p.d.querySelectorAll('#htab tbody tr')].map(r=>[...r.cells].map(c=>c.textContent));
+  assert.deepEqual(rows,[['16/12','Si1–Fa♯3','8 c','12:30','3:10','88/100'],['12/12','La1–Mi3','15 c','15:00','4:00','75/100'],['10/12','Re2–Re3','25 c','10:00','1:00','—']],'il giorno con 3 secondi non compare; Fa♯3 a 0,3 s non conta');
+  clickAt(p,'chr',38+5);assert.match(p.text('hsel'),/^10\/12: voce 10:00, distorta 1:00 · estensione Re2–Re3/);
+  clickAt(p,'chd',38+(322/7)*1.5);assert.match(p.text('hsel'),/^12\/12: .*esercizi 75\/100/);
+  p.click('hclr');assert.ok(p.w.VoiceLoud.days['2026-12-10'],'prima chiede conferma');assert.match(p.text('hclr'),/Conferma/);
+  p.click('hclr');assert.equal(Object.keys(p.w.VoiceLoud.days).length,0);assert.equal(p.w.localStorage.getItem('vl-days'),null);assert.match(p.text('hsum'),/Ancora nessun dato/);done(p)});
+
+test('storico: in notazione inglese e ultimo giorno diverso da oggi',async()=>{
+  const p=await open({storage:{'vl-days':JSON.stringify({'2026-12-10':DAYS['2026-12-10']}),'vl-not':'en'}});p.w.VoiceLoud.setClock(()=>D0);p.w.VoiceLoud.hRender();
+  assert.match(p.text('hsum'),/^Ultimo giorno \(10\/12\): .*estensione D3–D4 \(12 semitoni\)/);done(p)});
+
+// ---------- esercizi di intonazione ----------
+test('intonazione: ogni nota suonata prima di cantarla, poi crescente in tempo reale e nel risultato',async()=>{
+  const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','eco5');
+  assert.match(p.text('xinfo'),/^Note da Do2 a Sol2\. Per ogni nota ascolti 1 secondo, poi la canti per 1,25 secondi/);
+  p.mic(silence());p.click('xgo');await p.wait(100);assert.match(p.text('xhud'),/Preparati: Do2/);assert.equal(p.st.tones.length,0,'nessuna nota prima dell\'inizio');
+  await p.wait(800);assert.match(p.text('xhud'),/^Ascolta: Do2 1\/5 poi ripetila$/);assert.equal(p.st.tones.length,1);
+  const run=sing(p,{cents:30});let seen='',needle=0;
+  for(let i=0;i<60&&!/crescente/.test(seen);i++){await p.wait(50);seen=p.text('xhud');needle=parseFloat(p.$('needle').style.left)}
+  assert.match(seen,/^Bersaglio Do2 1\/5 · tu \+(2[5-9]|3\d) c crescente ▲ scendi$/);assert.ok(Math.abs(needle-80)<=6,'ago sul +30: '+needle);
+  await run;await p.wait(200);
+  assert.deepEqual(p.st.tones.map(f=>Math.round(f*100)/100),[130.81,146.83,164.81,174.61,196],'Do2 Re2 Mi2 Fa2 Sol2 suonati uno per volta');
+  const r=xrows(p);assert.deepEqual(r.map(x=>x[0]),['Do2','Re2','Mi2','Fa2','Sol2']);r.forEach(x=>{assert.ok(Math.abs(parseInt(x[1])-30)<=6,x.join(' '));assert.equal(x[2],'crescente')});
+  assert.match(p.$('xres').textContent,/Tendi a crescere/);assert.equal(p.w.VoiceLoud.days[Object.keys(p.w.VoiceLoud.days)[0]].en,1,'il punteggio va nello storico');done(p)});
+
+test('intonazione: salti intonati e calanti di 20 cents (quasi)',async()=>{
+  const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','eco8');setx(p,'xstart','45');p.mic(silence());p.click('xgo');
+  const run=sing(p,{cents:-20});let seen='';for(let i=0;i<80&&!/calante/.test(seen);i++){await p.wait(50);seen=p.text('xhud')}
+  assert.match(seen,/tu -(1[5-9]|2\d) c calante ▼ sali$/);await run;await p.wait(200);
+  const r=xrows(p);assert.deepEqual(r.map(x=>x[0]),['La1','Mi2','Do♯2','La2','Re2','Fa♯2','Si1','La1']);r.forEach(x=>assert.equal(x[2],'quasi, calante',x.join(' ')));done(p)});
+
+test('intonazione: riferimento sopra la voce (cuffie) e senza riferimento',async()=>{
+  const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','eco5');setx(p,'xdrone',true);
+  assert.match(p.text('xinfo'),/suona mentre canti \(1,25 s a nota\): usa le cuffie/);
+  const pl=p.w.VoiceLoud.plan('eco5',48,.5,true);assert.equal(pl.notes[0].t0,0);assert.equal(pl.total,6.25);assert.ok(pl.cues.every(c=>c.secs===1.25));
+  p.mic(silence());p.click('xgo');const run=sing(p);let lis=false;
+  for(let i=0;i<40;i++){await p.wait(50);if(/Ascolta/.test(p.text('xhud')))lis=true}assert.equal(lis,false,'con le cuffie non c\'è pausa di ascolto');
+  await run;await p.wait(200);assert.equal(p.st.tones.length,5);xrows(p).forEach(x=>assert.equal(x[2],'intonata',x.join(' ')));
+  const q=await open({storage:{'vl-xopt':p.w.localStorage.getItem('vl-xopt')}});assert.equal(q.$('xdrone').checked,true,'scelta ricordata');
+  setx(q,'xref',false);assert.match(q.text('xinfo'),/canti a memoria/);setx(q,'xspd','veloce');q.mic(silence());q.click('xgo');await p.wait(1500);
+  assert.match(q.text('xhud'),/^(Ricorda|Bersaglio)/);q.click('xstop');assert.equal(q.st.tones.length,0,'senza riferimento non suona niente');done(q);done(p)});

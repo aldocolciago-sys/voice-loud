@@ -94,3 +94,46 @@ test('telefono: il carico in alto compare solo quando canti (hidden rispettato d
   await pg.click('#mic');await pg.waitForFunction(()=>!document.getElementById('loadc').hidden,null,{timeout:8000});
   assert.equal(await vis('loadc'),true);assert.match(await pg.textContent('#loadc'),/^Carico basso$/,'La2 pulito: carico basso');
   assert.deepEqual(errs,[]);await ctx.close()});
+
+const blank=(pg,id)=>pg.evaluate(i=>{const c=document.getElementById(i),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let k=0;k<d.length;k+=4)if(Math.abs(d[k]-15)+Math.abs(d[k+1]-18)+Math.abs(d[k+2]-24)>30)n++;return n},id);
+test('telefono: registra, riascolta con grafico sincronizzato e tocco per spostarsi',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);
+  await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
+  await pg.click('#rec');await pg.waitForTimeout(3000);await pg.click('#rec');await pg.waitForSelector('#recs .rrow');
+  assert.match(await pg.textContent('#recs .rrow small'),/La2–La2/);
+  await pg.click('#recs [data-a]');await pg.waitForFunction(()=>!document.getElementById('pb').hidden);
+  const tr=await pg.evaluate(()=>window.VoiceLoud.player.track);const sung=tr.m.filter(v=>v!=null);
+  assert.ok(sung.length>tr.m.length*.6,'cantato '+sung.length+'/'+tr.m.length);assert.ok(sung.every(v=>Math.abs(v-57)<.3),'La2 salvato nella registrazione');
+  assert.match(await pg.textContent('#pbsum'),/estensione La2–La2/);
+  await pg.waitForTimeout(1200);assert.ok(await blank(pg,'cpb')>500,'il grafico del riascolto è disegnato');
+  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
+  const small=await pg.evaluate(()=>[...document.querySelectorAll('#pb button')].filter(e=>e.getBoundingClientRect().height<44).map(e=>e.id));assert.deepEqual(small,[]);
+  await pg.locator('.hero').screenshot({path:path.join(ROOT,'test-results','telefono-riascolto.png')});
+  await pg.click('#pbplay');assert.equal(await pg.textContent('#st'),'In pausa');
+  const box=await pg.locator('#cpb').boundingBox();await pg.mouse.click(box.x+box.width*.1,box.y+box.height/2);
+  const off=await pg.evaluate(()=>window.VoiceLoud.player.off);assert.ok(off<1,'tocco vicino all\'inizio: '+off);
+  await pg.click('#pbplay');await pg.waitForTimeout(600);assert.equal(await pg.evaluate(()=>window.VoiceLoud.player.playing),true);
+  await pg.waitForFunction(()=>/La2/.test(document.getElementById('pbnow').textContent));
+  await pg.click('#pbclose');assert.equal(await pg.evaluate(()=>document.getElementById('pb').hidden),true);
+  assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono: lo storico si riempie cantando e i grafici si vedono',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);
+  await pg.evaluate(()=>localStorage.setItem('vl-days',JSON.stringify({'2026-12-10':{v:600,x:60,h:20,n:{50:30,62:12},dv:1500,dt:60,es:0,en:0},'2026-12-12':{v:900,x:240,h:100,n:{45:10,64:3},dv:900,dt:60,es:150,en:2}})));
+  await pg.reload();await pg.click('#mic');await pg.waitForTimeout(6500);await pg.click('#stop');
+  const t=await pg.textContent('#hsum');assert.match(t,/^Oggi: voce 0:0[5-7], distorta 0:00 · estensione La2–La2 \(0 semitoni\)/);
+  for(const id of ['chr','chi','chd'])assert.ok(await blank(pg,id)>300,'grafico '+id);
+  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
+  await pg.locator('#prog').screenshot({path:path.join(ROOT,'test-results','telefono-progressi.png')});
+  assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono: esercizio di intonazione vero, nota suonata e La2 cantato intonato',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);
+  await pg.selectOption('#xsel','eco5');await pg.selectOption('#xstart','57');await pg.selectOption('#xspd','veloce');
+  await pg.click('#xgo');await pg.waitForFunction(()=>/Ascolta: La2 1\/5/.test(document.getElementById('xhud').textContent),null,{timeout:5000});
+  await pg.waitForFunction(()=>/Bersaglio La2 1\/5 · tu [+-]?\d+ c intonata/.test(document.getElementById('xhud').textContent),null,{timeout:5000});
+  await pg.screenshot({path:path.join(ROOT,'test-results','telefono-intonazione.png')});
+  await pg.waitForSelector('#xres table',{timeout:20000});
+  const first=await pg.evaluate(()=>[...document.querySelector('#xres tbody tr').cells].map(c=>c.textContent));
+  assert.equal(first[0],'La2');assert.equal(first[2],'intonata',first.join(' '));
+  assert.deepEqual(errs,[]);await ctx.close()});
