@@ -8,7 +8,7 @@ App web in un solo file (`index.html`, nessuna libreria) per analizzare la voce 
 - Non indebolire o saltare un test per farlo passare: se una soglia cambia, cambia il test insieme al motivo nel messaggio di commit.
 
 ## Come sono fatti i test
-- `tests/synth.js`: voci sintetiche con caratteristiche note (pulita, falsetto, twang, belt, soffiato, distorta, vibrato). Verificano che l'app si comporti come progettato, non che le soglie siano giuste per la voce reale di Aldo.
+- `tests/synth.js`: voci sintetiche con caratteristiche note (pulita, falsetto, twang, belt, soffiato, distorta, vibrato, e distorsioni "strette" con nota instabile, volume che crolla o rumore irregolare per il rilevamento della spinta). Verificano che l'app si comporti come progettato, non che le soglie siano giuste per la voce reale di Aldo.
 - `tests/static.test.js`: manifest, icone, service worker, presenza di `anatomia.html`.
 - `tests/dsp.test.js`: nota (YIN) e formanti (LPC) su segnali noti.
 - `tests/page.test.js`: ogni pulsante e opzione in jsdom con microfono, file e registratore simulati.

@@ -4,19 +4,21 @@ const res=(f,F,bw)=>1/Math.sqrt(1+((f-F)/bw)**2);
 /**
  * opzioni: f0 (Hz), formants [[F,bw]], tilt (dB per ottava della sorgente), boost [[F,bw,dB]],
  * amp (picco 0..1), noise (rumore rispetto al picco), sub (subarmonica f0/2), vib {rate,cents}, secs, sr
+ * jitter {cents,ms}: la nota salta a caso di ±cents ogni ms millisecondi (voce instabile)
+ * env {period,depth}: il volume crolla di depth (0..1) in period secondi e poi riparte (volume che crolla)
  */
 function voice(o={}){
   const sr=o.sr||48000,secs=o.secs||3,N=Math.round(sr*secs),x=new Float32Array(N),r=rng(o.seed||7);
   const f0=o.f0||130,F=o.formants||[[700,90],[1200,110,-4],[2600,160,-16]],tilt=o.tilt??-6,boost=o.boost||[];
   const K=Math.max(1,Math.floor(7000/f0)),g=[0];
   for(let k=1;k<=K;k++){const f=k*f0;let vt=.04;F.forEach(([a,b,db=0])=>vt+=10**(db/20)*res(f,a,b));boost.forEach(([a,b,db])=>vt+=10**(db/20)*res(f,a,b));g[k]=10**(tilt*Math.log2(k)/20)*vt}
-  let ph=0;
-  for(let i=0;i<N;i++){const t=i/sr,f=f0*2**((o.vib?o.vib.cents*Math.sin(2*Math.PI*o.vib.rate*t):0)/1200);ph+=2*Math.PI*f/sr;
+  let ph=0,jc=0;const jn=o.jitter?Math.round(sr*o.jitter.ms/1000):0;
+  for(let i=0;i<N;i++){const t=i/sr;if(jn&&i%jn===0)jc=(r()*2-1)*o.jitter.cents;const f=f0*2**(((o.vib?o.vib.cents*Math.sin(2*Math.PI*o.vib.rate*t):0)+jc)/1200);ph+=2*Math.PI*f/sr;
     let v=0;for(let k=1;k<=K;k++)v+=g[k]*Math.sin(k*ph+k*.7);
     if(o.sub)v+=o.sub*g[1]*Math.sin(ph/2)*(1+Math.sin(ph));
     x[i]=v}
   let m=0;for(let i=0;i<N;i++)m=Math.max(m,Math.abs(x[i]));
-  const amp=o.amp??.3;for(let i=0;i<N;i++)x[i]=x[i]/m*amp+(o.noise?(r()-.5)*2*o.noise*amp:0);
+  const amp=o.amp??.3;for(let i=0;i<N;i++){x[i]=x[i]/m*amp+(o.noise?(r()-.5)*2*o.noise*amp:0);if(o.env)x[i]*=1-o.env.depth*((i/sr)%o.env.period)/o.env.period}
   return x}
 const silence=(secs=1,sr=48000)=>new Float32Array(Math.round(secs*sr));
 function wav(x,sr=48000){const b=Buffer.alloc(44+x.length*2);b.write('RIFF',0);b.writeUInt32LE(36+x.length*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);
@@ -35,6 +37,9 @@ const P={
   growl:{f0:130,tilt:-8,amp:.5,noise:.2,sub:.5},
   rasp:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06},
   pulita220:{f0:220,tilt:-6,amp:.2},
+  stretta_instabile:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,jitter:{cents:80,ms:25}},
+  stretta_crollo:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,env:{period:.6,depth:.75}},
+  stretta_rumore:{f0:130,tilt:-8,amp:.4,noise:.8,sub:.06},
   nasale220:{f0:220,tilt:-6,amp:.2,formants:[[700,150],[1200,110,-4],[2600,160,-16]],boost:[[260,50,6]]}
 };
 module.exports={voice,silence,wav,P};

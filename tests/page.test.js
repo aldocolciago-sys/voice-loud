@@ -404,3 +404,114 @@ test('intonazione: riferimento sopra la voce (cuffie) e senza riferimento',async
   const q=await open({storage:{'vl-xopt':p.w.localStorage.getItem('vl-xopt')}});assert.equal(q.$('xdrone').checked,true,'scelta ricordata');
   setx(q,'xref',false);assert.match(q.text('xinfo'),/canti a memoria/);setx(q,'xspd','veloce');q.mic(silence());q.click('xgo');await p.wait(1500);
   assert.match(q.text('xhud'),/^(Ricorda|Bersaglio)/);q.click('xstop');assert.equal(q.st.tones.length,0,'senza riferimento non suona niente');done(q);done(p)});
+
+// --- twang e squillo ---
+const rmet=(p,k)=>[...p.d.querySelectorAll('#rmet div')].find(d=>d.querySelector('dt').textContent===k).querySelector('dd').textContent;
+test('squillo: twang squillante senza spinta, voce pulita scura, spinta segnalata, picco a 3 kHz e media',async()=>{
+  const p=await live(P.twang);await p.wait(600);
+  assert.match(p.text('ringt'),/^Squillante \((9\d|100)%\)/);assert.match(p.text('ringh'),/senza spingere/);
+  assert.equal(p.$('ringc').hidden,false,'squillo anche in alto');assert.match(p.text('ringc'),/^Squillo (9\d|100)%$/);
+  assert.ok(Math.abs(parseInt(rmet(p,'Picco tra 2 e 4 kHz'))-3000)<250,'picco '+rmet(p,'Picco tra 2 e 4 kHz'));
+  assert.ok(parseInt(rmet(p,'Media ultimi 10 s'))>80,'media '+rmet(p,'Media ultimi 10 s'));
+  assert.ok(parseFloat(p.$('ringb').style.width)>80);
+  p.mic(voice(P.pulita));await p.wait(1800);assert.match(p.text('ringt'),/^Scuro/);assert.match(p.text('ringh'),/Voce scura/);
+  assert.ok(parseInt(rmet(p,'Media ultimi 10 s'))<parseInt(p.text('ringc').match(/\d+/)[0])+70,'la media scende piano');
+  p.mic(voice(P.pressata));await p.wait(1800);assert.match(p.text('ringh'),/Squillo con spinta/);
+  p.mic(silence());await p.wait(1500);assert.equal(p.$('ringc').hidden,true);assert.equal(p.text('ringt'),'—');assert.match(rmet(p,'Squillo adesso'),/^—/);done(p)});
+
+// --- spinta in gola ---
+test('spinta: rasp e growl appoggiati non danno segnali né avvisi',async()=>{
+  const p=await live(P.rasp);await p.wait(3500);
+  assert.ok(p.w.VoiceLoud.S.strain<.3,'rasp '+p.w.VoiceLoud.S.strain);assert.equal(p.$('spbox').hidden,true);assert.match(p.text('spsig'),/Nessun segnale di spinta/);
+  p.mic(voice(P.growl));await p.wait(3500);assert.equal(p.$('spbox').hidden,true,'growl');assert.ok(parseInt(smet(p,'Spinta in gola'))<30);
+  p.mic(voice(P.pulita));await p.wait(1500);assert.match(p.text('spsig'),/compaiono quando distorci/);done(p)});
+for(const [prof,re] of [['stretta_instabile',/nota instabile/],['stretta_crollo',/volume che va e viene o crolla/],['stretta_rumore',/rumore irregolare/]])
+  test(`spinta: ${prof.replace('stretta_','distorsione stretta con ')} viene riconosciuta e propone una pausa`,async()=>{
+    const p=await live(P[prof]);await p.wait(600);assert.match(p.text('spsig'),re);assert.ok(parseInt(smet(p,'Spinta in gola'))>60,smet(p,'Spinta in gola'));
+    await p.wait(3500);assert.equal(p.$('spbox').hidden,false,'avviso con proposta di pausa');assert.match(p.text('sptxt'),/stretta in gola invece che appoggiata/);assert.match(p.text('sptxt'),re);
+    assert.match(smet(p,'Con segnali di spinta'),/^0:0[2-9]/);done(p)});
+test('spinta: la pausa conta solo il silenzio, poi finisce; Continua zittisce l\'avviso per un minuto',async()=>{
+  const p=await live(P.stretta_rumore);const V=p.w.VoiceLoud;V.CFG.rest=2;await p.wait(4000);assert.equal(p.$('spbox').hidden,false);
+  p.click('sprest');assert.equal(p.$('spbox').hidden,true);assert.equal(p.$('rest').hidden,false);assert.equal(p.text('resttime'),'0:02');
+  await p.wait(2500);assert.match(p.text('restmsg'),/Ti sento cantare/);assert.notEqual(p.text('resttime'),'✓','mentre canti la pausa non avanza');
+  p.mic(silence());await p.wait(3500);assert.equal(p.text('resttime'),'✓');assert.equal(p.text('resth'),'Pausa finita');assert.match(p.text('restmsg'),/Riparti con voce pulita/);
+  assert.equal(V.SES.strain,0);p.click('restend');assert.equal(p.$('rest').hidden,true);
+  p.mic(voice(P.stretta_rumore));await p.wait(4500);assert.equal(p.$('spbox').hidden,false,'torna se la spinta continua');
+  p.click('spcont');await p.wait(4000);assert.equal(p.$('spbox').hidden,true,'Continua: niente avviso per un minuto');
+  p.click('restend');p.click('sprest');assert.equal(p.$('rest').hidden,false);p.click('restend');assert.equal(p.$('rest').hidden,true,'Termina pausa');done(p)});
+test('spinta: alza il carico vocale e viene contata nello storico del giorno',async()=>{
+  const p=await live(P.stretta_rumore);await p.wait(4500);assert.ok(p.w.VoiceLoud.S.load>=.65,'carico '+p.w.VoiceLoud.S.load);
+  p.click('stop');await p.wait(100);assert.match(p.text('hsum'),/con spinta 0:0[2-9]/);done(p)});
+
+// --- percorso progressivo ---
+const lvls=p=>[...p.d.querySelectorAll('#plist .lvl')].map(e=>e.className.replace('lvl','').trim());
+const obj=(p,id)=>p.d.querySelector(`#plist [data-o="${id}"]`);
+async function hold(p,prof,id,ms){p.mic(voice(prof));for(let t=0;t<ms;t+=100){await p.wait(100);if(p.w.VoiceLoud.path.done[id])return true}return false}
+test('percorso: si parte dal livello 1, nota pulita e ferma per 5 s, esercizio da 70 sblocca il livello 2',async()=>{
+  const p=await open();assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock']);assert.match(p.text('psum'),/^Livello 1 di 5: Appoggio e voce pulita/);
+  assert.equal(p.d.querySelectorAll('#plist .lvl.lock .obj').length,0,'gli obiettivi dei livelli bloccati non si vedono');
+  p.mic(voice(P.pulita));p.click('mic');await p.wait(2500);
+  assert.equal(p.$('phud').hidden,false,'progresso in alto');assert.match(p.text('phud'),/Percorso: Tieni una nota pulita e ferma per 5 secondi \d,\d \/ 5 s/);
+  assert.ok(await hold(p,P.pulita,'clean5',5000),'nota pulita');await p.wait(200);assert.match(p.text('phud'),/✓ Obiettivo raggiunto/);assert.ok(obj(p,'clean5').classList.contains('ok'));
+  assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock'],'manca ancora l\'esercizio');
+  setx(p,'xspd','veloce');p.mic(silence());p.click('xgo');await sing(p);await p.wait(300);
+  assert.deepEqual(lvls(p),['ok','cur','lock','lock','lock']);assert.match(p.text('phud'),/Livello 1 completato! Si sblocca il livello 2: Twang e squillo/);
+  assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-path')).lv,1,'salvato');done(p)});
+test('percorso: twang, belting e grit si sbloccano uno dopo l\'altro; il grit stretto non vale',async()=>{
+  const p=await open({storage:{'vl-path':JSON.stringify({lv:1,done:{clean5:1,ex70:1}})}});assert.deepEqual(lvls(p),['ok','cur','lock','lock','lock']);
+  p.mic(voice(P.pulita));p.click('mic');await p.wait(500);
+  assert.ok(await hold(p,P.twang,'tw4',6000),'twang 4 s');assert.equal(p.w.VoiceLoud.path.done.tw60,undefined,'Sol2 è sotto il Do3');
+  assert.ok(await hold(p,{...P.twang,f0:262},'tw60',5000),'twang sul Do3');assert.deepEqual(lvls(p),['ok','ok','cur','lock','lock']);
+  assert.equal(await hold(p,P.pressata,'bl60',3000),false,'la voce pressata non è belting');
+  assert.ok(await hold(p,P.belt,'bl64',5000),'belting sul Mi3');assert.ok(p.w.VoiceLoud.path.done.bl60);assert.deepEqual(lvls(p),['ok','ok','ok','cur','lock']);
+  assert.equal(await hold(p,P.stretta_rumore,'gr5',6000),false,'distorsione stretta in gola non conta');
+  assert.ok(await hold(p,P.rasp,'gr5',7000),'rasp appoggiato 5 s');
+  assert.ok(await hold(p,{...P.rasp,f0:262},'gr60',5000),'rasp sul Do3');assert.deepEqual(lvls(p),['ok','ok','ok','ok','cur']);done(p)});
+test('percorso: scream sulle note alte completa il percorso; un file non conta; ricomincia con conferma',async()=>{
+  const all={clean5:1,ex70:1,tw4:1,tw60:1,bl60:1,bl64:1,gr5:1,gr60:1};
+  const p=await open({storage:{'vl-path':JSON.stringify({lv:4,done:all})},fileMs:2200});assert.deepEqual(lvls(p),['ok','ok','ok','ok','cur']);
+  fileIn(p,voice({...P.rasp,f0:392,amp:.4,secs:4}));await p.wait(2400);assert.equal(p.w.VoiceLoud.path.done.sc67,undefined,'una registrazione non conta per il percorso');
+  p.mic(voice(P.pulita));p.click('mic');await p.wait(300);
+  assert.ok(await hold(p,{...P.rasp,f0:349,boost:[[3000,250,10]]},'sc64',6000),'distorsione con squillo sul Fa3');
+  assert.ok(await hold(p,{...P.rasp,f0:392,amp:.4},'sc67',4000),'distorsione sul Sol3');
+  await p.wait(200);assert.deepEqual(lvls(p),['ok','ok','ok','ok','ok']);assert.match(p.text('psum'),/Percorso completato/);assert.match(p.text('phud'),/Percorso completato/);
+  p.click('pclr');assert.match(p.text('pclr'),/Conferma/);assert.deepEqual(lvls(p),['ok','ok','ok','ok','ok'],'prima chiede conferma');
+  p.click('pclr');assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock']);assert.equal(JSON.parse(p.w.localStorage.getItem('vl-path')).lv,0);done(p)});
+
+// --- riscaldamento, defaticamento e uso giornaliero ---
+const tkey=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+test('riscaldamento: passi a tempo con la nota di partenza, voce ascoltata, completato e segnato nel giorno',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;V.CFG.wu=.03;p.mic(voice(P.pulita));p.click('wgo');await p.wait(200);
+  assert.equal(p.text('st'),'Microfono attivo','il microfono parte da solo');assert.equal(p.$('wnow').hidden,false);assert.equal(p.$('wgo').disabled,true);
+  assert.match(p.text('wph'),/^Riscaldamento · passo 1 di 6: Respirazione$/);assert.match(p.text('wtxt'),/Inspira dal naso/);assert.equal(p.d.querySelectorAll('#wsteps span').length,6);
+  assert.match(p.text('whear'),/senza voce/);
+  for(let i=0;i<40&&!/passo 2/.test(p.text('wph'));i++)await p.wait(100);
+  assert.match(p.text('wph'),/passo 2 di 6: Labbra vibranti · parti da Mi2/);assert.ok(p.st.tones.some(f=>Math.abs(f-164.81)<.1),'suona il Mi2: '+p.st.tones);
+  await p.wait(800);assert.match(p.text('whear'),/Ti sento ✓/);assert.ok(p.d.querySelector('#wsteps span.ok'),'passo fatto');
+  for(let i=0;i<120&&!p.$('wnow').hidden;i++)await p.wait(100);
+  assert.match(p.text('wres'),/^Riscaldamento completato \(6 passi su 6\)/);assert.equal(p.$('wgo').disabled,false);
+  assert.equal(V.days[tkey()].wu,1);assert.match(p.text('uinfo'),/^Riscaldamento di oggi fatto ✓/);done(p)});
+test('riscaldamento: troppo forte avvisa; saltando i passi è incompleto; Interrompi; defaticamento',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;p.mic(voice(P.pressata));p.click('wgo');await p.wait(200);p.click('wnext');await p.wait(2500);
+  assert.match(p.text('whear'),/Troppo forte per questa fase/);
+  for(let i=0;i<5;i++)p.click('wnext');await p.wait(100);
+  assert.match(p.text('wres'),/Riscaldamento incompleto: hai fatto 0 passi su 6, ne servono almeno 3/);assert.equal(V.days[tkey()]?.wu,undefined);
+  p.click('wgo');await p.wait(100);p.click('wstop');assert.equal(p.$('wnow').hidden,true);assert.equal(p.text('wres'),'Riscaldamento interrotto.');
+  V.CFG.wu=.03;p.mic(silence());p.click('cgo');await p.wait(100);assert.match(p.text('wph'),/^Defaticamento · passo 1 di 4: Sirene discendenti · parti da Do3/);assert.match(p.text('whear'),/Non ti sento ancora/);
+  assert.equal(p.text('wnext'),'Passo successivo');for(let i=0;i<80&&!p.$('wnow').hidden;i++)await p.wait(100);
+  assert.match(p.text('wres'),/^Defaticamento completato \(4 passi su 4\)/);assert.equal(V.days[tkey()].cd,1);assert.match(p.text('uinfo'),/defaticamento fatto ✓/);done(p)});
+test('uso giornaliero: barre dei minuti di oggi, limiti scelti e ricordati, avviso oltre il limite',async()=>{
+  const k=tkey(),day={v:1500,x:300,h:0,n:{},dv:0,dt:0,es:0,en:0};
+  const p=await open({storage:{'vl-days':JSON.stringify({[k]:day})}});await p.wait(200);
+  assert.equal(p.text('uvt'),'25:00 di 45:00');assert.equal(p.text('uxt'),'5:00 di 15:00');assert.ok(Math.abs(parseFloat(p.$('uxb').style.width)-33.3)<1);
+  assert.match(p.text('uinfo'),/hai usato la distorsione: chiudi col defaticamento/);
+  setx(p,'ulimx','5');assert.equal(p.text('uxt'),'5:00 di 5:00');assert.ok(p.$('uxr').classList.contains('over'));assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-lim')),{v:45,x:5});
+  p.mic(voice(P.pulita));p.click('mic');await p.wait(1500);assert.match(p.text('dwarn'),/Limite di distorsione di oggi raggiunto \(5 minuti\)/);
+  setx(p,'ulimx','30');setx(p,'ulimv','20');await p.wait(1500);assert.match(p.text('dwarn'),/tempo che ti sei dato oggi \(20 minuti\)/);
+  setx(p,'ulimv','90');await p.wait(500);assert.equal(p.$('dwarn').hidden,true);
+  const q=await open({storage:{'vl-lim':p.w.localStorage.getItem('vl-lim')}});assert.equal(q.$('ulimv').value,'90');assert.equal(q.$('ulimx').value,'30');done(q);done(p)});
+test('uso giornaliero: distorcere senza riscaldamento mostra un promemoria, dopo il riscaldamento no',async()=>{
+  const p=await live(P.rasp);await p.wait(300);assert.equal(p.$('wuhint').hidden,false);assert.match(p.text('wuhint'),/senza riscaldamento/);
+  p.mic(voice(P.pulita));await p.wait(1500);assert.equal(p.$('wuhint').hidden,true,'con voce pulita niente promemoria');
+  const k=tkey(),q=await open({storage:{'vl-days':JSON.stringify({[k]:{v:10,x:0,h:0,n:{},dv:0,dt:0,es:0,en:0,wu:1}})}});q.mic(voice(P.rasp));q.click('mic');await q.wait(1800);
+  assert.equal(q.$('wuhint').hidden,true,'riscaldamento già fatto');done(q);done(p)});
