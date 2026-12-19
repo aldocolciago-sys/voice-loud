@@ -13,7 +13,8 @@ test('avvio: la pagina si carica senza errori e mostra lo stato iniziale',async(
   assert.equal(p.d.querySelectorAll('#treg .trow').length,5,'5 registri');
   assert.equal(p.d.querySelectorAll('#tqual .trow').length,5,'5 qualità');
   assert.equal(p.d.querySelectorAll('#tdist .trow').length,1,'riga distorsione');
-  assert.equal(p.d.querySelectorAll('#tsel option').length,11);
+  assert.deepEqual([...p.d.querySelectorAll('#tcvt .trow span')].map(e=>e.textContent),['Neutral','Curbing','Overdrive','Edge'],'4 modalità CVT');
+  assert.equal(p.d.querySelectorAll('#tsel option').length,15,'11 tipi + 4 modalità CVT da insegnare');
   assert.match(p.text('recs'),/Nessuna registrazione/);
   assert.equal(p.$('stop').hidden,true);assert.equal(p.$('replay').hidden,true);assert.equal(p.$('pb').hidden,true,'riascolto nascosto');assert.match(p.text('hsum'),/Ancora nessun dato/);
   await p.wait(300);assert.equal(p.d.querySelectorAll('#met div').length,12,'12 misure');done(p)});
@@ -70,14 +71,16 @@ test('nota acuta: compare l\'avviso sui formanti poco affidabili',async()=>{
   p.mic(voice(P.pulita));await p.wait(900);assert.equal(p.text('fflag'),'');done(p)});
 
 const top=(p,g)=>{const t=p.d.querySelector(`#${g} .trow.top span`);return t&&t.textContent};
-for(const [prof,reg,qual,dist] of [
-  ['pulita',null,'Speech',false],['falsetto','Falsetto',null,false],['twang',null,'Twang',false],
-  ['belt','Petto','Belting',false],['soffiato',null,'Soffiato',false],['distorta',null,null,true]])
+for(const [prof,reg,qual,dist,cvt] of [
+  ['pulita',null,'Speech',false,'Curbing'],['falsetto','Falsetto',null,false,'Neutral'],['twang',null,'Twang',false,'Curbing'],
+  ['belt','Petto','Belting',false,'Edge'],['soffiato',null,'Soffiato',false,'Neutral'],['distorta',null,null,true,'Overdrive'],['overdrive',null,null,false,'Overdrive']])
   test(`tipo di voce (regole generiche): ${prof}`,async()=>{
     const p=await live(P[prof]);await p.wait(600);
     if(reg)assert.equal(top(p,'treg'),reg,'registro');
     if(qual)assert.equal(top(p,'tqual'),qual,'qualità');
-    assert.equal(/distorta/.test(p.text('mode')),dist,'etichetta distorsione: '+p.text('mode'));
+    assert.equal(top(p,'tcvt'),cvt,'modalità CVT');assert.ok(p.text('mode').startsWith(cvt),'modalità CVT in alto: '+p.text('mode'));
+    assert.match(p.text('tcvth'),new RegExp('^'+cvt+':.*In Estill'),'qualità Estill più vicina');
+    assert.equal(/Distortion/.test(p.text('mode')),dist,'etichetta distorsione: '+p.text('mode'));
     assert.match(p.text('modeh'),/regole generiche/);done(p)});
 
 test('nota con subarmoniche (growl): resta l\'ottava giusta',async()=>{
@@ -96,7 +99,8 @@ test('taratura: insegnare due tipi, riconoscerli, conservarli e cancellarli',asy
   assert.match(p.text('tinfo'),/Imparato: Speech/);
   p.mic(voice(P.distorta));await p.wait(400);p.$('tsel').value='dist';p.click('tgo');await p.wait(4500);
   assert.match(p.text('tmode'),/tua taratura \(2 tipi\)/);
-  assert.equal(p.d.querySelectorAll('.trow').length,2,'mostra solo i tipi insegnati');
+  assert.equal(p.d.querySelectorAll('#treg .trow,#tqual .trow,#tdist .trow').length,2,'mostra solo i tipi insegnati');
+  assert.equal(p.d.querySelectorAll('#tcvt .trow').length,4,'senza modalità CVT insegnate restano le regole generiche');
   await p.wait(1500);
   assert.ok(p.w.VoiceLoud.TS.dist>p.w.VoiceLoud.TS.speech,'riconosce la distorsione insegnata');
   p.mic(voice(P.pulita));await p.wait(2500);assert.ok(p.w.VoiceLoud.TS.speech>p.w.VoiceLoud.TS.dist,'riconosce la voce pulita insegnata');
@@ -104,7 +108,7 @@ test('taratura: insegnare due tipi, riconoscerli, conservarli e cancellarli',asy
   const saved=p.w.localStorage.getItem('vl-train');assert.ok(saved&&Object.keys(JSON.parse(saved)).length===2,'salvata');
   const q=await open({storage:{'vl-train':saved}});assert.match(q.text('tmode'),/2 tipi/,'ricaricando la pagina resta');done(q);
   p.click('tclr');assert.match(p.text('tmode'),/regole generiche/);assert.equal(p.w.localStorage.getItem('vl-train'),null);
-  assert.equal(p.d.querySelectorAll('.trow').length,11);done(p)});
+  assert.equal(p.d.querySelectorAll('.trow').length,15);done(p)});
 
 test('taratura: troppo poca voce non viene salvata',async()=>{
   const p=await open();p.mic(silence());p.click('mic');await p.wait(300);p.click('tgo');await p.wait(4500);
@@ -161,10 +165,10 @@ test('taratura guidata: insegna, verifica e mostra il risultato',async()=>{
   p.click('ggo');assert.equal(p.$('guide').hidden,false);assert.match(p.text('gtxt'),/Passo 1 di 6, Speech/);
   p.click('gnext');await p.wait(300);assert.equal(p.text('st'),'Microfono attivo','il microfono parte da solo');assert.equal(p.$('gnext').disabled,true);
   await p.wait(4600);assert.match(p.text('gtxt'),/Passo 2 di 6, Petto/);
-  for(let i=0;i<4;i++)p.click('gskip');assert.match(p.text('gtxt'),/Passo 6 di 6, Distorsione/);
+  for(let i=0;i<4;i++)p.click('gskip');assert.match(p.text('gtxt'),/Passo 6 di 6, Distortion/);
   p.mic(voice(P.distorta));await p.wait(300);p.click('gnext');await p.wait(4700);
   assert.match(p.text('gtxt'),/Verifica 1 di 2: ricanta Speech/);
-  p.mic(voice(P.pulita));await p.wait(500);p.click('gnext');await p.wait(3600);assert.match(p.text('gtxt'),/Verifica 2 di 2: ricanta Distorsione/);
+  p.mic(voice(P.pulita));await p.wait(500);p.click('gnext');await p.wait(3600);assert.match(p.text('gtxt'),/Verifica 2 di 2: ricanta Distortion/);
   p.mic(voice(P.distorta));await p.wait(500);p.click('gnext');await p.wait(3600);
   assert.match(p.text('gtxt'),/riconosce bene 2 tipi su 2/);
   const rows=[...p.d.querySelectorAll('#gres tbody tr')].map(r=>[...r.cells].map(c=>c.textContent));
@@ -189,9 +193,9 @@ test('palato molle: senza voce chiede di riprovare',async()=>{
 
 const smet=(p,k)=>[...p.d.querySelectorAll('#smet div')].find(d=>d.querySelector('dt').textContent===k).querySelector('dd').textContent;
 test('distorsione sicura: riconosce growl e rasp, niente con voce pulita',async()=>{
-  const p=await live(P.growl);await p.wait(300);assert.match(smet(p,'Tipo di distorsione'),/^growl/);
-  p.mic(voice(P.rasp));await p.wait(1500);assert.match(smet(p,'Tipo di distorsione'),/^rasp/);
-  p.mic(voice(P.pulita));await p.wait(1500);assert.match(smet(p,'Tipo di distorsione'),/^—/);done(p)});
+  const p=await live(P.growl);await p.wait(300);assert.match(smet(p,'Effetto CVT'),/^Growl/);
+  p.mic(voice(P.rasp));await p.wait(1500);assert.match(smet(p,'Effetto CVT'),/^Distortion/);
+  p.mic(voice(P.pulita));await p.wait(1500);assert.match(smet(p,'Effetto CVT'),/^—/);done(p)});
 test('distorsione sicura: avviso se spingi per più di 4 secondi, poi sparisce',async()=>{
   const p=await live(P.pressata);assert.equal(p.$('dwarn').hidden,true,'non subito');
   await p.wait(3500);assert.equal(p.$('dwarn').hidden,false);assert.match(p.text('dwarn'),/Stai spingendo/);
@@ -447,36 +451,66 @@ test('spinta: alza il carico vocale e viene contata nello storico del giorno',as
 const lvls=p=>[...p.d.querySelectorAll('#plist .lvl')].map(e=>e.className.replace('lvl','').trim());
 const obj=(p,id)=>p.d.querySelector(`#plist [data-o="${id}"]`);
 async function hold(p,prof,id,ms){p.mic(voice(prof));for(let t=0;t<ms;t+=100){await p.wait(100);if(p.w.VoiceLoud.path.done[id])return true}return false}
-test('percorso: si parte dal livello 1, nota pulita e ferma per 5 s, esercizio da 70 sblocca il livello 2',async()=>{
-  const p=await open();assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock']);assert.match(p.text('psum'),/^Livello 1 di 5: Appoggio e voce pulita/);
-  assert.equal(p.d.querySelectorAll('#plist .lvl.lock .obj').length,0,'gli obiettivi dei livelli bloccati non si vedono');
-  p.mic(voice(P.pulita));p.click('mic');await p.wait(2500);
-  assert.equal(p.$('phud').hidden,false,'progresso in alto');assert.match(p.text('phud'),/Percorso: Tieni una nota pulita e ferma per 5 secondi \d,\d \/ 5 s/);
-  assert.ok(await hold(p,P.pulita,'clean5',5000),'nota pulita');await p.wait(200);assert.match(p.text('phud'),/✓ Obiettivo raggiunto/);assert.ok(obj(p,'clean5').classList.contains('ok'));
-  assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock'],'manca ancora l\'esercizio');
+const D1=new Date(2026,11,20,18);const dayN=n=>new Date(D1.getTime()+n*864e5);
+async function mark(p,eff,k){if(k)setx(p,'fsel',k);setx(p,'feff',String(eff));p.click('fdone');await p.wait(20)}
+test('percorso CVT + Estill: fase 1 con figure in 3 giorni, nota pulita ed esercizio; sblocca la fase 2',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;let now=D1;V.setClock(()=>now);
+  assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock']);assert.match(p.text('psum'),/^Fase 1 di 5: Fondamenta/);
+  assert.match(p.text('plist'),/Fase 3 · Modalità vocali CVT/);assert.match(p.text('plist'),/Fase 5 · Effetti CVT per la voce grunge/);
+  assert.equal(p.d.querySelectorAll('#plist .lvl.lock .obj').length,0,'gli obiettivi delle fasi bloccate non si vedono');
+  assert.equal(p.$('fsel').value,'onset','propone la prima figura della fase');assert.match(p.text('fcard'),/True Vocal Folds: Onset.*Glottal · Smooth · Aspirate.*In CVT: Supporto/);
+  assert.equal(p.d.querySelectorAll('#fsel optgroup').length,3,'figure, qualità, effetti');assert.equal(p.d.querySelectorAll('#fsel option').length,22);
+  setx(p,'fsel','distortion');assert.match(p.text('fcard'),/Distortion.*In Estill: Parte dalla retrazione delle False Vocal Folds/);
+  p.click('fdone');assert.match(p.text('fres'),/Scegli prima lo sforzo/);assert.equal(p.w.localStorage.getItem('vl-fig'),null);
+  await mark(p,8,'fvf');assert.match(p.text('fres'),/False Vocal Folds segnata\. Sforzo alto/);assert.match(obj(p,'f1fig').textContent,/1 \/ 3 giorni/);
+  await mark(p,3,'onset');assert.match(p.text('fres'),/sforzo più basso/);assert.match(obj(p,'f1fig').textContent,/1 \/ 3 giorni/,'lo stesso giorno conta una volta');
+  assert.match(p.text('fhist'),/Onset \(sforzo 3\).*False Vocal Folds \(sforzo 8\)/);
+  await mark(p,4,'distortion');now=dayN(1);assert.match(obj(p,'f1fig').textContent,/1 \/ 3 giorni/,'un effetto della fase 5 non conta per la fase 1');
+  await mark(p,4,'anchor');now=dayN(2);await mark(p,4,'jaw');assert.ok(V.path.done.f1fig,'3 giorni diversi');assert.ok(obj(p,'f1fig').classList.contains('ok'));
+  assert.equal(JSON.parse(p.w.localStorage.getItem('vl-fig')).length,5,'salvate');
+  assert.match(p.text('phud'),/Obiettivo raggiunto: figure della fase allenate in 3 giorni/);
+  p.mic(voice(P.pulita));p.click('mic');await p.wait(5200);assert.match(p.text('phud'),/Percorso: Tieni una nota pulita e ferma per 5 secondi \d,\d \/ 5 s/);
+  assert.ok(await hold(p,P.pulita,'clean5',5000),'nota pulita');assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock'],'manca l\'esercizio');
   setx(p,'xspd','veloce');p.mic(silence());p.click('xgo');await sing(p);await p.wait(300);
-  assert.deepEqual(lvls(p),['ok','cur','lock','lock','lock']);assert.match(p.text('phud'),/Livello 1 completato! Si sblocca il livello 2: Twang e squillo/);
-  assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-path')).lv,1,'salvato');done(p)});
-test('percorso: twang, belting e grit si sbloccano uno dopo l\'altro; il grit stretto non vale',async()=>{
-  const p=await open({storage:{'vl-path':JSON.stringify({lv:1,done:{clean5:1,ex70:1}})}});assert.deepEqual(lvls(p),['ok','cur','lock','lock','lock']);
+  assert.deepEqual(lvls(p),['ok','cur','lock','lock','lock']);assert.match(p.text('phud'),/Fase 1 completata! Si sblocca la fase 2: Le altre figure/);
+  assert.equal(p.$('fsel').value,'thyroid','la figura del giorno passa alla fase 2');
+  const st=JSON.parse(p.w.localStorage.getItem('vl-path'));assert.equal(st.lv,1);assert.equal(st.v,2);done(p)});
+test('percorso CVT + Estill: il vecchio percorso a livelli riparte dalla fase 1',async()=>{
+  const p=await open({storage:{'vl-path':JSON.stringify({lv:3,done:{clean5:1,ex70:1}})}});assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock']);assert.equal(p.w.VoiceLoud.path.done.clean5,undefined);done(p)});
+test('percorso CVT + Estill: fase 2 AES narrow e fase 3 con le quattro modalità CVT; la voce pressata non vale come Edge',async()=>{
+  const p=await open({storage:{'vl-path':JSON.stringify({v:2,lv:1,done:{f1fig:1,clean5:1,ex70:1,f2fig:1}})}});assert.deepEqual(lvls(p),['ok','cur','lock','lock','lock']);
   p.mic(voice(P.pulita));p.click('mic');await p.wait(500);
   assert.ok(await hold(p,P.twang,'tw4',6000),'twang 4 s');assert.equal(p.w.VoiceLoud.path.done.tw60,undefined,'Sol2 è sotto il Do3');
   assert.ok(await hold(p,{...P.twang,f0:262},'tw60',5000),'twang sul Do3');assert.deepEqual(lvls(p),['ok','ok','cur','lock','lock']);
-  assert.equal(await hold(p,P.pressata,'bl60',3000),false,'la voce pressata non è belting');
-  assert.ok(await hold(p,P.belt,'bl64',5000),'belting sul Mi3');assert.ok(p.w.VoiceLoud.path.done.bl60);assert.deepEqual(lvls(p),['ok','ok','ok','cur','lock']);
-  assert.equal(await hold(p,P.stretta_rumore,'gr5',6000),false,'distorsione stretta in gola non conta');
-  assert.ok(await hold(p,P.rasp,'gr5',7000),'rasp appoggiato 5 s');
-  assert.ok(await hold(p,{...P.rasp,f0:262},'gr60',5000),'rasp sul Do3');assert.deepEqual(lvls(p),['ok','ok','ok','ok','cur']);done(p)});
-test('percorso: scream sulle note alte completa il percorso; un file non conta; ricomincia con conferma',async()=>{
-  const all={clean5:1,ex70:1,tw4:1,tw60:1,bl60:1,bl64:1,gr5:1,gr60:1};
-  const p=await open({storage:{'vl-path':JSON.stringify({lv:4,done:all})},fileMs:2200});assert.deepEqual(lvls(p),['ok','ok','ok','ok','cur']);
-  fileIn(p,voice({...P.rasp,f0:392,amp:.4,secs:4}));await p.wait(2400);assert.equal(p.w.VoiceLoud.path.done.sc67,undefined,'una registrazione non conta per il percorso');
+  assert.match(p.text('psum'),/Fase 3 di 5: Modalità vocali CVT/);assert.match(p.text('plist'),/Curbing \(vocali UH, O, OO\)/);
+  assert.equal(await hold(p,P.pressata,'cv_e',3500),false,'la voce pressata non è Edge senza spinta');
+  assert.ok(await hold(p,P.falsetto,'cv_n',5000),'Neutral');assert.ok(await hold(p,P.pulita,'cv_c',5000),'Curbing');
+  assert.equal(await hold(p,P.growl,'cv_o',3500),false,'Overdrive distorto non vale come modalità pulita');
+  assert.ok(await hold(p,P.overdrive,'cv_o',5000),'Overdrive');assert.ok(await hold(p,P.belt,'cv_e',5000),'Edge');
+  assert.deepEqual(lvls(p),['ok','ok','ok','cur','lock']);done(p)});
+test('percorso CVT + Estill: fasi 4 e 5, Belting ed effetti; un file non conta; ricomincia con conferma',async()=>{
+  const all={f1fig:1,clean5:1,ex70:1,f2fig:1,tw4:1,tw60:1,cv_n:1,cv_c:1,cv_o:1,cv_e:1,f4fig:1};
+  const p=await open({storage:{'vl-path':JSON.stringify({v:2,lv:3,done:all})},fileMs:2200});assert.deepEqual(lvls(p),['ok','ok','ok','cur','lock']);
   p.mic(voice(P.pulita));p.click('mic');await p.wait(300);
-  assert.ok(await hold(p,{...P.rasp,f0:349,boost:[[3000,250,10]]},'sc64',6000),'distorsione con squillo sul Fa3');
-  assert.ok(await hold(p,{...P.rasp,f0:392,amp:.4},'sc67',4000),'distorsione sul Sol3');
+  assert.equal(await hold(p,P.pressata,'bl60',3000),false,'la voce pressata non è belting');
+  assert.ok(await hold(p,P.belt,'bl64',5000),'belting sul Mi3');assert.ok(p.w.VoiceLoud.path.done.bl60);assert.deepEqual(lvls(p),['ok','ok','ok','ok','cur']);
+  assert.equal(p.$('fsel').value,'creak','fase 5: si parte da Creak');
+  p.click('stop');fileIn(p,voice({...P.rasp,f0:349,amp:.4,secs:4,boost:[[3000,250,10]]}));await p.wait(2400);assert.equal(p.w.VoiceLoud.path.done.sc64,undefined,'una registrazione non conta per il percorso');
+  p.mic(voice(P.pulita));p.click('mic');await p.wait(300);
+  assert.equal(await hold(p,P.stretta_rumore,'gr5',6000),false,'distorsione stretta in gola non conta');
+  assert.ok(await hold(p,P.rasp,'gr5',7000),'Distortion appoggiata 5 s');
+  assert.ok(await hold(p,{...P.rasp,f0:349,boost:[[3000,250,10]]},'sc64',6000),'Distortion con squillo sul Fa3');
+  const V=p.w.VoiceLoud;let now=D1;V.setClock(()=>now);for(const [i,k] of ['creak','distortion','growl'].entries()){now=dayN(i);await mark(p,5,k)}
   await p.wait(200);assert.deepEqual(lvls(p),['ok','ok','ok','ok','ok']);assert.match(p.text('psum'),/Percorso completato/);assert.match(p.text('phud'),/Percorso completato/);
   p.click('pclr');assert.match(p.text('pclr'),/Conferma/);assert.deepEqual(lvls(p),['ok','ok','ok','ok','ok'],'prima chiede conferma');
-  p.click('pclr');assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock']);assert.equal(JSON.parse(p.w.localStorage.getItem('vl-path')).lv,0);done(p)});
+  p.click('pclr');assert.deepEqual(lvls(p),['cur','lock','lock','lock','lock']);assert.equal(JSON.parse(p.w.localStorage.getItem('vl-path')).lv,0);assert.equal(p.$('fsel').value,'onset');done(p)});
+test('sessione tipo: 5 blocchi da 30 minuti, si registra nel giorno',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;V.CFG.wu=.002;p.mic(voice(P.pulita));p.click('sgo');await p.wait(400);
+  assert.equal(p.$('wnow').hidden,false);assert.match(p.text('wph'),/Sessione tipo · passo 1 di 5: Riscaldamento/);assert.equal(p.$('wgo').disabled,true);assert.equal(p.$('sgo').disabled,true);
+  assert.deepEqual([...p.d.querySelectorAll('#wsteps span')].map(e=>e.textContent),['Riscaldamento','Figura del giorno','Modalità o qualità','Applicazione','Defaticamento']);
+  for(let i=0;i<60&&V.wu;i++)await p.wait(100);
+  assert.match(p.text('wres'),/Sessione tipo completato \(5 passi su 5\)\. Ricorda di segnare la figura del giorno/);assert.equal(p.$('sgo').disabled,false);
+  assert.equal(V.days[tkey()].ss,1);done(p)});
 
 // --- riscaldamento, defaticamento e uso giornaliero ---
 const tkey=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};

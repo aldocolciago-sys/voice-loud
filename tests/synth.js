@@ -37,6 +37,7 @@ const P={
   growl:{f0:130,tilt:-8,amp:.5,noise:.2,sub:.5},
   rasp:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06},
   pulita220:{f0:220,tilt:-6,amp:.2},
+  overdrive:{f0:196,tilt:-5,amp:.6}, // voce piena forte con poco squillo (modalità CVT Overdrive)
   stretta_instabile:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,jitter:{cents:80,ms:25}},
   stretta_crollo:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,env:{period:.6,depth:.75}},
   stretta_rumore:{f0:130,tilt:-8,amp:.4,noise:.8,sub:.06},

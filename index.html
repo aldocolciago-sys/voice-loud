@@ -117,6 +117,7 @@ button:disabled{opacity:.5;cursor:default}
 .lvl{border-top:1px solid var(--line);padding:10px 0}.lvl h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.lvl h3 small{font-weight:400;color:var(--mut);font-size:13px}
 .lvl.lock h3{color:var(--mut)}.lvl p{margin:4px 0;font-size:14px;color:var(--mut)}.lvl.cur{border-left:4px solid var(--cyan);padding-left:10px}
 .obj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:15px;margin-top:8px}.obj div{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.obj div b{display:block;height:100%;width:0;background:var(--cyan)}
+#fig{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}#fig h3{font-size:16px;margin:8px 0 4px}#fcard p{margin:6px 0;font-size:15px}#fcard p.sample{font-size:14px}
 .obj.ok span::before{content:"✓ ";color:#3ccf7a;font-weight:800}.obj.ok div b{background:#3ccf7a}.obj em{font-style:normal;color:var(--mut);white-space:nowrap;font-size:14px}
 #wnow{margin-top:12px;padding:14px;border-radius:10px;background:var(--card);display:grid;gap:6px}#wph{margin:0;font-size:15px;color:var(--mut)}#wtime{font-size:34px;line-height:1.1}#wtxt{margin:0;font-size:16px}#wnow .rbar b{background:var(--cyan);transition:none}
 .wst{display:flex;flex-wrap:wrap;gap:6px}.wst span{padding:3px 10px;border-radius:16px;border:1px solid var(--line);font-size:14px}.wst span.cur{background:var(--cyan);border-color:var(--cyan);color:#15171c;font-weight:800}.wst span.ok{opacity:.55}.wst span.ok::before{content:"✓ "}.wst span.sk{opacity:.45;text-decoration:line-through}
@@ -161,7 +162,7 @@ button:disabled{opacity:.5;cursor:default}
   <section class="wide" id="wu">
     <h2>Riscaldamento e uso della voce oggi</h2>
     <p class="h">Prima della distorsione scalda la voce, dopo falla riposare col defaticamento. Ogni passo ha il suo timer e, dove serve, la nota da cui partire. Le barre sotto contano i minuti di voce e di distorsione di oggi col microfono.</p>
-    <div class="teach"><button id="wgo">Riscaldamento (6 min)</button><button id="cgo">Defaticamento (3 min)</button></div>
+    <div class="teach"><button id="wgo">Riscaldamento (6 min)</button><button id="sgo">Sessione tipo (30 min)</button><button id="cgo">Defaticamento (3 min)</button></div>
     <div id="wnow" hidden><p id="wph"></p><b id="wtime"></b><p id="wtxt"></p><div class="rbar" aria-label="Tempo del passo"><b id="wbar"></b></div><div class="wst" id="wsteps"></div><p class="sample" id="whear"></p><div class="teach"><button id="wnext">Passo successivo</button><button id="wstop" style="background:var(--bg);color:var(--ink);border-color:var(--line)">Interrompi</button></div></div>
     <p class="res" id="wres"></p>
     <div class="usage">
@@ -172,11 +173,20 @@ button:disabled{opacity:.5;cursor:default}
     <p class="sample" id="uinfo"></p>
   </section>
   <section class="wide" id="path">
-    <h2>Percorso verso il grunge</h2>
-    <p class="h">Cinque livelli, dalla voce appoggiata allo scream sulle note alte. Ogni livello ha due obiettivi che l'app misura mentre canti col microfono: quando li raggiungi si sblocca il successivo.</p>
+    <h2>Percorso CVT + Estill</h2>
+    <p class="h">Cinque fasi costruite sui due libri, con i loro termini: prima le figure Estill e i tre principi generali CVT, poi le modalità vocali CVT e le qualità Estill, per ultimi gli effetti (Distortion, Rattle, Growl) sopra le False Vocal Folds retracted. Gli obiettivi con i secondi li misura l'app mentre canti col microfono; quelli con i giorni li segni tu nella Figura del giorno qui sotto.</p>
     <p class="res" id="psum"></p>
     <div id="plist"></div>
     <div class="teach"><button id="pclr" style="background:var(--card);color:var(--ink);border-color:var(--line)">Ricomincia il percorso</button></div>
+    <div id="fig">
+      <h3>Figura del giorno</h3>
+      <p class="sample">Scegli una figura Estill, una qualità Estill o un effetto CVT. Alterna le opzioni come descritto, poi segna lo sforzo da 1 a 10 (scala Estill) e premi Fatto.</p>
+      <div class="teach"><select id="fsel" aria-label="Figura, qualità o effetto"></select></div>
+      <div id="fcard"></div>
+      <div class="teach"><select id="feff" aria-label="Sforzo da 1 a 10"></select><button id="fdone">Fatto</button></div>
+      <p class="res" id="fres"></p>
+      <div id="fhist" class="sample"></div>
+    </div>
   </section>
   <section class="wide" id="exs">
     <h2>Esercizi guidati</h2>
@@ -192,7 +202,7 @@ button:disabled{opacity:.5;cursor:default}
   <section class="wide">
     <h2>Tipo di voce</h2>
     <p class="h" id="tmode">Modalità: regole generiche. Per risultati migliori insegna all'app la tua voce qui sotto.</p>
-    <div class="types"><div><h3>Registro</h3><div id="treg"></div></div><div><h3>Qualità</h3><div id="tqual"></div><h3 style="margin-top:12px">Distorsione</h3><div id="tdist"></div></div></div>
+    <div class="types"><div><h3>Modalità CVT</h3><div id="tcvt"></div><p class="sample" id="tcvth"></p><h3 style="margin-top:12px">Registro</h3><div id="treg"></div></div><div><h3>Qualità</h3><div id="tqual"></div><h3 style="margin-top:12px">Effetti CVT</h3><div id="tdist"></div></div></div>
     <div class="teach"><select id="tsel" aria-label="Tipo da insegnare"></select><button id="tgo">Insegna (4 s)</button><button id="tclr" style="background:var(--card);color:var(--ink);border-color:var(--line)">Cancella taratura</button></div>
     <p class="sample" id="tinfo">Scegli un tipo, premi Insegna e canta in quel modo per 4 secondi. Ripeti per almeno due tipi.</p>
     <div class="teach"><button id="ggo">Taratura guidata (5 minuti)</button></div>
@@ -337,11 +347,12 @@ button:disabled{opacity:.5;cursor:default}
         <li><b>Formanti</b> (LPC): attendibili sotto circa 350 Hz di fondamentale; sulle note acute si confondono con le armoniche.</li>
         <li><b>Altezza della laringe</b>: dedotta dalla lunghezza stimata del tratto vocale rispetto alla calibrazione. Cambia anche con le labbra, quindi è un'ipotesi.</li>
         <li><b>Tipo di voce</b>: senza taratura uso regole generiche su H1–H2, energia 2–4 kHz, chiarezza, volume, altezza della nota e della laringe. Sono indicazioni, non una diagnosi: petto/misto e testa/falsetto si confondono facilmente. Con la taratura l'app confronta la tua voce con gli esempi che le hai cantato tu, ed è molto più affidabile.</li>
-        <li><b>Distorsione (rasp, grit)</b>: misuro il rumore tra un'armonica e l'altra e le subarmoniche (metà della nota) quando il volume è alto. Riconosce che la voce è distorta, ma non distingue da dove nasce (false corde, cartilagini aritenoidi, epiglottide). Nella taratura puoi insegnare la tua distorsione come tipo a sé. Se la distorsione fa male o ti lascia rauco, fermati.</li>
+        <li><b>Effetti CVT (Distortion, Growl)</b>: misuro il rumore tra un'armonica e l'altra e le subarmoniche (metà della nota) quando il volume è alto. Riconosce che la voce è distorta e la chiama Distortion; se ci sono molte subarmoniche la chiama Growl. Non distingue da dove nasce (false corde, cartilagini aritenoidi, epiglottide), quindi Rattle, Grunt e Creak non sono riconosciuti a parte. Nella taratura puoi insegnare la tua distorsione come tipo a sé. Se la distorsione fa male o ti lascia rauco, fermati.</li>
         <li><b>Carico vocale</b> (verde, giallo, rosso): somma pesata di sforzo delle corde, volume, rugosità e subarmoniche, più un aumento dopo minuti di distorsione forte. Le soglie sono euristiche scelte su voci sintetiche: misura l'impegno, non il danno. Distorsioni fatte bene sopra le corde (false corde, ariepiglottici) possono restare in giallo a lungo senza problemi, una voce pulita ma spinta va in rosso.</li>
         <li><b>Spinta in gola</b>: solo mentre distorci, cerco quattro segnali: nota instabile (oscillazioni rapide e irregolari oltre circa 20 cents, il vibrato regolare non conta), volume che va e viene o crolla (oltre circa 2 dB di variazione in poco più di un secondo), rumore irregolare (voce periodica meno del 60%) e corde troppo chiuse con volume alto. Se i segnali durano circa 3 secondi ti propongo 30 secondi di pausa in silenzio; il tempo si ferma se canti. Soglie scelte su voci sintetiche: una frase con crescendo forte può sembrare spinta.</li>
         <li><b>Squillo</b>: lo stesso rapporto tra l'energia 2–4 kHz e quella 80–2000 Hz usato per il twang, da 0% a 100% (sopra il 60% è squillante). Il picco è la frequenza più forte in quella zona, di solito la "formante del cantante". Se lo squillo è alto ma le corde sono molto chiuse e il volume alto, lo segnalo come squillo con spinta.</li>
-        <li><b>Percorso</b>: ogni obiettivo conta i secondi in cui la condizione resta vera (una pausa di oltre 0,4 secondi azzera il conteggio) e vale solo col microfono dal vivo. Belting: voce piena con H1–H2 basso, squillo, volume alto e nota da Do3 in su. Distorsione "senza spinta" significa spinta in gola sotto il 40% e sforzo sotto il 60%. I progressi restano salvati in questo browser.</li>
+        <li><b>Percorso CVT + Estill</b>: cinque fasi ricavate da fonti pubbliche sui due metodi (Complete Vocal Technique di Cathrine Sadolin ed Estill Voice Training), non dal testo dei libri. Gli obiettivi a tempo contano i secondi in cui la condizione resta vera (una pausa di oltre 0,4 secondi azzera il conteggio) e valgono solo col microfono dal vivo. Gli obiettivi a giorni contano i giorni diversi in cui hai segnato almeno una figura della fase. Belting: voce piena con H1–H2 basso, squillo, volume alto e nota da Do3 in su. "Senza spinta" significa spinta in gola sotto il 40% e sforzo sotto il 60%. I progressi restano salvati in questo browser; quelli del vecchio percorso a livelli non valgono più.</li>
+        <li><b>Modalità CVT</b> (Neutral, Curbing, Overdrive, Edge): stima euristica, non verificata sulla tua voce. Neutral: corde sottili (H1–H2 alto), voce con aria o volume molto basso. Curbing: voce non Neutral a volume medio. Overdrive: volume alto con poco squillo, fino a circa Do4. Edge: volume alto con squillo forte (twang distinto), o volume alto sopra il Do4. Il volume è in dBFS, quindi dipende dal microfono e dalla distanza. Puoi insegnare all'app le quattro modalità nella taratura: con almeno due modalità insegnate usa la tua taratura. La qualità Estill indicata accanto è la più vicina secondo le ricette pubblicate, non un'equivalenza ufficiale.</li>
         <li><b>Riscaldamento e uso giornaliero</b>: il riscaldamento conta come fatto se completi almeno metà dei passi. I minuti di voce e di distorsione di oggi sono gli stessi dello storico; i limiti giornalieri li scegli tu e sono indicativi, non regole mediche.</li>
         <li><b>TA, CT e qualità vocale</b>: euristiche ispirate ai modelli Estill, con soglie provvisorie da tarare sulla tua voce.</li>
         <li><b>Palato molle</b>: dal solo audio non si stima in modo affidabile, per ora è disegnato sollevato e non si muove.</li>
@@ -493,7 +504,14 @@ function frame(now){
   S.ta=cl(cl((10-h)/14,0,1)*.7+cl((S.db+40)/30,0,1)*.3,0,1);S.ct=S.m==null?0:cl((S.m-45)/32,0,1);S.tw=cl((S.sf+26)/16,0,1);S.dist=S.voiced&&S.ihr!=null?sg((S.db+32)/4)*Math.max(sg((18-S.ihr)/3)*sg((.95-S.clar)/.02),sg(((S.shr??-30)+14)/3),sg((.86-S.clar)/.03)*sg((S.db+26)/3)):0;
 }
 
-const TY=[['petto','Petto','r'],['misto','Misto','r'],['testa','Testa','r'],['falsetto','Falsetto','r'],['damping','Damping','r'],['belt','Belting','q'],['twang','Twang','q'],['sob','Sob / opera','q'],['soff','Soffiato','q'],['speech','Speech','q'],['dist','Distorsione (rasp / grit)','d']];
+const TY=[['petto','Petto','r'],['misto','Misto','r'],['testa','Testa','r'],['falsetto','Falsetto','r'],['damping','Damping','r'],['belt','Belting','q'],['twang','Twang','q'],['sob','Sob / opera','q'],['soff','Soffiato','q'],['speech','Speech','q'],['dist','Distortion (rasp / grit)','d'],['neutral','Neutral','c'],['curbing','Curbing','c'],['overdrive','Overdrive','c'],['edge','Edge','c']];
+// Modalità vocali CVT (Sadolin). Stima euristica: Neutral = niente metal (corde sottili, aria o volume basso); Curbing = metal a volume medio;
+// Overdrive = metal pieno a volume alto con poco twang (per gli uomini fino a circa Do4); Edge = metal pieno con twang distinto.
+const CVT=['neutral','curbing','overdrive','edge'],cvtTr=()=>CVT.filter(k=>train[k]).length;
+const CVTH={neutral:'Neutral: nessun metal. In Estill è vicino a Falsetto, Sob o Speech leggera (Body-Cover thin o stiff).',
+  curbing:'Curbing: metal parziale, suono trattenuto. In Estill è vicino a Speech con Thyroid in parte tilted, Larynx mid e AES narrow.',
+  overdrive:'Overdrive: metal pieno, suono aperto e "gridato" (per gli uomini fino a circa Do4). In Estill è vicino a Speech piena verso Belting: Body-Cover thick, Thyroid vertical.',
+  edge:'Edge: metal pieno con twang distinto, brillante e tagliente. In Estill è vicino a Belting e Twang: AES narrow, Larynx high, Cricoid tilted.'};
 const TS={};let train={};try{train=JSON.parse(localStorage.getItem('vl-train')||'{}')}catch(e){}
 let teach=null;
 const lyv=()=>S.vtl?(S.vtl-base)*12:0;
@@ -501,26 +519,30 @@ function vec(){return[(S.m??60)/8,(S.h1h2??6)/3,S.sf/4,S.clar*20,S.db/6,lyv()/6,
 function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.dist),ly=lyv(),belt=sg((3-h)/1.5)*sg((S.sf+17)/3)*sg((S.db+28)/4)*sg((m-60)/3);
   return{petto:sg((3.5-h)/1.5)*c*sg((72-m)/3),misto:Math.exp(-((h-5.5)**2)/6)*c,testa:sg((h-7)/1.5)*c*sg((S.sf+24)/3),falsetto:sg((h-9)/1.5)*sg((-22-S.sf)/3),
     damping:sg((m-77)/2)*sg((h-4)/2),belt,twang:sg((S.sf+14)/2.5)*(1-.5*belt),
-    sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:sg((.75-S.clar)/.04)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5)}}
+    sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:sg((.75-S.clar)/.04)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5),...cvtRules(h,m)}}
+function cvtRules(h,m){const N=Math.max(sg((h-8.5)/1.2),sg((.8-S.clar)/.04)*(1-S.dist),sg((-28-S.db)/2)),M=1-N,L=sg((S.db+18)/2),T=sg((S.tw-.75)/.06),hi=sg((72.5-m)/1);
+  return{neutral:N,curbing:M*(1-L),overdrive:M*L*(1-T)*hi,edge:M*L*(T+(1-T)*(1-hi))}}
 function trained(){const ks=Object.keys(train);if(ks.length<2)return null;const v=vec(),o={};ks.forEach(k=>{if(train[k].length!==v.length){o[k]=0;return}const d=train[k].reduce((a,x,i)=>a+(x-v[i])**2,0);o[k]=Math.exp(-d/8)});const mx=Math.max(...Object.values(o))||1;ks.forEach(k=>o[k]/=mx);return o}
 function classify(now){if(teach){if(S.voiced){teach.s.push(vec())}if(now>teach.until){if(teach.s.length>20){const n=teach.s.length;train[teach.k]=teach.s[0].map((_,i)=>teach.s.reduce((a,x)=>a+x[i],0)/n);try{localStorage.setItem('vl-train',JSON.stringify(train))}catch(e){}$('tinfo').textContent='Imparato: '+TY.find(t=>t[0]===teach.k)[1]+'. Tipi insegnati: '+Object.keys(train).length+'.';if(teach.guided)setTimeout(()=>gAfter(true))}else{$('tinfo').textContent='Non ho sentito abbastanza voce, riprova cantando più a lungo.';if(teach.guided)setTimeout(()=>gAfter(false))}teach=null;buildTypes()}}
   if(chk){const tr=trained();if(S.voiced&&tr){let b=null;for(const k in tr)if(!b||tr[k]>tr[b])b=k;chk.c[b]=(chk.c[b]||0)+1;chk.n++}if(now>chk.until)gAfterCheck()}
-  const tr=trained(),r=S.voiced?(tr||rules()):{};TY.forEach(([k])=>TS[k]=sm(TS[k]||0,r[k]||0,.12))}
-function buildTypes(){const tr=Object.keys(train).length>=2,row=([k,l])=>(!tr||train[k])?`<div class="trow${train[k]?' tr':''}" id="r-${k}"><span>${l}</span><div><b></b></div></div>`:'';
-  $('treg').innerHTML=TY.filter(t=>t[2]==='r').map(row).join('');$('tqual').innerHTML=TY.filter(t=>t[2]==='q').map(row).join('');$('tdist').innerHTML=TY.filter(t=>t[2]==='d').map(row).join('');
+  const tr=trained(),R=S.voiced?rules():{},r=S.voiced?(tr?{...tr}:R):{};if(S.voiced&&tr&&cvtTr()<2)CVT.forEach(k=>r[k]=R[k]);TY.forEach(([k,,g])=>TS[k]=sm(TS[k]||0,r[k]||0,.12))}
+function buildTypes(){const tr=Object.keys(train).length>=2,row=([k,l,g])=>(!tr||train[k]||(g==='c'&&cvtTr()<2))?`<div class="trow${train[k]?' tr':''}" id="r-${k}"><span>${l}</span><div><b></b></div></div>`:'';
+  $('treg').innerHTML=TY.filter(t=>t[2]==='r').map(row).join('');$('tqual').innerHTML=TY.filter(t=>t[2]==='q').map(row).join('');$('tdist').innerHTML=TY.filter(t=>t[2]==='d').map(row).join('');$('tcvt').innerHTML=TY.filter(t=>t[2]==='c').map(row).join('');
   $('tmode').textContent=tr?'Modalità: la tua taratura ('+Object.keys(train).length+' tipi). Confronto la voce con quello che mi hai insegnato.':'Modalità: regole generiche. Per risultati migliori insegna all\'app la tua voce qui sotto.'}
 $('tsel').innerHTML=TY.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 $('tgo').onclick=()=>{if(!running){$('tinfo').textContent='Prima avvia il microfono o una registrazione.';return}teach={k:$('tsel').value,s:[],until:performance.now()+4000};$('tinfo').textContent='Ascolto… canta in '+$('tsel').selectedOptions[0].text+' per 4 secondi.'};
 $('tclr').onclick=()=>{train={};try{localStorage.removeItem('vl-train')}catch(e){}buildTypes();$('tinfo').textContent='Taratura cancellata.'};
 buildTypes();
 function best(g){let b=null;TY.forEach(t=>{if(t[2]===g&&document.getElementById('r-'+t[0])&&(!b||TS[t[0]]>TS[b[0]]))b=t});return b&&TS[b[0]]>.3?b:null}
-const cur={r:null,q:null},cand={r:undefined,q:undefined},since={r:0,q:0};
-function settle(now){for(const g of['r','q']){const b=best(g),k=b?b[0]:null,ck=cur[g]?cur[g][0]:null;if(k===ck){cand[g]=undefined;continue}
+const cur={r:null,q:null,c:null},cand={r:undefined,q:undefined,c:undefined},since={r:0,q:0,c:0};
+function settle(now){for(const g of['r','q','c']){const b=best(g),k=b?b[0]:null,ck=cur[g]?cur[g][0]:null;if(k===ck){cand[g]=undefined;continue}
   if(cand[g]!==k){cand[g]=k;since[g]=now;continue}if(now-since[g]>=(ck?600:250)){cur[g]=b;cand[g]=undefined}}}
 function top(g){return cur[g]}
 function drawTypes(){TY.forEach(([k])=>{const e=document.getElementById('r-'+k);if(e)e.querySelector('b').style.width=Math.round((TS[k]||0)*100)+'%'});
-  ['r','q'].forEach(g=>{const t=top(g);TY.forEach(x=>{if(x[2]===g){const e=document.getElementById('r-'+x[0]);if(e)e.classList.toggle('top',!!t&&t[0]===x[0])}})})}
-function modeOf(){if(!S.voiced)return['—','Tipo di voce stimato'];const a=top('r'),b=top('q');return[[a&&a[1],b&&b[1],(TS.dist||0)>.5&&'distorta'].filter(Boolean).join(' · ')||'Incerto',Object.keys(train).length>=2?'Secondo la tua taratura':'Stima con regole generiche (ipotesi)']}
+  ['r','q','c'].forEach(g=>{const t=top(g);TY.forEach(x=>{if(x[2]===g){const e=document.getElementById('r-'+x[0]);if(e)e.classList.toggle('top',!!t&&t[0]===x[0])}})});
+  const c=S.voiced&&top('c');$('tcvth').textContent=c?CVTH[c[0]]:'Canta per vedere la modalità CVT stimata e la qualità Estill più vicina.'}
+const cvtIs=k=>{const b=S.voiced&&best('c');return!!b&&b[0]===k&&(TS[k]||0)>.5};
+function modeOf(){if(!S.voiced)return['—','Tipo di voce stimato'];const a=top('r'),b=top('q'),c=top('c');return[[c&&c[1],a&&a[1],b&&b[1],(TS.dist||0)>.5&&'Distortion'].filter(Boolean).join(' · ')||'Incerto',Object.keys(train).length>=2?'Secondo la tua taratura':'Stima con regole generiche (ipotesi)']}
 
 const fits=new Map();
 function fit(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const g=c.getContext('2d');fits.set(c,{g,W:r.width,H:r.height,d});if(c.id[0]==='c'&&c.id[1]==='h'&&typeof hDraw==='function')setTimeout(hDraw);if(c.id==='cs'){specMap=null;g.fillStyle='#0f1218';g.fillRect(0,0,c.width,c.height)}}
@@ -744,7 +766,7 @@ function safeHud(){const w=SES.press>4?'Stai spingendo: corde molto chiuse e vol
   const on=S.voiced||(S.load||0)>.02,lv=lvOf(S.load||0);
   $('loadt').textContent=on?lv[0].toUpperCase()+lv.slice(1)+' ('+Math.round(S.load*100)+'%)':'—';$('load').className='load'+(on?' lv-'+lv:'');$('loadn').style.left=(on?Math.round(S.load*100):0)+'%';
   $('loadc').hidden=!S.voiced;$('loadc').className='lc lv-'+lv;$('loadc').textContent='Carico '+lv;
-  $('smet').innerHTML=[['Tipo di distorsione',S.dtype||'—',S.dtype==='growl'?'subarmoniche':S.dtype==='rasp'?'ruvida':''],['Rugosità',S.voiced?Math.round(S.rough*100):'—','%'],['Subarmoniche',S.voiced?Math.round(S.subh*100):'—','%'],['Sforzo',S.voiced?Math.round(S.press*100):'—','%'],['Spinta in gola',S.voiced?Math.round(S.strain*100):'—','%'],
+  $('smet').innerHTML=[['Effetto CVT',S.dtype==='growl'?'Growl':S.dtype==='rasp'?'Distortion':'—',S.dtype==='growl'?'subarmoniche':S.dtype==='rasp'?'ruvida':''],['Rugosità',S.voiced?Math.round(S.rough*100):'—','%'],['Subarmoniche',S.voiced?Math.round(S.subh*100):'—','%'],['Sforzo',S.voiced?Math.round(S.press*100):'—','%'],['Spinta in gola',S.voiced?Math.round(S.strain*100):'—','%'],
     ['Voce in questa sessione',mmss(SES.voice),'min'],['Di cui distorta',mmss(SES.dist),'min'],['Distorta dall\'ultima pausa',mmss(SES.distSince),'min'],['Distorsione forte dall\'ultima pausa',mmss(SES.heavySince),'min'],['Con segnali di spinta',mmss(SES.strainTot),'min']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('');
   {const sig=spSig();$('spsig').textContent=!S.voiced||S.dist<=.5?'Segnali di spinta: compaiono quando distorci.':sig.length?'Segnali di spinta adesso: '+sig.join(', ')+'.':'Nessun segnale di spinta: la distorsione sembra appoggiata.'}}
 // --- storico dei progressi ---
@@ -844,43 +866,91 @@ function ringHud(){const v=S.voiced,lv=ringLv(S.tw);$('ringc').hidden=!v;$('ring
 function stab(){const n=hist.length?hist[hist.length-1].t:0,w=hist.filter(h=>h.m!=null&&n-h.t<1000).map(h=>h.m*100);if(w.length<20)return 999;const mu=w.reduce((a,b)=>a+b)/w.length;return Math.sqrt(w.reduce((a,b)=>a+(b-mu)**2,0)/w.length)}
 const free=()=>S.strain<.4&&S.press<.6;
 const beltNow=()=>S.voiced&&S.dist<.5&&rules().belt>.5&&free()&&S.load<LOADT[1];
+// Figure Estill, qualità Estill ed effetti CVT per la "Figura del giorno". rel = l'altro metodo (CVT per le voci Estill, Estill per gli effetti CVT).
+const FIG={
+  onset:['Estill · figura','True Vocal Folds: Onset','Glottal · Smooth · Aspirate','Su "a" ripeti l\'attacco nei tre modi: glottal (un piccolo colpo, come in "uh-oh"), aspirate (una "h" prima del suono), smooth (né colpo né aria). Chiudi ogni giro con lo smooth.','Supporto (principio generale); aria udibile solo nel Neutral.','Con l\'aspirate la Chiarezza scende, con lo smooth la nota parte pulita.'],
+  fvf:['Estill · figura','False Vocal Folds','Constricted · Mid · Retracted','Fai un piccolo sforzo come per sollevare un peso (constricted), poi una risata silenziosa o un sospiro di sollievo (retracted). Canta un "a" comodo prima constricted, poi retracted, e senti la differenza.','Base di tutti gli effetti: Distortion, Rattle e Growl si costruiscono sopra la retrazione.','Con la retrazione la Rugosità resta bassa e il carico verde.'],
+  anchor:['Estill · figura','Head and Neck · Torso','Anchored · Not anchored','Torso: spalle basse e dorsali attivi, come quando spingi una porta pesante. Head and Neck: nuca lunga e muscoli dietro il collo attivi, senza alzare il mento. Canta la stessa frase con e senza anchoring.','Supporto (principio generale).','Con l\'anchoring la nota deve restare ferma (intonazione entro ±20 cents).'],
+  jaw:['Estill · figura','Jaw · Lips','Mandibola e labbra libere o in tensione','Allo specchio canta "a" con la mandibola che scende morbida, senza spingerla in avanti, e le labbra rilassate. Poi spingi apposta la mandibola avanti per sentire cosa evitare.','Principio generale: evitare di spingere in avanti la mandibola e di stringere le labbra.','Nei formanti F1 sale quando la bocca si apre.'],
+  thyroid:['Estill · figura','Thyroid Cartilage','Vertical · Tilted','Tilted: il suono piccolo e dolce di un piagnucolio o di un "oh, che carino" (Sob/Cry). Vertical: la voce parlata normale. Alterna le due sulla stessa nota.','Colore del suono e Curbing: il tilt dà il suono trattenuto.','Con il tilt H1–H2 sale e la voce si alleggerisce.'],
+  cricoid:['Estill · figura','Cricoid Cartilage','Vertical · Tilted','Tilted: chiama qualcuno da lontano ("ehi!") con voce piena, senza stringere la gola. Vertical: torna alla voce parlata. È la figura del Belting: provala solo con False Vocal Folds retracted.','Overdrive ed Edge (metal pieno).','Nel Tipo di voce compare Belting, con carico verde o giallo.'],
+  larynx:['Estill · figura','Larynx','Low · Mid · High','Low: uno sbadiglio leggero. High: voce da bambino o da papera. Mid: voce parlata. Fai una sirena tenendo la laringe sempre nella stessa posizione.','Colore del suono: laringe alzata o abbassata.','L\'altezza della laringe è stimata dal tratto vocale (dopo la calibrazione).'],
+  velum:['Estill · figura','Velum','High · Mid · Low','Low: "ng" con l\'aria dal naso. High: "a" senza aria dal naso; chiudendoti il naso il suono non deve cambiare. Alterna "ng-a-ng-a".','Colore del suono: palato molle e cavità nasali.','Usa il test del palato col naso chiuso.'],
+  tongue:['Estill · figura','Tongue','High · Mid · Low · Compressed','Canta "i" (lingua alta), "e" (media) e "a" (bassa) sulla stessa nota, poi "a" con la lingua larga e piatta (compressed, tipica dell\'Opera).','Colore del suono: forma della lingua.','F1 e F2 nei formanti cambiano con la lingua.'],
+  aes:['Estill · figura','Aryepiglottic Sphincter (AES)','Wide · Narrow','Narrow: "nyeh nyeh" squillante come una papera o una strega, a volume basso. Wide: lo stesso suono reso più scuro e morbido.','Twang necessario (principio generale) e twang distinto dell\'Edge.','Lo Squillo supera il 60% con l\'AES narrow.'],
+  body:['Estill · figura','True Vocal Folds: Body-Cover','Thick · Thin · Stiff · Slack','Thick: voce piena parlata. Thin: voce leggera e dolce sulla stessa nota. Stiff: falsetto con aria. Slack: voce molto rilassata, quasi fry. Alterna thick e thin su una scala di 5 note.','Density (fuller e reduced) e Neutral.','H1–H2 è basso con thick, alto con thin e stiff.'],
+  speech:['Estill · qualità','Speech','Body-Cover thick · Larynx mid · Velum mid','Canta una frase come la diresti parlando, a volume medio.','Vicina a Curbing e, a volume alto, a Overdrive.','Tipo di voce: Speech; modalità CVT Curbing o Overdrive.'],
+  falsetto:['Estill · qualità','Falsetto','Body-Cover stiff · Onset aspirate · Larynx mid','Voce sottile e ariosa, come un sospiro intonato.','Neutral con aria.','Tipo di voce: Falsetto; modalità CVT Neutral.'],
+  sob:['Estill · qualità','Sob / Cry','Thyroid tilted · Larynx low','Voce dolce e scura, come un singhiozzo leggero, a volume basso.','Neutral senza aria, colore scuro.','Tipo di voce: Sob / opera.'],
+  twang:['Estill · qualità','Twang','AES narrow · Larynx high','"nyeh" squillante a volume medio, poi una frase intera con lo stesso squillo.','Twang distinto, verso Edge.','Squillo oltre il 60% senza spinta.'],
+  belting:['Estill · qualità','Belting','Cricoid tilted · Larynx high · AES narrow · Torso e Head and Neck anchored','Voce piena e brillante su una nota medio-alta, come chiamare qualcuno, con False Vocal Folds retracted.','Overdrive ed Edge.','Tipo di voce Belting e modalità Edge, carico mai rosso.'],
+  opera:['Estill · qualità','Opera','Thyroid tilted · Larynx low · AES narrow · Tongue compressed','Squillo e spazio insieme: "a" con laringe bassa e twang.','Curbing o Neutral senza aria, con colore scuro.','Squillo presente con laringe bassa.'],
+  creak:['CVT · effetto','Creak e Creaking','Effetto','Parti dal fry più leggero (creak) su una nota grave, poi mettilo all\'inizio di una frase cantata (creaking).','Body-Cover slack, False Vocal Folds retracted.','Volume basso, carico verde.'],
+  distortion:['CVT · effetto','Distortion','Effetto sopra una modalità (prima Curbing, poi Overdrive ed Edge)','Con False Vocal Folds retracted e una modalità chiara sotto, aggiungi ruvidità su una sola parola breve a volume medio. Torna subito al pulito.','Parte dalla retrazione delle False Vocal Folds: la costrizione non è distorsione.','Effetto CVT Distortion, Spinta in gola bassa, carico non rosso.'],
+  rattle:['CVT · effetto','Rattle','Effetto','Un tremolio ruvido e leggero sopra la voce, su una frase in Curbing o Overdrive, piano e per poco.','False Vocal Folds retracted, AES narrow.','Rugosità media, carico verde o giallo.'],
+  growl:['CVT · effetto','Growl','Effetto','Un ringhio basso sopra la voce, su note gravi e medie, in frasi brevi.','False Vocal Folds retracted: il ringhio si aggiunge sopra.','Subarmoniche alte: l\'app lo segna come Growl.'],
+  grunt:['CVT · effetto','Grunt','Effetto','Un grugnito breve all\'inizio della parola, su note gravi, a volume moderato.','False Vocal Folds retracted, Torso anchored.','Subarmoniche e rugosità per un attimo, poi voce pulita.']};
+const cvtFree=k=>S.voiced&&S.dist<.3&&free()&&cvtIs(k);
 const LV=[
-  {n:'Appoggio e voce pulita',tip:'Respira basso, spalle ferme, voce comoda. La base di tutto è una nota pulita che non trema.',ob:[
-    {id:'clean5',t:'Tieni una nota pulita e ferma per 5 secondi (entro ±20 cents, carico verde)',s:5,ok:()=>S.voiced&&S.dist<.3&&S.load<LOADT[0]&&stab()<20},
+  {n:'Fondamenta',tip:'Estill: Onset, False Vocal Folds, Head and Neck e Torso, Jaw e Lips. CVT: i tre principi generali (Supporto, Twang necessario, mandibola e labbra libere). Obiettivo: passare a comando da constricted a retracted.',fig:['onset','fvf','anchor','jaw'],ob:[
+    {id:'f1fig',t:'Figure della fase allenate in 3 giorni diversi',days:3},
+    {id:'clean5',t:'Tieni una nota pulita e ferma per 5 secondi (onset smooth, entro ±20 cents, carico verde)',s:5,ok:()=>S.voiced&&S.dist<.3&&S.load<LOADT[0]&&stab()<20},
     {id:'ex70',t:'Fai un esercizio guidato con punteggio di almeno 70/100',ex:70}]},
-  {n:'Twang e squillo',tip:'Il twang è un restringimento sopra le corde: suona come una papera o un "nyeh". Dà squillo senza alzare il volume.',ob:[
-    {id:'tw4',t:'Squillo oltre il 60% per 4 secondi senza spingere',s:4,ok:()=>S.voiced&&S.tw>=.6&&S.dist<.3&&free()},
-    {id:'tw60',t:'Twang su una nota da Do3 in su per 3 secondi',s:3,ok:()=>S.voiced&&S.tw>=.6&&S.dist<.3&&free()&&S.m>=59.5}]},
-  {n:'Belting',tip:'Voce piena portata in alto, con twang e bocca aperta. Il carico deve restare verde o giallo, mai rosso.',ob:[
+  {n:'Le altre figure',tip:'Estill: Thyroid, Cricoid, Larynx, Velum, Tongue, AES, Body-Cover. CVT: colore del suono, cambiando una struttura alla volta. Obiettivo: cambiare una figura tenendo ferme le altre.',fig:['thyroid','cricoid','larynx','velum','tongue','aes','body'],ob:[
+    {id:'f2fig',t:'Figure della fase allenate in 3 giorni diversi',days:3},
+    {id:'tw4',t:'AES narrow: squillo oltre il 60% per 4 secondi senza spingere',s:4,ok:()=>S.voiced&&S.tw>=.6&&S.dist<.3&&free()},
+    {id:'tw60',t:'AES narrow su una nota da Do3 in su per 3 secondi',s:3,ok:()=>S.voiced&&S.tw>=.6&&S.dist<.3&&free()&&S.m>=59.5}]},
+  {n:'Modalità vocali CVT',tip:'CVT, in quest\'ordine: Neutral, Curbing (vocali UH, O, OO), Overdrive (EH, OH; per gli uomini fino a circa Do4), Edge (I, EH, A, OE). Estill: Speech, Falsetto, Sob/Cry. Obiettivo: la stessa frase in tutte e quattro le modalità.',fig:['speech','falsetto','sob'],ob:[
+    {id:'cv_n',t:'Neutral per 3 secondi',s:3,ok:()=>S.dist<.3&&cvtIs('neutral')},
+    {id:'cv_c',t:'Curbing per 3 secondi',s:3,ok:()=>cvtFree('curbing')},
+    {id:'cv_o',t:'Overdrive per 3 secondi, senza spinta',s:3,ok:()=>cvtFree('overdrive')},
+    {id:'cv_e',t:'Edge per 3 secondi, senza spinta',s:3,ok:()=>cvtFree('edge')}]},
+  {n:'Qualità Estill e combinazioni',tip:'Estill: Twang, Belting, Opera come ricette di figure. CVT: density fuller e reduced, cambi di modalità dentro un brano. Obiettivo: Edge e Belting puliti sulle note alte, senza spinta.',fig:['twang','belting','opera'],ob:[
+    {id:'f4fig',t:'Qualità Twang, Belting e Opera allenate in 3 giorni diversi',days:3},
     {id:'bl60',t:'Belting da Do3 in su per 3 secondi, senza spinta',s:3,ok:()=>beltNow()&&S.m>=59.5},
     {id:'bl64',t:'Belting da Mi3 in su per 3 secondi, senza spinta',s:3,ok:()=>beltNow()&&S.m>=63.5}]},
-  {n:'Grit leggero',tip:'Un po\' di ruvidità sopra una voce già appoggiata e squillante. Se senti grattare in gola, togli volume.',ob:[
-    {id:'gr5',t:'Distorsione per 5 secondi senza segnali di spinta e carico non rosso',s:5,ok:()=>S.voiced&&S.dist>.5&&free()&&S.load<LOADT[1]},
-    {id:'gr60',t:'Rasp o grit da Do3 in su per 3 secondi senza spinta',s:3,ok:()=>S.voiced&&S.dist>.5&&free()&&S.m>=59.5}]},
-  {n:'Scream sulle note alte',tip:'La distorsione sulle note alte alla Cornell sta in piedi grazie al twang. Frasi brevi, pause frequenti, mai dolore.',ob:[
-    {id:'sc64',t:'Distorsione con squillo oltre il 50% da Mi3 in su per 3 secondi, senza spinta',s:3,ok:()=>S.voiced&&S.dist>.5&&S.tw>=.5&&free()&&S.m>=63.5},
-    {id:'sc67',t:'Distorsione da Sol3 in su per 2 secondi, senza spinta',s:2,ok:()=>S.voiced&&S.dist>.5&&free()&&S.m>=66.5}]}];
-let PS={lv:0,done:{}},PT={},pLast=0,pFlash=null;try{Object.assign(PS,JSON.parse(localStorage.getItem('vl-path')||'{}'))}catch(e){}
+  {n:'Effetti CVT per la voce grunge',tip:'CVT, in quest\'ordine: Creak e Creaking, Distortion (prima su Curbing, poi Overdrive ed Edge), Rattle, Growl, Grunt. Estill: prima di ogni prova False Vocal Folds retracted e Torso anchored. Frasi brevi, pause frequenti, mai dolore.',fig:['creak','distortion','rattle','growl','grunt'],ob:[
+    {id:'f5fig',t:'Effetti CVT allenati in 3 giorni diversi',days:3},
+    {id:'gr5',t:'Distortion per 5 secondi senza segnali di spinta e carico non rosso',s:5,ok:()=>S.voiced&&S.dist>.5&&free()&&S.load<LOADT[1]},
+    {id:'sc64',t:'Distortion in Edge (squillo oltre il 50%) da Mi3 in su per 3 secondi, senza spinta',s:3,ok:()=>S.voiced&&S.dist>.5&&S.tw>=.5&&free()&&S.m>=63.5}]}];
+// v:2 = percorso CVT + Estill; i progressi del vecchio percorso a livelli (senza v) non valgono più e si riparte dalla fase 1.
+let PS={v:2,lv:0,done:{}},PT={},pLast=0,pFlash=null;try{const o=JSON.parse(localStorage.getItem('vl-path')||'{}');if(o.v===2)Object.assign(PS,o)}catch(e){}
+let FL=[];try{FL=JSON.parse(localStorage.getItem('vl-fig')||'[]')}catch(e){}
+const figDays=L=>new Set(FL.filter(x=>L.fig.includes(x.k)).map(x=>x.d)).size;
 function pSave(){try{localStorage.setItem('vl-path',JSON.stringify(PS))}catch(e){}}
 function pDone(o){PS.done[o.id]=Date.now();const L=LV[PS.lv];let m='Obiettivo raggiunto: '+o.t.charAt(0).toLowerCase()+o.t.slice(1)+'.';
-  if(L.ob.every(x=>PS.done[x.id])){PS.lv++;m=PS.lv<LV.length?`Livello ${PS.lv} completato! Si sblocca il livello ${PS.lv+1}: ${LV[PS.lv].n}.`:'Percorso completato: hai raggiunto lo scream sulle note alte senza spinta.'}
-  pFlash={m,until:performance.now()+5000};pSave();pRender()}
+  if(L.ob.every(x=>PS.done[x.id])){PS.lv++;m=PS.lv<LV.length?`Fase ${PS.lv} completata! Si sblocca la fase ${PS.lv+1}: ${LV[PS.lv].n}.`:'Percorso completato: effetti CVT sopra le False Vocal Folds retracted, senza spinta.';figPick()}
+  pFlash={m,until:performance.now()+5000};pSave();pRender();pathHud(performance.now());pathFig()}
+function pathFig(){if(PS.lv>=LV.length)return;const L=LV[PS.lv],o=L.ob.find(x=>x.days&&!PS.done[x.id]);if(o&&figDays(L)>=o.days)pDone(o)}
 function pathTick(now){const live=running&&stream&&an,dt=pLast&&live?Math.min(.1,(now-pLast)/1000):0;pLast=live?now:0;if(!live||PS.lv>=LV.length)return;
   for(const o of LV[PS.lv].ob){if(!o.s||PS.done[o.id])continue;const q=PT[o.id]||(PT[o.id]={t:0,gap:0});
     if(o.ok()){q.t+=dt;q.gap=0}else{q.gap+=dt;if(q.gap>.4)q.t=0}if(q.t>=o.s){delete PT[o.id];pDone(o)}}}
 function pathEx(score){if(PS.lv>=LV.length)return;const o=LV[PS.lv].ob.find(x=>x.ex&&!PS.done[x.id]);if(o&&score>=o.ex)pDone(o)}
 const fs1=v=>v.toFixed(1).replace('.',',');
 function pRender(){const cur=PS.lv;
-  $('psum').textContent=cur>=LV.length?'Percorso completato! Continua a curare appoggio e squillo: è quello che tiene sana la distorsione.':`Livello ${cur+1} di ${LV.length}: ${LV[cur].n}.`;
+  $('psum').textContent=cur>=LV.length?'Percorso completato! Continua con le figure e i tre principi generali: sono loro che tengono sana la distorsione.':`Fase ${cur+1} di ${LV.length}: ${LV[cur].n}.`;
   $('plist').innerHTML=LV.map((L,i)=>{const st=i<cur?'ok':i===cur?'cur':'lock';
-    return`<div class="lvl ${st}"><h3>${st==='ok'?'✓ ':st==='lock'?'🔒 ':''}Livello ${i+1} · ${L.n} <small>${st==='ok'?'completato':st==='cur'?'in corso':'bloccato'}</small></h3>`+(st==='cur'?`<p>${L.tip}</p>`:'')+
-      (st==='lock'?'':L.ob.map(o=>{const d=!!PS.done[o.id],q=PT[o.id],t=d?o.s||1:q?Math.min(q.t,o.s):0,pc=d?100:o.s?Math.round(t/o.s*100):0;
-        return`<div class="obj${d?' ok':''}" data-o="${o.id}"><span>${o.t}</span><em>${d?'fatto':o.s?fs1(t)+' / '+o.s+' s':'da fare'}</em><div><b style="width:${pc}%"></b></div></div>`}).join(''))+'</div>'}).join('')}
+    return`<div class="lvl ${st}"><h3>${st==='ok'?'✓ ':st==='lock'?'🔒 ':''}Fase ${i+1} · ${L.n} <small>${st==='ok'?'completato':st==='cur'?'in corso':'bloccato'}</small></h3>`+(st==='cur'?`<p>${L.tip}</p>`:'')+
+      (st==='lock'?'':L.ob.map(o=>{const d=!!PS.done[o.id],q=PT[o.id],fd=o.days?Math.min(figDays(L),o.days):0,t=d?o.s||1:q?Math.min(q.t,o.s):0,pc=d?100:o.s?Math.round(t/o.s*100):o.days?Math.round(fd/o.days*100):0;
+        return`<div class="obj${d?' ok':''}" data-o="${o.id}"><span>${o.t}</span><em>${d?'fatto':o.s?fs1(t)+' / '+o.s+' s':o.days?fd+' / '+o.days+' giorni':'da fare'}</em><div><b style="width:${pc}%"></b></div></div>`}).join(''))+'</div>'}).join('')}
 function pathHud(now){const e=$('phud');if(pFlash&&now<pFlash.until){e.hidden=false;e.textContent='✓ '+pFlash.m;return}pFlash=null;
   let best=null;if(PS.lv<LV.length)for(const o of LV[PS.lv].ob){const q=PT[o.id];if(q&&q.t>0&&(!best||q.t/o.s>best[1]))best=[o,q.t/o.s,q.t]}
   e.hidden=!best;if(best)e.innerHTML='Percorso: '+best[0].t.split(' (')[0]+' <b>'+fs1(best[2])+' / '+best[0].s+' s</b>';if(running&&an)pRender()}
-$('pclr').onclick=()=>{const b=$('pclr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: ricomincia dal livello 1';return}delete b.dataset.sure;b.textContent='Ricomincia il percorso';PS={lv:0,done:{}};PT={};pSave();pRender()};
-pRender();
+$('pclr').onclick=()=>{const b=$('pclr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: ricomincia dal livello 1';return}delete b.dataset.sure;b.textContent='Ricomincia il percorso';PS={v:2,lv:0,done:{}};PT={};pSave();pRender();figPick()};
+// --- figura del giorno ---
+const FGRP=['Estill · figura','Estill · qualità','CVT · effetto'];
+$('fsel').innerHTML=FGRP.map(g=>`<optgroup label="${g}">`+Object.entries(FIG).filter(([,f])=>f[0]===g).map(([k,f])=>`<option value="${k}">${f[1]}</option>`).join('')+'</optgroup>').join('');
+$('feff').innerHTML='<option value="">Sforzo…</option>'+[1,2,3,4,5,6,7,8,9,10].map(v=>`<option value="${v}">Sforzo ${v} su 10</option>`).join('');
+function figPick(){const L=LV[Math.min(PS.lv,LV.length-1)],dk=dkey(clock()),k=L.fig.find(k=>!FL.some(x=>x.d===dk&&x.k===k))||L.fig[0];$('fsel').value=k;figCard()}
+function figCard(){const k=$('fsel').value,f=FIG[k],cvt=f[0].startsWith('CVT');
+  $('fcard').innerHTML=`<p><b>${f[1]}</b> <small class="sample">${f[0]}</small></p><p class="sample">${cvt?'Come si usa':'Opzioni'}: ${f[2]}</p><p>${f[3]}</p><p class="sample">${cvt?'In Estill':'In CVT'}: ${f[4]}</p><p class="sample">Nell'app: ${f[5]}</p>`}
+function figHist(){const last=FL.slice(-5).reverse();$('fhist').innerHTML=last.length?'Ultime: '+last.map(x=>`${dlab(x.d)} ${FIG[x.k]?FIG[x.k][1]:x.k} (sforzo ${x.e})`).join(' · '):'Nessuna figura segnata.'}
+$('fsel').onchange=figCard;
+$('fdone').onclick=()=>{const k=$('fsel').value,e=+$('feff').value;if(!e){$('fres').textContent='Scegli prima lo sforzo da 1 a 10.';return}
+  FL.push({d:dkey(clock()),k,e});if(FL.length>500)FL=FL.slice(-500);try{localStorage.setItem('vl-fig',JSON.stringify(FL))}catch(x){}
+  $('fres').textContent=FIG[k][1]+' segnata. '+(e>=7?'Sforzo alto: cerca lo stesso suono con meno fatica, tornando a False Vocal Folds retracted e Torso anchored.':'Bene: cerca sempre il suono con lo sforzo più basso.');
+  $('feff').value='';figHist();pRender();pathFig()};
+pRender();figPick();figHist();
 // --- riscaldamento, defaticamento e uso giornaliero ---
 // Passi: [titolo, istruzioni, secondi, nota di partenza da suonare (null = senza voce)]
 const WU={wu:['Riscaldamento',[
@@ -894,17 +964,23 @@ const WU={wu:['Riscaldamento',[
     ['Sirene discendenti','Sospiri leggeri dall\'acuto al grave, in voce leggera o falsetto.',45,60],
     ['Humming grave','"mmm" morbido su note gravi e comode.',45,45],
     ['Labbra vibranti','Brrr discendente, piano.',45,50],
-    ['Silenzio e respiro','Respira lento e resta in silenzio. Bevi un po\' d\'acqua.',30,null]]]};
+    ['Silenzio e respiro','Respira lento e resta in silenzio. Bevi un po\' d\'acqua.',30,null]]],
+  ss:['Sessione tipo',[
+    ['Riscaldamento','Supporto sulla "s", onset smooth su "a", sirene su "ng" con False Vocal Folds retracted.',300,48],
+    ['Figura del giorno','La figura scelta nel Percorso: alterna le opzioni e segna lo sforzo da 1 a 10.',420,48],
+    ['Modalità o qualità','Una modalità CVT o una qualità Estill della fase, su scale e frasi brevi.',480,50],
+    ['Applicazione','Una frase di un brano in modalità chiara. Nella fase 5 qui va l\'effetto, e solo qui.',420,50],
+    ['Defaticamento','Sirene leggere in Neutral, uno sbadiglio, voce parlata morbida.',180,45]]]};
 let W=null,LIM={v:45,x:15};try{Object.assign(LIM,JSON.parse(localStorage.getItem('vl-lim')||'{}'))}catch(e){}
 const today=()=>days[dkey(clock())]||{v:0,x:0};
 function wStep(now){const st=WU[W.k][1][W.i];W.t0=now;W.last=now;W.hv=0;W.loud=false;if(st[3]!=null)tone(st[3],1.5);wRender(now)}
-async function wStart(k){ensureCtx();if(!running)await startMic();W={k,i:0,st:[]};$('wres').textContent='';$('wnow').hidden=false;$('wgo').disabled=$('cgo').disabled=true;wStep(performance.now())}
+async function wStart(k){ensureCtx();if(!running)await startMic();W={k,i:0,st:[]};$('wres').textContent='';$('wnow').hidden=false;$('wgo').disabled=$('cgo').disabled=$('sgo').disabled=true;wStep(performance.now())}
 function wNext(now,skip){W.st[W.i]=skip?'sk':'ok';W.i++;if(W.i<WU[W.k][1].length){wStep(now);return}wEnd()}
 function wEnd(){const[nm,L]=WU[W.k],ok=W.st.filter(x=>x==='ok').length,full=ok>=Math.ceil(L.length/2);
   if(full){const D=dayRec(dkey(clock()));D[W.k]=(D[W.k]||0)+1;hSave()}
-  $('wres').textContent=full?`${nm} completato (${ok} passi su ${L.length}).`+(W.k==='wu'?' Ora la voce è pronta: parti dal pulito e aggiungi la distorsione per gradi.':' Bravo: lascia riposare la voce.'):`${nm} incompleto: hai fatto ${ok} passi su ${L.length}, ne servono almeno ${Math.ceil(L.length/2)}.`;
+  $('wres').textContent=full?`${nm} completato (${ok} passi su ${L.length}).`+(W.k==='wu'?' Ora la voce è pronta: parti dal pulito e aggiungi la distorsione per gradi.':W.k==='ss'?' Ricorda di segnare la figura del giorno nel Percorso.':' Bravo: lascia riposare la voce.'):`${nm} incompleto: hai fatto ${ok} passi su ${L.length}, ne servono almeno ${Math.ceil(L.length/2)}.`;
   wStop()}
-function wStop(){W=null;$('wnow').hidden=true;$('wgo').disabled=$('cgo').disabled=false;useHud()}
+function wStop(){W=null;$('wnow').hidden=true;$('wgo').disabled=$('cgo').disabled=$('sgo').disabled=false;useHud()}
 function wuTick(now){if(!W)return;const st=WU[W.k][1][W.i],dur=st[2]*CFG.wu,el=(now-W.t0)/1000,dt=Math.min(.25,(now-W.last)/1000);W.last=now;
   if(S.voiced&&running)W.hv+=dt;if(running&&S.load>=LOADT[1]&&S.voiced)W.loud=true;
   if(el>=dur){wNext(now,false);return}$('wtime').textContent=mmss(Math.ceil(dur-el));$('wbar').style.width=Math.round(el/dur*100)+'%'}
@@ -912,7 +988,7 @@ function wRender(now){if(!W)return;const[nm,L]=WU[W.k],st=L[W.i];$('wph').textCo
   $('wtxt').textContent=st[1];$('wsteps').innerHTML=L.map((x,i)=>`<span class="${i===W.i?'cur':W.st[i]||''}">${x[0]}</span>`).join('');$('wnext').textContent=W.i<L.length-1?'Passo successivo':'Termina';wHear()}
 function wHear(){if(!W)return;const st=WU[W.k][1][W.i];
   $('whear').textContent=!running?'Microfono spento: il timer va lo stesso.':W.loud?'Troppo forte per questa fase: scendi di volume, adesso la voce si scalda, non lavora.':st[3]==null?(S.voiced?'Questo passo è senza voce: solo respiro.':'Bene, solo respiro.'):S.voiced?'Ti sento ✓ ('+mmss(W.hv)+' di voce in questo passo)':'Non ti sento ancora: canta piano.'}
-$('wgo').onclick=()=>wStart('wu');$('cgo').onclick=()=>wStart('cd');
+$('wgo').onclick=()=>wStart('wu');$('cgo').onclick=()=>wStart('cd');$('sgo').onclick=()=>wStart('ss');
 $('wnext').onclick=()=>{if(W)wNext(performance.now(),true)};$('wstop').onclick=()=>{if(!W)return;$('wres').textContent=WU[W.k][0]+' interrotto.';wStop()};
 function limMsg(){const D=today();return D.x>=LIM.x*60?`Limite di distorsione di oggi raggiunto (${LIM.x} minuti). Per oggi torna a voce pulita o riposa, e chiudi col defaticamento.`:D.v>=LIM.v*60?`Hai usato la voce per il tempo che ti sei dato oggi (${LIM.v} minuti). Riposa.`:''}
 function useHud(){const D=today(),bar=(t,b,r,v,l)=>{$(t).textContent=mmss(v)+' di '+l+':00';$(b).style.width=Math.min(100,v/(l*60)*100)+'%';$(r).classList.toggle('over',v>=l*60)};
