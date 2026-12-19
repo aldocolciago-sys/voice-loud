@@ -497,7 +497,7 @@ test('riscaldamento: troppo forte avvisa; saltando i passi è incompleto; Interr
   for(let i=0;i<5;i++)p.click('wnext');await p.wait(100);
   assert.match(p.text('wres'),/Riscaldamento incompleto: hai fatto 0 passi su 6, ne servono almeno 3/);assert.equal(V.days[tkey()]?.wu,undefined);
   p.click('wgo');await p.wait(100);p.click('wstop');assert.equal(p.$('wnow').hidden,true);assert.equal(p.text('wres'),'Riscaldamento interrotto.');
-  V.CFG.wu=.03;p.mic(silence());p.click('cgo');await p.wait(100);assert.match(p.text('wph'),/^Defaticamento · passo 1 di 4: Sirene discendenti · parti da Do3/);assert.match(p.text('whear'),/Non ti sento ancora/);
+  V.CFG.wu=.03;p.mic(silence());await p.wait(500);p.click('cgo');await p.wait(100);assert.match(p.text('wph'),/^Defaticamento · passo 1 di 4: Sirene discendenti · parti da Do3/);assert.match(p.text('whear'),/Non ti sento ancora/);
   assert.equal(p.text('wnext'),'Passo successivo');for(let i=0;i<80&&!p.$('wnow').hidden;i++)await p.wait(100);
   assert.match(p.text('wres'),/^Defaticamento completato \(4 passi su 4\)/);assert.equal(V.days[tkey()].cd,1);assert.match(p.text('uinfo'),/defaticamento fatto ✓/);done(p)});
 test('uso giornaliero: barre dei minuti di oggi, limiti scelti e ricordati, avviso oltre il limite',async()=>{
