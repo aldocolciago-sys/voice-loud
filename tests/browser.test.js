@@ -146,7 +146,7 @@ test('telefono: riscaldamento, percorso e squillo con il microfono vero, senza s
   await pg.waitForFunction(()=>/^Squillo \d+%$/.test(document.getElementById('ringc').textContent),null,{timeout:5000});
   assert.match(await pg.textContent('#ringt'),/^(Scuro|Presente|Squillante) \(\d+%\)$/);
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
-  const small=await pg.evaluate(()=>[...document.querySelectorAll('#wu button,#wu select,#path button,#spbox button,#rest button')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.id));assert.deepEqual(small,[]);
+  const small=await pg.evaluate(()=>[...document.querySelectorAll('#wu button,#wu select,#path button,#path select,#spbox button,#rest button')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.id));assert.deepEqual(small,[]);
   await pg.screenshot({path:path.join(ROOT,'test-results','telefono-percorso-in-alto.png')});
   await pg.locator('#wu').screenshot({path:path.join(ROOT,'test-results','telefono-riscaldamento.png')});
   await pg.locator('#path').screenshot({path:path.join(ROOT,'test-results','telefono-percorso.png')});
