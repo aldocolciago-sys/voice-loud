@@ -106,6 +106,8 @@ button:disabled{opacity:.5;cursor:default}
 .hc{height:170px;cursor:pointer}.hgrid{display:grid;gap:14px}.hgrid h3{font-size:15px;margin:0 0 6px}
 #hsel{min-height:1.5em;font-weight:600}
 #htab table{width:100%;border-collapse:collapse;font-size:14px}#htab td,#htab th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}#htab td.n{text-align:right;white-space:nowrap}
+.volr{display:flex;align-items:center;gap:10px;margin-top:12px}.volr .vol{flex:1;margin:0}.volr span{font-size:15px;font-weight:600;color:#d6dbe4;min-width:84px;text-align:right;white-space:nowrap}
+.teach input{min-height:44px;width:120px;padding:0 10px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:#0f131a;color:inherit}
 .ring{display:grid;gap:6px;margin:6px 0 12px}.ring b{font-size:22px;color:var(--yel)}
 .rbar{position:relative;height:14px;border-radius:7px;background:var(--line);overflow:hidden}.rbar b{display:block;height:100%;width:0;background:var(--yel);transition:width .15s}
 #ringc::before{background:var(--yel)}
@@ -131,7 +133,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class="note"><div id="nn" class="off">–</div><div class="nsub"><b id="nit">Canta una nota</b><span id="hz">— Hz</span></div></div>
   <p id="xhud" class="xh" hidden></p>
   <div class="meter" aria-label="Intonazione in cents"><span style="left:6px">−50 calante</span><span style="right:6px">crescente +50</span><i id="needle"></i></div>
-  <div class="vol" aria-label="Volume"><b id="volb"></b></div>
+  <div class="volr"><div class="vol" aria-label="Volume"><b id="volb"></b></div><span id="dbv">— dBFS</span></div>
   <div class="mode"><b id="mode">—</b><span id="modeh">Stima della qualità vocale (ipotesi)</span><span id="loadc" class="lc" hidden></span><span id="ringc" class="lc" hidden></span></div>
   <p id="dwarn" class="warn" hidden></p>
   <div id="spbox" class="warn" hidden><span id="sptxt"></span><div class="ctl"><button id="sprest">Pausa di 30 secondi</button><button id="spcont">Continua</button></div></div>
@@ -203,6 +205,18 @@ button:disabled{opacity:.5;cursor:default}
     <dl class="met" id="smet"></dl>
     <p class="sample" id="spsig"></p>
     <p class="sample">Soglie euristiche, non verificate sulla tua voce e non una diagnosi. Rugosità: rumore tra le armoniche e voce poco periodica a volume alto. Subarmoniche: energia a metà della nota (tipica del growl). Sforzo: corde molto chiuse (H1–H2 sotto −2 dB) con volume alto. Il carico unisce sforzo, volume, distorsione e minuti di distorsione forte. L'avviso di affaticamento arriva dopo 3 minuti di distorsione forte, la pausa dopo 5 minuti di voce distorta o 20 minuti di voce, e si azzerano con 2 minuti di silenzio. Se senti dolore, bruciore o raucedine che resta, fermati.</p>
+  </section>
+  <section class="wide" id="dbsec">
+    <h2>Decibel</h2>
+    <p class="h" id="dbintro"></p>
+    <div class="ring"><div><span class="sample">Livello</span> <b id="dbt">—</b></div><div class="rbar" aria-label="Livello in decibel"><b id="dbb"></b></div><span class="sample" id="dbh">Canta per vedere i decibel.</span></div>
+    <dl class="met" id="dbmet"></dl>
+    <div class="ctl"><button id="dbreset">Azzera picco e medie</button></div>
+    <details id="dbcalbox"><summary>Taratura in dB reali (serve un fonometro)</summary>
+      <p class="h">Il microfono del telefono non sa quanti decibel reali arrivano: per saperlo va confrontato una volta con un fonometro (anche un'app fonometro su un altro telefono, impostata in dB(A)). 1) Metti telefono e fonometro vicini, a circa 30 cm dalla bocca. 2) Premi "Misura 3 secondi" e canta una nota tenuta a volume costante guardando il fonometro. 3) Scrivi il valore medio letto sul fonometro e premi "Salva taratura". Rifalla se cambi telefono, custodia o distanza.</p>
+      <div class="teach"><button id="dbmeas">Misura 3 secondi</button><input id="dbref" type="number" inputmode="decimal" min="30" max="130" step="1" placeholder="es. 85" aria-label="dB letti sul fonometro"><button id="dbsave">Salva taratura</button><button id="dbclr">Cancella taratura</button></div>
+      <p class="sample" id="dbinfo"></p>
+    </details>
   </section>
   <section class="wide" id="ring">
     <h2>Twang e squillo</h2>
@@ -317,6 +331,7 @@ button:disabled{opacity:.5;cursor:default}
         <li><b>Storico dei progressi</b>: conto solo le note tenute almeno 0,4 secondi; l'estensione del giorno va dalla nota più bassa alla più alta tenute in tutto almeno mezzo secondo, così un rumore isolato non la allarga. Lo scarto medio è la mediana dello scarto dalla nota più vicina per ogni nota tenuta (il vibrato si compensa), pesata per la durata. Distorta: tempo con distorsione sopra il 50%.</li>
         <li><b>Riascolto</b>: durante la registrazione salvo 20 volte al secondo nota, volume, distorsione e carico, e li rivedi sincronizzati con l'audio. Le registrazioni fatte prima di questa versione non hanno i dati: il grafico si costruisce mentre le ascolti.</li>
         <li><b>Volume</b> in dBFS: relativo al microfono, non sono dB SPL reali. Il telefono può regolare il guadagno da solo.</li>
+        <li><b>Decibel</b>: senza taratura mostro dBFS (0 è il massimo che il microfono registra, la voce sta di solito tra −50 e −5). Con la taratura mostro dB(A) stimati: calcolo dallo spettro il livello pesato A, come un fonometro, e aggiungo la differenza misurata col fonometro. Valgono alla distanza della taratura: avvicinarsi di metà distanza aggiunge circa 6 dB. Il picco è il livello più alto da quando hai azzerato, la media voce è la media energetica degli ultimi 10 secondi con voce, la dinamica è la differenza tra parti forti e piano (95° e 5° percentile) negli stessi 10 secondi. Alcuni telefoni (soprattutto iPhone) regolano il guadagno da soli anche se chiedo di non farlo: allora i dB forti risultano schiacciati. Sulle registrazioni analizzate da file mostro sempre dBFS.</li>
         <li><b>H1–H2</b> (differenza tra prima e seconda armonica): alto indica corde sottili o falsetto, basso corde spesse o belt. Non corretto per i formanti, quindi indicativo.</li>
         <li><b>Twang / formante del cantante</b>: energia tra 2 e 4 kHz rispetto al resto. Il restringimento ariepiglottico è dedotto da questo, non misurato.</li>
         <li><b>Formanti</b> (LPC): attendibili sotto circa 350 Hz di fondamentale; sulle note acute si confondono con le armoniche.</li>
@@ -342,7 +357,7 @@ let notaz='it';try{notaz=localStorage.getItem('vl-not')||'it'}catch(e){}
 function nname(r,alt){const n=((r%12)+12)%12,it=IT[n]+(Math.floor(r/12)-2),en=NN[n]+(Math.floor(r/12)-1);return(notaz==='it')!==!!alt?it:en}
 const sg=x=>1/(1+Math.exp(-x)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,k)=>a==null||isNaN(a)?b:a+(b-a)*k;
 let ctx=null,an=null,src=null,stream=null,fsrc=null,fbuf=null,running=false,sr=48000,td,fd,dec=4;
-const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null,rough:0,subh:0,load:0,loadNow:0,ringHz:null,strain:0,strainK:null,jit:null,dbsd:null};
+const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null,rough:0,subh:0,load:0,loadNow:0,ringHz:null,strain:0,strainK:null,jit:null,dbsd:null,dba:-100,dbaRaw:-100};
 const hist=[],ftrail=[],RB=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
 let calib=null;
 const msg=t=>$('msg').textContent=t||'';
@@ -445,10 +460,14 @@ const bin=()=>sr/8192;
 function pk(f){const b=Math.round(f/bin()),w=Math.max(2,Math.round(f*.03/bin()));let m=-200;for(let i=b-w;i<=b+w;i++)if(i>0&&i<fd.length&&fd[i]>m)m=fd[i];return m}
 function band(a,b){let s=0;for(let i=Math.max(1,Math.round(a/bin()));i<=Math.min(fd.length-1,Math.round(b/bin()));i++)s+=10**(fd[i]/10);return s}
 
+// Pesatura A (IEC 61672) in potenza, per bin dello spettro: un fonometro in dB(A) pesa così le frequenze.
+function aw(f){const f2=f*f,ra=148693636*f2*f2/((f2+424.36)*Math.sqrt((f2+11599.29)*(f2+544496.41))*(f2+148693636));return 20*Math.log10(ra)+2}
+let AW=null;function awt(){const a=new Float64Array(fd.length);for(let i=1;i<a.length;i++)a[i]=10**(aw(i*bin())/10);return a}
 function frame(now){
   an.getFloatTimeDomainData(td);an.getFloatFrequencyData(fd);
   const x=td.subarray(8192-2048);let r=0;for(let i=0;i<x.length;i++)r+=x[i]*x[i];const db=10*Math.log10(r/x.length+1e-12);
-  S.db=sm(S.db,db,.35);const p=yin(x),voiced=db>-55&&(p.clar>.55||(db>-32&&p.clar>.35))&&p.f>60&&p.f<1400;S.voiced=voiced;S.clar=sm(S.clar,p.clar,.2);
+  S.db=sm(S.db,db,.35);{if(!AW||AW.length!==fd.length)AW=awt();let pf=0,pa=0;for(let i=1;i<fd.length;i++){const q=10**(fd[i]/10);pf+=q;pa+=q*AW[i]}const k=pa>0&&pf>0?10*Math.log10(pa/pf):0;S.dbaRaw=db+k;S.dba=sm(S.dba,db+k,.35)}
+  const p=yin(x),voiced=db>-55&&(p.clar>.55||(db>-32&&p.clar>.35))&&p.f>60&&p.f<1400;S.voiced=voiced;S.clar=sm(S.clar,p.clar,.2);
   let m=null;
   if(voiced){{let ev=0,od=0;for(let k=1;k<=16&&k*p.f<5000;k++){const q=10**(pk(k*p.f)/10);k%2?od+=q:ev+=q}if(p.f*2<1400&&ev>od*2.5)p.f*=2}
     if(S.f0&&Math.abs(Math.log2(p.f/S.f0))>.3)S.f0=p.f;S.f0=sm(S.f0||p.f,p.f,.5);m=69+12*Math.log2(S.f0/440);S.m=m;
@@ -782,6 +801,35 @@ function hDraw(){const ks=hDays();let A=hAxes('chr',ks);
 $('hclr').onclick=()=>{const b=$('hclr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella tutto lo storico';return}delete b.dataset.sure;b.textContent='Cancella storico';
   days={};HZ.seg=null;HZ.K=null;hKey=null;try{localStorage.removeItem('vl-days')}catch(e){}hSel=-1;hRender()};
 hRender();
+// --- decibel ---
+// Senza taratura: dBFS (piatto, come la barra del volume). Con taratura: dB(A) stimati = livello pesato A in dBFS + scarto misurato col fonometro.
+let dbcal=null;try{const c=JSON.parse(localStorage.getItem('vl-dbcal')||'null');if(c&&isFinite(c.o))dbcal=c}catch(e){}
+const DBB=[];let dbPeak=null,DBM=null,dbMode='';
+const dbCalOn=()=>!!dbcal&&!fsrc;
+const dbNow=()=>dbCalOn()?S.dba+dbcal.o:S.db;
+const dbUnit=()=>dbCalOn()?'dB(A)':'dBFS';
+const emean=a=>10*Math.log10(a.reduce((s,v)=>s+10**(v/10),0)/a.length);
+function dbLv(v){return dbCalOn()?(v<55?'molto piano':v<70?'piano':v<85?'medio':v<95?'forte':v<105?'molto forte':'fortissimo'):(v<-45?'molto piano':v<-35?'piano':v<-25?'medio':v<-15?'forte':v<-6?'molto forte':'vicino al massimo del microfono')}
+function dbReset(){DBB.length=0;dbPeak=null}
+function dbTick(now){const m=dbUnit();if(m!==dbMode){dbMode=m;dbReset()}const v=dbNow(),on=S.db>-60;
+  if(on){DBB.push([now,v,S.voiced]);if(dbPeak==null||v>dbPeak)dbPeak=v}while(DBB.length&&now-DBB[0][0]>10000)DBB.shift();
+  if(DBM){if(S.voiced&&!fsrc)DBM.s.push(S.dbaRaw);if(now>DBM.until){const n=DBM.s.length;if(n>=20){DBM.ref=emean(DBM.s);DBM.until=Infinity;$('dbinfo').textContent='Misurato. Ora scrivi i dB che ha mostrato il fonometro e premi "Salva taratura".';$('dbref').focus()}else{DBM=null;$('dbinfo').textContent='Non ho sentito abbastanza voce: premi di nuovo e canta una nota tenuta per tutti i 3 secondi.'}}}}
+function dbStats(){const vv=DBB.filter(r=>r[2]).map(r=>r[1]);if(vv.length<20)return{avg:null,rng:null};const s=vv.slice().sort((a,b)=>a-b),q=f=>s[Math.min(s.length-1,Math.floor(f*s.length))];return{avg:emean(vv),rng:q(.95)-q(.05)}}
+function dbHud(){const on=S.db>-60,v=dbNow(),u=dbUnit(),cal=dbCalOn(),st=dbStats();
+  $('dbv').textContent=S.db>-99?Math.round(v)+' '+u:'— '+u;
+  $('dbt').textContent=on?Math.round(v)+' '+u+' · '+dbLv(v):'—';$('dbb').style.width=(on?cl(cal?(v-40)/80:(v+70)/70,0,1)*100:0)+'%';
+  $('dbh').textContent=!on?'Canta per vedere i decibel.':cal?'dB(A) stimati alla distanza della taratura ('+(dbcal.r?'fonometro '+dbcal.r+' dB(A)':'')+').':'dBFS: relativi al microfono, non sono dB reali. Fai la taratura qui sotto per avere i dB(A).';
+  $('dbintro').textContent=cal?'Livello sonoro della voce in dB(A) stimati, tarati col fonometro. Per una voce cantata a 30 cm: circa 70 piano, 85 forte, oltre 100 molto forte.':fsrc?'Livello della registrazione in dBFS (la taratura vale solo per il microfono dal vivo).':'Livello della voce in dBFS, relativo al microfono: 0 è il massimo registrabile. Con una taratura col fonometro diventano dB(A) stimati.';
+  $('dbmet').innerHTML=[['Adesso',on?Math.round(v):'—',u],['Picco',dbPeak!=null?Math.round(dbPeak):'—',u],['Media voce ultimi 10 s',st.avg!=null?Math.round(st.avg):'—',u],['Dinamica ultimi 10 s',st.rng!=null?Math.round(st.rng):'—','dB']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
+function dbInfo(){$('dbinfo').textContent=dbcal?'Taratura salvata'+(dbcal.r?' (fonometro '+dbcal.r+' dB(A))':'')+': scarto '+(dbcal.o>=0?'+':'')+dbcal.o.toFixed(1)+' dB.':'Nessuna taratura: i valori sono in dBFS.'}
+$('dbreset').onclick=()=>{dbReset();dbHud()};
+$('dbmeas').onclick=()=>{if(!running||!stream){$('dbinfo').textContent='Accendi prima il microfono dal vivo, poi premi di nuovo.';return}DBM={until:performance.now()+3000,s:[]};$('dbinfo').textContent='Misuro per 3 secondi: canta una nota tenuta a volume costante e guarda il fonometro…'};
+$('dbsave').onclick=()=>{const r=parseFloat(String($('dbref').value).replace(',','.'));
+  if(!DBM||DBM.ref==null){$('dbinfo').textContent='Prima premi "Misura 3 secondi" e canta.';return}
+  if(!(r>=30&&r<=130)){$('dbinfo').textContent='Scrivi il valore del fonometro, tra 30 e 130 dB.';return}
+  dbcal={o:r-DBM.ref,r:Math.round(r),d:Date.now()};DBM=null;try{localStorage.setItem('vl-dbcal',JSON.stringify(dbcal))}catch(e){}dbReset();dbInfo();dbHud()};
+$('dbclr').onclick=()=>{dbcal=null;DBM=null;try{localStorage.removeItem('vl-dbcal')}catch(e){}dbReset();dbInfo();dbHud()};
+dbInfo();
 // --- twang e squillo ---
 const RING=[];let ringAvg=null;
 const ringLv=v=>v>=.6?'squillante':v>=.3?'presente':'scuro';
@@ -889,9 +937,9 @@ $('anat').addEventListener('load',()=>{if(!anatWin())vview(false)});
 setTimeout(()=>{if(!anatWin())vview(false)},4000);
 let last=0;
 function loop(t){requestAnimationFrame(loop);if(running&&an){exTick(t);frame(t);drawSpec();classify(t)}else if(!running&&S.voiced){S.voiced=false}
-  drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();pathHud(t);useHud();wHear();last=t}}
+  drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t);dbTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();dbHud();pathHud(t);useHud();wHear();last=t}}
 requestAnimationFrame(loop);
-window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM}};
+window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM}};
 }
 </script>
 </body>

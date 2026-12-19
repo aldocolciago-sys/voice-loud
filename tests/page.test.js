@@ -515,3 +515,37 @@ test('uso giornaliero: distorcere senza riscaldamento mostra un promemoria, dopo
   p.mic(voice(P.pulita));await p.wait(1500);assert.equal(p.$('wuhint').hidden,true,'con voce pulita niente promemoria');
   const k=tkey(),q=await open({storage:{'vl-days':JSON.stringify({[k]:{v:10,x:0,h:0,n:{},dv:0,dt:0,es:0,en:0,wu:1}})}});q.mic(voice(P.rasp));q.click('mic');await q.wait(1800);
   assert.equal(q.$('wuhint').hidden,true,'riscaldamento già fatto');done(q);done(p)});
+
+// --- decibel ---
+const dbmet=(p,k)=>[...p.d.querySelectorAll('#dbmet div')].find(d=>d.querySelector('dt').textContent===k).querySelector('dd').textContent;
+const rmsDb=x=>{let r=0;for(const v of x)r+=v*v;return 10*Math.log10(r/x.length)};
+test('decibel: senza taratura mostra dBFS giusti in alto e nella sezione, picco, media, dinamica e azzeramento',async()=>{
+  const sig=voice(P.pulita),exp=rmsDb(sig);const p=await live(P.pulita);await p.wait(600);
+  const top=parseInt(p.text('dbv').replace('−','-'));assert.match(p.text('dbv'),/dBFS$/);assert.ok(Math.abs(top-exp)<=2,`dBFS ${top} invece di ${exp.toFixed(1)}`);
+  assert.match(p.text('dbt'),/^-?\d+ dBFS · /);assert.match(p.text('dbh'),/non sono dB reali/);assert.match(p.text('dbinfo'),/Nessuna taratura/);
+  assert.ok(Math.abs(parseInt(dbmet(p,'Media voce ultimi 10 s'))-exp)<=2,'media');assert.ok(parseInt(dbmet(p,'Dinamica ultimi 10 s'))<=3,'nota costante: dinamica piccola');
+  p.mic(voice({...P.pulita,amp:.8}));await p.wait(1500);const forte=parseInt(dbmet(p,'Picco'));assert.ok(Math.abs(forte-(exp+12))<=2,'picco '+forte+' invece di '+(exp+12).toFixed(1));
+  p.mic(voice({...P.pulita,amp:.1}));await p.wait(1500);
+  assert.equal(parseInt(dbmet(p,'Picco')),forte,'il picco resta');assert.ok(parseInt(dbmet(p,'Dinamica ultimi 10 s'))>=12,'forte e piano: dinamica '+dbmet(p,'Dinamica ultimi 10 s'));
+  assert.ok(Math.abs(parseInt(p.text('dbv'))-(exp-6))<=2,'adesso '+p.text('dbv'));
+  p.click('dbreset');await p.wait(300);assert.ok(parseInt(dbmet(p,'Picco'))<=exp-3,'picco azzerato: '+dbmet(p,'Picco'));
+  p.mic(silence());await p.wait(1200);assert.equal(p.text('dbt'),'—');assert.match(dbmet(p,'Adesso'),/^—/);done(p)});
+
+test('decibel: taratura col fonometro dà dB(A), segue il volume, resta salvata e si cancella',async()=>{
+  const p=await live(P.pulita);
+  p.click('dbsave');assert.match(p.text('dbinfo'),/Prima premi "Misura 3 secondi"/);
+  p.click('dbmeas');assert.match(p.text('dbinfo'),/Misuro per 3 secondi/);await p.wait(3400);assert.match(p.text('dbinfo'),/Ora scrivi i dB/);
+  p.$('dbref').value='200';p.click('dbsave');assert.match(p.text('dbinfo'),/tra 30 e 130/);
+  p.$('dbref').value='90';p.click('dbsave');assert.match(p.text('dbinfo'),/Taratura salvata \(fonometro 90 dB\(A\)\)/);
+  await p.wait(400);assert.match(p.text('dbv'),/^(8[89]|9[012]) dB\(A\)$/);assert.match(p.text('dbt'),/dB\(A\) · forte$/);assert.match(p.text('dbh'),/fonometro 90/);
+  assert.ok(Math.abs(p.w.VoiceLoud.dbcal.o-JSON.parse(p.w.localStorage.getItem('vl-dbcal')).o)<1e-9,'salvata');
+  p.mic(voice({...P.pulita,amp:.1}));await p.wait(1200);assert.match(p.text('dbv'),/^(8[2-6]) dB\(A\)$/,'metà ampiezza = −6 dB: '+p.text('dbv'));
+  const saved=p.w.localStorage.getItem('vl-dbcal');p.click('dbclr');await p.wait(300);assert.match(p.text('dbv'),/dBFS$/);assert.equal(p.w.localStorage.getItem('vl-dbcal'),null);done(p);
+  const q=await open({storage:{'vl-dbcal':saved}});q.mic(voice(P.pulita));q.click('mic');await q.wait(1500);
+  assert.match(q.text('dbv'),/^(8[89]|9[012]) dB\(A\)$/,'dopo la riapertura '+q.text('dbv'));assert.match(q.text('dbinfo'),/fonometro 90/);done(q)});
+
+test('decibel: taratura senza microfono o senza voce dà un messaggio, e sui file restano dBFS',async()=>{
+  const p=await open({storage:{'vl-dbcal':JSON.stringify({o:120,r:90})}});p.click('dbmeas');assert.match(p.text('dbinfo'),/Accendi prima il microfono/);
+  p.mic(silence(3));p.click('mic');await p.wait(300);p.click('dbmeas');await p.wait(3400);assert.match(p.text('dbinfo'),/Non ho sentito abbastanza voce/);
+  p.click('stop');fileIn(p,voice({...P.pulita,secs:3}));
+  await p.wait(1200);assert.match(p.text('dbv'),/dBFS$/,'file in dBFS: '+p.text('dbv'));assert.match(p.text('dbintro'),/registrazione in dBFS/);done(p)});

@@ -23,3 +23,7 @@ for(const [nome,F1,F2] of [['a',700,1200],['e',400,2000],['o',450,850]])
     assert.ok(Math.abs(L.F[1]/F2-1)<.15,`F2 atteso ${F2}, trovato ${Math.round(L.F[1])}`)});
 
 test('formanti: il silenzio non produce formanti',()=>{assert.equal(V.lpc(new Float32Array(2048)),null)});
+test('pesatura A: valori della norma a 50 Hz, 100 Hz, 1 kHz e 10 kHz',()=>{
+  const aw=V.aw;
+  assert.ok(Math.abs(aw(1000))<.1,'1 kHz '+aw(1000));assert.ok(Math.abs(aw(100)+19.1)<.2,'100 Hz '+aw(100));assert.ok(Math.abs(aw(10000)+2.5)<.2,'10 kHz '+aw(10000));
+  assert.ok(Math.abs(aw(50)+30.2)<.3,'50 Hz '+aw(50))});
