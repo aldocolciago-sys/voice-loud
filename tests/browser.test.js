@@ -137,3 +137,24 @@ test('telefono: esercizio di intonazione vero, nota suonata e La2 cantato intona
   const first=await pg.evaluate(()=>[...document.querySelector('#xres tbody tr').cells].map(c=>c.textContent));
   assert.equal(first[0],'La2');assert.equal(first[2],'intonata',first.join(' '));
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono: riscaldamento, percorso e squillo con il microfono vero, senza sbordare',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);
+  await pg.click('#wgo');await pg.waitForFunction(()=>!document.getElementById('wnow').hidden&&document.getElementById('st').textContent==='Microfono attivo');
+  assert.match(await pg.textContent('#wph'),/passo 1 di 6: Respirazione/);
+  await pg.waitForFunction(()=>/Percorso: Tieni una nota pulita/.test(document.getElementById('phud').textContent),null,{timeout:8000});
+  await pg.waitForFunction(()=>/^Squillo \d+%$/.test(document.getElementById('ringc').textContent),null,{timeout:5000});
+  assert.match(await pg.textContent('#ringt'),/^(Scuro|Presente|Squillante) \(\d+%\)$/);
+  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
+  const small=await pg.evaluate(()=>[...document.querySelectorAll('#wu button,#wu select,#path button,#spbox button,#rest button')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.id));assert.deepEqual(small,[]);
+  await pg.screenshot({path:path.join(ROOT,'test-results','telefono-percorso-in-alto.png')});
+  await pg.locator('#wu').screenshot({path:path.join(ROOT,'test-results','telefono-riscaldamento.png')});
+  await pg.locator('#path').screenshot({path:path.join(ROOT,'test-results','telefono-percorso.png')});
+  await pg.locator('#ring').screenshot({path:path.join(ROOT,'test-results','telefono-squillo.png')});
+  await pg.click('#wstop');assert.equal(await pg.textContent('#wres'),'Riscaldamento interrotto.');
+  await pg.evaluate(()=>{window.VoiceLoud.SES.strain=5});await pg.evaluate(()=>{window.VoiceLoud.S.strainK={inst:1,coll:0,chaos:0,press:0}});
+  await pg.waitForFunction(()=>!document.getElementById('spbox').hidden);await pg.click('#sprest');
+  await pg.waitForFunction(()=>!document.getElementById('rest').hidden);
+  const sw2=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw2<=360,'larghezza con la pausa '+sw2);
+  await pg.locator('.hero').screenshot({path:path.join(ROOT,'test-results','telefono-pausa.png')});
+  assert.deepEqual(errs,[]);await ctx.close()});
