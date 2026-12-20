@@ -103,6 +103,12 @@ button:disabled{opacity:.5;cursor:default}
 .pb .ctl{margin-top:10px}.pb p{margin:6px 0 0;font-size:14px;color:#b9c1cf}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .pb .leg{color:#9aa3b2}
+.dx{color:#eceef2}.dx p{margin:6px 0 0;font-size:14px;color:#b9c1cf}.dx .chk{color:#d6dbe4}
+.dxf{height:240px;margin-top:8px;cursor:pointer;background:#0f1218}
+.dxm{display:flex;gap:6px;margin-top:10px}.dxm button{font-size:14px;padding:0 14px}.dxm button.on{background:#eef1f5;color:#0b0d11;border-color:#eef1f5}
+.dxg{margin-top:10px}.dxg>b{display:block;font-size:13px;font-weight:600;color:#9aa3b2;margin-bottom:4px}.dxcs{display:flex;flex-wrap:wrap;gap:6px}
+.dxc{font-size:14px;padding:0 12px}.dxc small{color:#9aa3b2;font-weight:400;margin-left:4px}
+.dxc.on{background:var(--cyan);border-color:var(--cyan);color:#0b0d11}.dxc.on small{color:#0b0d11}.dxc.f.on{background:var(--coral);border-color:var(--coral);color:#fff}.dxc.f.on small{color:#fff}
 .hc{height:170px;cursor:pointer}.hgrid{display:grid;gap:14px}.hgrid h3{font-size:15px;margin:0 0 6px}
 #hsel{min-height:1.5em;font-weight:600}
 #htab table{width:100%;border-collapse:collapse;font-size:14px}#htab td,#htab th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}#htab td.n{text-align:right;white-space:nowrap}
@@ -324,6 +330,21 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
     <h2>Misure</h2>
     <dl class="met" id="met"></dl>
   </section>
+  <section class="wide" id="dxs" data-tab="armo">
+    <h2>Ascolta armoniche e formanti</h2>
+    <p class="h">Apri una registrazione (dallo Storico, o un file) e premi <b>Scomponi</b> nel riascolto: separo 20 secondi dal punto di ascolto nelle singole armoniche, nei formanti e nel resto (aria e rumore della distorsione), e puoi ascoltarli uno alla volta o insieme.</p>
+    <div id="dx" class="pb dx" hidden>
+      <div class="pbh"><b>Tratto scomposto</b><span id="dxinfo"></span></div>
+      <p>Tocca una riga del grafico o un pulsante per sceglierla, anche più di una, e ascoltale da sole o insieme.</p>
+      <div class="dxm" id="dxm" role="group" aria-label="Cosa sceglie il tocco sul grafico"><button class="on" data-m="h" aria-pressed="true">Tocco: armoniche</button><button data-m="f" aria-pressed="false">Tocco: formanti</button></div>
+      <div class="fig dxf"><canvas id="cdx" aria-label="Spettrogramma con armoniche (righe bianche) e formanti (righe rosse): tocca una riga per sceglierla"></canvas></div>
+      <div class="leg"><span><i style="background:#fff"></i>armoniche</span><span><i style="background:var(--cyan)"></i>scelte</span><span><i style="background:var(--coral)"></i>formanti</span></div>
+      <div id="dxch"></div>
+      <div class="ctl"><button class="go" id="dxplay">Ascolta la selezione</button><button id="dxnone">Deseleziona</button><button id="dxclose">Chiudi</button></div>
+      <div class="ctl"><label class="chk"><input type="checkbox" id="dxnorm" checked> Stesso volume</label><label class="chk"><input type="checkbox" id="dxloop"> Ripeti</label></div>
+      <p id="dxnow"></p>
+    </div>
+  </section>
   <section class="wide" data-tab="all">
     <details>
       <summary>Come vengono calcolate le stime e quanto fidarsi</summary>
@@ -332,6 +353,7 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
         <li><b>Esercizi guidati</b>: per ogni nota uso la mediana dello scarto dal bersaglio, saltando l'attacco (il primo terzo della nota). Entro ±10 cents è intonata, entro ±25 quasi. Se canti un'ottava sopra o sotto lo segnalo senza contarlo come errore. Nelle sirene compenso fino a mezzo secondo di ritardo. Il punteggio è la media di 100 − 2 × |cents| per nota (0 se non cantata).</li>
         <li><b>Storico dei progressi</b>: conto solo le note tenute almeno 0,4 secondi; l'estensione del giorno va dalla nota più bassa alla più alta tenute in tutto almeno mezzo secondo, così un rumore isolato non la allarga. Lo scarto medio è la mediana dello scarto dalla nota più vicina per ogni nota tenuta (il vibrato si compensa), pesata per la durata. Distorta: tempo con distorsione sopra il 50%.</li>
         <li><b>Riascolto</b>: durante la registrazione salvo 20 volte al secondo nota, volume, distorsione e carico, e li rivedi sincronizzati con l'audio. Le registrazioni fatte prima di questa versione non hanno i dati: il grafico si costruisce mentre le ascolti.</li>
+        <li><b>Armoniche e formanti</b>: lavoro a 22–24 kHz su 20 secondi. Ogni 10 ms trovo la nota (YIN) e misuro ampiezza e fase di ogni armonica con una finestra lunga tre periodi che segue la nota, poi la ricostruisco: H1 da sola è una sinusoide che segue intonazione, vibrato e volume veri. Il resto è l'originale meno tutte le armoniche fino a 5 kHz: aria, rumore della distorsione e armoniche più acute. I formanti sono stimati con LPC (ordine 18) e ognuno si ascolta con due filtri passa-banda che seguono frequenza e larghezza misurate. I dB delle armoniche sono rispetto alla più forte; "Stesso volume" alza ciò che ascolti al livello pieno, toglilo per sentire i livelli veri.</li>
         <li><b>Volume</b> in dBFS: relativo al microfono, non sono dB SPL reali. Il telefono può regolare il guadagno da solo.</li>
         <li><b>Decibel</b>: senza taratura mostro dBFS (0 è il massimo che il microfono registra, la voce sta di solito tra −50 e −5). Con la taratura mostro dB(A) stimati: calcolo dallo spettro il livello pesato A, come un fonometro, e aggiungo la differenza misurata col fonometro. Valgono alla distanza della taratura: avvicinarsi di metà distanza aggiunge circa 6 dB. Il picco è il livello più alto da quando hai azzerato, la media voce è la media energetica degli ultimi 10 secondi con voce, la dinamica è la differenza tra parti forti e piano (95° e 5° percentile) negli stessi 10 secondi. Alcuni telefoni (soprattutto iPhone) regolano il guadagno da soli anche se chiedo di non farlo: allora i dB forti risultano schiacciati. Sulle registrazioni analizzate da file mostro sempre dBFS.</li>
         <li><b>H1–H2</b> (differenza tra prima e seconda armonica): alto indica corde sottili o falsetto, basso corde spesse o belt. Non corretto per i formanti, quindi indicativo.</li>
@@ -383,7 +405,7 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
     <div class="fig pbf"><canvas id="cpb" aria-label="Nota, volume e distorsione lungo tutta la registrazione: tocca per spostarti"></canvas></div>
     <div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:var(--coral)"></i>distorta</span><span><i style="background:#3a4252"></i>volume</span><span><i style="background:#fff;width:3px"></i>punto di ascolto (tocca per spostarti)</span></div>
     <p id="pbnow"></p>
-    <div class="ctl"><button id="pbplay">Pausa</button><button id="pbback">−5 s</button><button id="pbclose">Chiudi</button></div>
+    <div class="ctl"><button id="pbplay">Pausa</button><button id="pbback">−5 s</button><button id="pbdx">Scomponi</button><button id="pbclose">Chiudi</button></div>
     <p id="pbsum"></p>
   </div>
   <div class="dbtn">
@@ -1066,6 +1088,140 @@ function loop(t){requestAnimationFrame(loop);if(running&&an){exTick(t);frame(t);
   drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t);dbTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();dbHud();pathHud(t);useHud();wHear();miniHud();last=t}}
 requestAnimationFrame(loop);
 window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},setTab,get tab(){return curTab},histShow};
+// --- scomposizione: armoniche e formanti di un tratto della registrazione, da ascoltare da sole o insieme ---
+(()=>{
+const KMAX=40,FMAX=5000,SEG=20,mel=f=>Math.log(1+f/250),imel=m=>250*(Math.exp(m)-1);
+let M=null,SEL=new Set(),cache=new Map(),dsrc=null,dt0=0,doff=0,tok=0,mode='h',all=false,played=null,dirty=true;
+const pause=()=>new Promise(r=>setTimeout(r,0)),clp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function fftc(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const k=i+j+len/2,vr=re[k]*cr-im[k]*ci,vi=re[k]*ci+im[k]*cr;re[k]=re[i+j]-vr;im[k]=im[i+j]-vi;re[i+j]+=vr;im[i+j]+=vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+// filtro anti-alias e riduzione della frequenza di campionamento (bastano 24 kHz per armoniche fino a 5 kHz)
+function decim(x,D){if(D<=1)return Float32Array.from(x);const T=32,fc=.45/D,h=new Float64Array(2*T+1);let s=0;
+  for(let i=-T;i<=T;i++){const w=.42+.5*Math.cos(Math.PI*i/(T+1))+.08*Math.cos(2*Math.PI*i/(T+1));h[i+T]=(i?Math.sin(2*Math.PI*fc*i)/(Math.PI*i):2*fc)*w;s+=h[i+T]}
+  const n=Math.floor(x.length/D),y=new Float32Array(n);for(let o=0;o<n;o++){const c=o*D;let a=0;for(let i=-T;i<=T;i++){const k=c+i;if(k>=0&&k<x.length)a+=x[k]*h[i+T]}y[o]=a/s}return y}
+function yinF(y,c,W,tmin,tmax,d){const st=clp(c-((W+tmax)>>1),0,Math.max(0,y.length-W-tmax-1));let run=0;d[0]=1;
+  for(let t=1;t<=tmax;t++){let s=0;for(let i=0;i<W;i++){const e=y[st+i]-y[st+i+t];s+=e*e}run+=s;d[t]=run?s*t/run:1}
+  let b=-1;for(let t=tmin;t<tmax;t++)if(d[t]<.2){while(t<tmax-1&&d[t+1]<d[t])t++;b=t;break}
+  if(b<0){let m=9;for(let t=tmin;t<tmax;t++)if(d[t]<m){m=d[t];b=t}}
+  const hh=Math.round(b/2);if(hh-2>=tmin){let mi=hh;for(let t=hh-2;t<=hh+2;t++)if(d[t]<d[mi])mi=t;if(d[mi]<.5&&d[mi]<d[b]+.35)b=mi}
+  const a=d[b-1],v=d[b],e=d[b+1],den=a-2*v+e,sh=den?clp(.5*(a-e)/den,-1,1):0;return{lag:b+sh,ap:v}}
+const med=a=>{const s=a.slice().sort((p,q)=>p-q);return s[s.length>>1]};
+// analisi: nota (YIN) ogni 10 ms, ampiezza e fase di ogni armonica (demodulazione che segue la nota), formanti (LPC)
+async function analyze(x0,fs0,prog){
+  const D=fs0>26000?Math.round(fs0/24000):1,x=decim(x0,D),fs=fs0/D,N=x.length,h=Math.round(fs*.01),J=Math.floor(N/h)+1,KS=KMAX+1;
+  const q=Math.max(1,Math.round(fs/10000)),fy=fs/q,ny=Math.floor(N/q),y=new Float32Array(ny);for(let i=0;i<ny;i++){let s=0;for(let k=0;k<q;k++)s+=x[i*q+k];y[i]=s/q}
+  const tmin=Math.max(2,Math.floor(fy/1000)),tmax=Math.floor(fy/60),W=Math.round(fy*.03),dd=new Float64Array(tmax+2);
+  const rms=new Float32Array(J);let rmax=0;for(let j=0;j<J;j++){let s=0,n=0;for(let i=Math.max(0,j*h-h);i<Math.min(N,j*h+h);i++){s+=x[i]*x[i];n++}rms[j]=n?Math.sqrt(s/n):0;rmax=Math.max(rmax,rms[j])}
+  const thr=Math.max(3e-4,rmax*10**(-40/20)),f0=new Float32Array(J),vo=new Uint8Array(J);
+  if(ny>W+tmax+2)for(let j=0;j<J;j++){if(rms[j]>thr){const r=yinF(y,Math.round(j*h/q),W,tmin,tmax,dd),f=fy/r.lag;if(r.ap<.45&&f>=60&&f<=1000){f0[j]=f;vo[j]=1}}if(j%150===149){prog&&prog('nota');await pause()}}
+  // pulizia: tolgo errori d'ottava isolati e frammenti più brevi di 40 ms
+  const fc=f0.slice();for(let j=0;j<J;j++)if(vo[j]){const nb=[];for(let k=j-3;k<=j+3;k++)if(k>=0&&k<J&&vo[k])nb.push(f0[k]);const m=med(nb);if(Math.abs(Math.log2(f0[j]/m))>.3)fc[j]=m}
+  for(let j=0;j<J;){if(!vo[j]){j++;continue}let e=j;while(e<J&&vo[e])e++;if(e-j<4)for(let k=j;k<e;k++)vo[k]=0;j=e}
+  const vf=[];for(let j=0;j<J;j++)if(vo[j])vf.push(fc[j]);const fmed=vf.length?med(vf):0;
+  const ff=new Float32Array(J);{let last=-1;for(let j=0;j<J;j++)if(vo[j]){if(last<0)for(let k=0;k<j;k++)ff[k]=fc[j];else for(let k=last+1;k<j;k++)ff[k]=fc[last]+(fc[j]-fc[last])*(k-last)/(j-last);ff[j]=fc[j];last=j}
+    for(let k=last+1;k<J;k++)ff[k]=last<0?100:fc[last]}
+  const zr=new Float32Array(N),zi=new Float32Array(N);{let ph=0;for(let n=0;n<N;n++){const u=n/h,j=Math.floor(u),fr=u-j,f=j+1<J?ff[j]*(1-fr)+ff[j+1]*fr:ff[J-1];zr[n]=Math.cos(ph);zi[n]=Math.sin(ph);ph+=2*Math.PI*f/fs;if(ph>1e4)ph-=2*Math.PI*Math.floor(ph/(2*Math.PI))}}
+  const Ar=new Float32Array(J*KS),Ai=new Float32Array(J*KS),Kj=new Uint8Array(J),Eh=new Float64Array(KS),acr=new Float64Array(KS),aci=new Float64Array(KS);
+  for(let j=0;j<J;j++){if(!vo[j])continue;const f=fc[j],L=Math.round(3*fs/f),c=j*h,K=Math.min(KMAX,Math.floor(Math.min(FMAX,.45*fs)/f));Kj[j]=K;acr.fill(0);aci.fill(0);let sw=0;
+    for(let m=0;m<L;m++){const n=c-(L>>1)+m;if(n<0||n>=N)continue;const w=.5-.5*Math.cos(2*Math.PI*(m+1)/(L+1)),wx=w*x[n],cr=zr[n],ci=-zi[n];sw+=w;let pr=cr,pi=ci;
+      for(let k=1;k<=K;k++){acr[k]+=wx*pr;aci[k]+=wx*pi;const t=pr*cr-pi*ci;pi=pr*ci+pi*cr;pr=t}}
+    for(let k=1;k<=K;k++){const a=2*acr[k]/sw,b=2*aci[k]/sw;Ar[j*KS+k]=a;Ai[j*KS+k]=b;Eh[k]+=(a*a+b*b)/2*h}
+    if(j%100===99){prog&&prog('armoniche');await pause()}}
+  let Ex=0;for(let n=0;n<N;n++)Ex+=x[n]*x[n];
+  // formanti: LPC sulle parti cantate, poi i tre formanti in fasce plausibili e mediana su 70 ms
+  const p=18,Wl=Math.round(fy*.05),F=new Float32Array(J*3),B=new Float32Array(J*3),fv=new Uint8Array(J),buf=new Float64Array(Wl);
+  for(let j=0;j<J;j++){if(!vo[j])continue;const c=Math.round(j*h/q)-(Wl>>1);if(c<1||c+Wl>=ny)continue;
+    for(let i=0;i<Wl;i++)buf[i]=(y[c+i]-.97*y[c+i-1])*(.54-.46*Math.cos(2*Math.PI*i/(Wl-1)));
+    const r=new Float64Array(p+1);for(let l=0;l<=p;l++){let s=0;for(let i=l;i<Wl;i++)s+=buf[i]*buf[i-l];r[l]=s}if(r[0]<=1e-12)continue;r[0]*=1.0001;for(let l=1;l<=p;l++)r[l]*=Math.exp(-.5*(2*Math.PI*40*l/fy)**2);
+    let a=new Float64Array(p+1),e=r[0],ok=true;a[0]=1;for(let i=1;i<=p;i++){let acc=r[i];for(let k=1;k<i;k++)acc+=a[k]*r[i-k];const kk=-acc/e,na=a.slice();for(let k=1;k<i;k++)na[k]=a[k]+kk*a[i-k];na[i]=kk;a=na;e*=1-kk*kk;if(e<=0){ok=false;break}}if(!ok)continue;
+    const C=roots(a).map(([re,im])=>[Math.atan2(im,re)*fy/(2*Math.PI),-Math.log(Math.hypot(re,im))*fy/Math.PI]).filter(([f,bw])=>f>180&&f<fy/2-100&&bw<500).sort((u,v)=>u[0]-v[0]);
+    const f1=C.find(c=>c[0]<1100),f2=f1&&C.find(c=>c[0]>f1[0]+200&&c[0]>600&&c[0]<2900),f3=f2&&C.find(c=>c[0]>f2[0]+200&&c[0]>1700&&c[0]<4200);
+    if(f1&&f2){[f1,f2,f3].forEach((c,s)=>{F[j*3+s]=c?c[0]:0;B[j*3+s]=c?c[1]:0});fv[j]=1}if(j%150===149){prog&&prog('formanti');await pause()}}
+  const Fs=new Float32Array(J*3),Bs=new Float32Array(J*3),fmeds=[0,0,0];
+  for(let s=0;s<3;s++){const all=[];for(let j=0;j<J;j++)if(fv[j]&&F[j*3+s])all.push(F[j*3+s]);fmeds[s]=all.length?med(all):0;
+    for(let j=0;j<J;j++){if(!fv[j])continue;const a=[],b=[];for(let k=j-3;k<=j+3;k++)if(k>=0&&k<J&&fv[k]&&F[k*3+s]){a.push(F[k*3+s]);b.push(B[k*3+s])}Fs[j*3+s]=a.length?med(a):fmeds[s];Bs[j*3+s]=b.length?med(b):200}
+    let last=-1;for(let j=0;j<J;j++)if(fv[j]){for(let k=last+1;k<j;k++){Fs[k*3+s]=Fs[j*3+s];Bs[k*3+s]=Bs[j*3+s]}last=j}for(let k=last+1;k<J;k++)if(last>=0){Fs[k*3+s]=Fs[last*3+s];Bs[k*3+s]=Bs[last*3+s]}}
+  // spettrogramma per il grafico
+  const NF=1024,nb=Math.min(NF/2,Math.ceil(FMAX/(fs/NF))+1),SP=new Float32Array(J*nb),re=new Float64Array(NF),im=new Float64Array(NF);let smax=-200;
+  for(let j=0;j<J;j++){const c=j*h-NF/2;for(let i=0;i<NF;i++){const n=c+i;re[i]=n>=0&&n<N?x[n]*(.5-.5*Math.cos(2*Math.PI*i/(NF-1))):0;im[i]=0}fftc(re,im);
+    for(let b=0;b<nb;b++){const v=10*Math.log10(re[b]*re[b]+im[b]*im[b]+1e-12);SP[j*nb+b]=v;if(v>smax)smax=v}if(j%300===299)await pause()}
+  let Kmax=0;for(let j=0;j<J;j++)Kmax=Math.max(Kmax,Kj[j]);
+  return{x,fs,N,h,J,KS,f0:fc,vo,fv:fv.some(v=>v)?fv:fv,zr,zi,Ar,Ai,Kj,Kmax,Eh,Ex,F:Fs,B:Bs,fmed,fmeds,hasF:fv.some(v=>v),SP,nb,smax,binHz:fs/NF}}
+// risintesi delle armoniche scelte (ampiezza e fase interpolate tra un'analisi e l'altra)
+function synth(m,ks){const mask=new Uint8Array(KMAX+1);let kmax=0;for(const k of ks)if(k>=1&&k<=KMAX){mask[k]=1;kmax=Math.max(kmax,k)}
+  const{N,h,J,KS,Ar,Ai,vo,zr,zi}=m,out=new Float32Array(N);
+  for(let n=0;n<N;n++){const u=n/h,j=Math.floor(u),fr=u-j,j2=Math.min(J-1,j+1);if(!vo[j]&&!vo[j2])continue;const cr=zr[n],ci=zi[n];let pr=cr,pi=ci,s=0;
+    for(let k=1;k<=kmax;k++){if(mask[k]){const a=Ar[j*KS+k]*(1-fr)+Ar[j2*KS+k]*fr,b=Ai[j*KS+k]*(1-fr)+Ai[j2*KS+k]*fr;s+=a*pr-b*pi}const t=pr*cr-pi*ci;pi=pr*ci+pi*cr;pr=t}
+    out[n]=s}return out}
+// un formante: due filtri passa-banda che seguono frequenza e larghezza misurate, solo dove c'è voce
+function band(m,s){const{x,N,h,J,F,B,vo,fs}=m,out=new Float32Array(N);let x1=0,x2=0,y1=0,y2=0,u1=0,u2=0,w1=0,w2=0,b0=0,a1=0,a2=0;
+  for(let n=0;n<N;n++){const u=n/h,j=Math.min(J-1,Math.floor(u)),fr=u-j,j2=Math.min(J-1,j+1);
+    if(n%32===0){const f=clp(F[j*3+s]*(1-fr)+F[j2*3+s]*fr,100,fs*.45),bw=clp(B[j*3+s]*(1-fr)+B[j2*3+s]*fr,100,300)*1.55,w0=2*Math.PI*f/fs,al=Math.sin(w0)*bw/(2*f),a0=1+al;b0=al/a0;a1=-2*Math.cos(w0)/a0;a2=(1-al)/a0}
+    const v=b0*x[n]-b0*x2-a1*y1-a2*y2;x2=x1;x1=x[n];y2=y1;y1=v;const z=b0*v-b0*w2-a1*u1-a2*u2;w2=w1;w1=v;u2=u1;u1=z;
+    out[n]=z*(vo[j]*(1-fr)+vo[j2]*fr)}return out}
+function comp(id){if(cache.has(id))return cache.get(id);let y;
+  if(id==='o')y=M.x;else if(id[0]==='h')y=synth(M,[+id.slice(1)]);else if(id[0]==='f')y=band(M,+id.slice(1)-1);
+  else{const a=synth(M,Array.from({length:KMAX},(_,i)=>i+1));y=new Float32Array(M.N);for(let n=0;n<M.N;n++)y[n]=M.x[n]-a[n]}
+  cache.set(id,y);return y}
+function mix(ids){const out=new Float32Array(M.N);for(const id of ids){const y=comp(id);for(let n=0;n<M.N;n++)out[n]+=y[n]}return out}
+const db=v=>Math.round(10*Math.log10(v));
+function label(id){if(id==='o')return'originale';if(id==='r')return'resto (aria e rumore)';const k=+id.slice(1);return id[0]==='h'?'H'+k+' ('+Math.round(k*M.fmed)+' Hz)':'F'+k+' ('+Math.round(M.fmeds[k-1])+' Hz)'}
+const ORD=id=>id==='o'?0:id[0]==='h'?+id.slice(1):id[0]==='f'?100+ +id.slice(1):200;
+function chips(){const E=Math.max(...M.Eh),c=(id,t,s,f)=>`<button class="dxc${f?' f':''}${SEL.has(id)?' on':''}" data-id="${id}" aria-pressed="${SEL.has(id)}">${t}${s?' <small>'+s+'</small>':''}</button>`;let o='';
+  if(M.Kmax){const K=all?M.Kmax:Math.min(12,M.Kmax);let hs='';for(let k=1;k<=K;k++)hs+=c('h'+k,'H'+k,Math.round(k*M.fmed)+' Hz · '+(M.Eh[k]>0?String(db(M.Eh[k]/E)).replace('-','−'):'−∞')+' dB');
+    o+=`<div class="dxg"><b>Armoniche (H1 è la nota, le altre sono i suoi multipli)</b><div class="dxcs">${hs}${M.Kmax>12?`<button class="dxc" id="dxall">${all?'Mostra solo le prime 12':'Mostra tutte ('+M.Kmax+')'}</button>`:''}</div></div>`}
+  if(M.hasF)o+=`<div class="dxg"><b>Formanti (zone rinforzate dal tratto vocale)</b><div class="dxcs">${[1,2,3].filter(s=>M.fmeds[s-1]>0).map(s=>c('f'+s,'F'+s,'~'+Math.round(M.fmeds[s-1])+' Hz',1)).join('')}</div></div>`;
+  o+=`<div class="dxg"><b>Confronto</b><div class="dxcs">${c('o','Originale','')}${M.Kmax?c('r','Resto','aria e rumore'):''}</div></div>`;$('dxch').innerHTML=o}
+function hz(f){return f>=1000?(f/1000).toFixed(1).replace('.',',')+' kHz':Math.round(f)+' Hz'}
+function info(){if(!M.Kmax){$('dxnow').textContent='In questo tratto non trovo una nota cantata: puoi ascoltare solo l\'originale. Sposta il punto di ascolto su una parte cantata e premi di nuovo Scomponi.';return}
+  const fr=Math.min(1,M.Eh.reduce((a,b)=>a+b,0)/(M.Ex||1)),mn=69+12*Math.log2(M.fmed/440);
+  $('dxnow').textContent='Nota media '+nname(Math.round(mn))+' ('+Math.round(M.fmed)+' Hz), armoniche fino a '+hz(M.Kmax*M.fmed)+(M.hasF?', formanti '+[0,1,2].filter(s=>M.fmeds[s]>0).map(s=>'F'+(s+1)+' '+Math.round(M.fmeds[s])).join(', ')+' Hz':'')+'. Le armoniche sono il '+Math.round(fr*100)+'% dell\'energia, il resto (aria, rumore della distorsione) il '+Math.round((1-fr)*100)+'%.'}
+function yOf(f,H){return 6+(H-12)*(1-mel(Math.min(f,FMAX))/mel(FMAX))}
+let img=null;
+function mkImg(){img=null;if(!M)return;const w=Math.min(M.J,1200),H=160,c=document.createElement('canvas');c.width=w;c.height=H;const g=c.getContext('2d');if(!g||!g.createImageData)return;const id=g.createImageData(w,H);if(!id||!id.data)return;
+  for(let r=0;r<H;r++){const f=imel(mel(FMAX)*(1-r/(H-1))),b=Math.min(M.nb-1,Math.round(f/M.binHz));for(let i=0;i<w;i++){const j=Math.floor(i*M.J/w),v=clp((M.SP[j*M.nb+b]-M.smax+70)/70,0,1),C=cmap[Math.round(v*255)],o=(r*w+i)*4;id.data[o]=C[0];id.data[o+1]=C[1];id.data[o+2]=C[2];id.data[o+3]=255}}
+  g.putImageData(id,0,0);img=c}
+function draw(){const o=fits.get($('cdx'));if(!o||!M)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);const L=34,X=j=>L+(W-L)*j/Math.max(1,M.J-1);
+  if(img){g.globalAlpha=.55;g.drawImage(img,L,6,W-L,H-12);g.globalAlpha=1}
+  g.font='11px Hanken Grotesk,sans-serif';g.textBaseline='middle';for(const f of[100,200,500,1000,2000,4000]){const y=yOf(f,H);g.fillStyle='#1c222d';g.fillRect(L,Math.round(y),W-L,1);g.fillStyle='#8a93a3';g.fillText(f>=1000?f/1000+'k':''+f,2,y)}
+  const line=(fn,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw;g.setLineDash&&g.setLineDash(dash||[]);g.beginPath();let pen=false;for(let j=0;j<M.J;j++){const f=fn(j);if(!f){pen=false;continue}const xx=X(j),yy=yOf(f,H);pen?g.lineTo(xx,yy):g.moveTo(xx,yy);pen=true}g.stroke();g.setLineDash&&g.setLineDash([])};
+  for(let k=1;k<=M.Kmax;k++){if(k*M.fmed>FMAX)break;const on=SEL.has('h'+k);line(j=>M.vo[j]&&k<=M.Kj[j]?k*M.f0[j]:0,on?'#35c6e6':'rgba(255,255,255,.28)',on?3:1)}
+  if(M.hasF)for(let s=0;s<3;s++){if(!M.fmeds[s])continue;const on=SEL.has('f'+(s+1));line(j=>M.vo[j]?M.F[j*3+s]:0,on?'#ff5a4e':'rgba(255,90,78,.55)',on?4:1.5,on?[]:[5,4])}
+  const t=pos();if(t!=null){g.fillStyle='#fff';g.fillRect(Math.round(L+(W-L)*t/(M.N/M.fs))-1,0,2,H)}dirty=false}
+function pos(){if(!dsrc)return null;const d=M.N/M.fs;let t=doff+ctx.currentTime-dt0;return dsrc.loop?t%d:Math.min(d,t)}
+function stopDx(){if(dsrc){const s=dsrc;dsrc=null;try{s.onended=null;s.stop()}catch(e){}}$('dxplay').textContent='Ascolta la selezione';dirty=true}
+function play(off){if(!M)return;stopDx();const ids=[...SEL].sort((a,b)=>ORD(a)-ORD(b));if(!ids.length){$('dxnow').textContent='Scegli almeno un\'armonica, un formante o l\'originale.';return}
+  if(running)stop();ensureCtx();const y=mix(ids);let pk=0;for(let n=0;n<y.length;n++)pk=Math.max(pk,Math.abs(y[n]));
+  const gain=pk>0?($('dxnorm').checked?.9/pk:pk>.99?.99/pk:1):1;if(gain!==1)for(let n=0;n<y.length;n++)y[n]*=gain;played={ids,y,gain};
+  const b=ctx.createBuffer(1,y.length,M.fs);if(b.copyToChannel)b.copyToChannel(y,0);else b.getChannelData(0).set(y);
+  const s=ctx.createBufferSource();s.buffer=b;s.loop=$('dxloop').checked;s.connect(ctx.destination);s.onended=()=>{if(dsrc===s){dsrc=null;$('dxplay').textContent='Ascolta la selezione';dirty=true}};
+  doff=clp(off||0,0,Math.max(0,M.N/M.fs-.05));s.start(0,doff);dsrc=s;dt0=ctx.currentTime;$('dxplay').textContent='Ferma';
+  $('dxnow').textContent='Stai ascoltando: '+ids.map(label).join(' + ')+($('dxnorm').checked&&ids.length===1&&ids[0]!=='o'?' (alzata allo stesso volume dell\'originale)':'')+'.'}
+function toggle(id){SEL.has(id)?SEL.delete(id):SEL.add(id);if(id[0]==='h'&&+id.slice(1)>12)all=true;chips();dirty=true;if(dsrc){const t=pos();play(t||0)}}
+async function start(){if(!fbuf){msg('Prima apri una registrazione.');return}const my=++tok,dur=fbuf.duration||fbuf.length/fbuf.sampleRate;
+  let t0=P?pbPos():0;if(dur-t0<Math.min(SEG,dur)*.5)t0=Math.max(0,dur-SEG);const t1=Math.min(dur,t0+SEG);
+  if(P&&P.playing){stop();status('In pausa');pbUi()}stopDx();
+  const fs=fbuf.sampleRate||48000,ch=fbuf.numberOfChannels||1,a=Math.floor(t0*fs),b=Math.floor(t1*fs),x=new Float32Array(Math.max(0,b-a));
+  for(let c=0;c<ch;c++){const d=fbuf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=(d[a+i]||0)/ch}
+  $('dx').hidden=false;const tb=$('tab-armo');if(tb&&tb.click)tb.click();M=null;cache.clear();SEL=new Set();all=false;played=null;$('dxch').innerHTML='';$('dxinfo').textContent=(P?P.title+', ':'')+fdur(t0)+'–'+fdur(t1);$('dxnow').textContent='Scompongo il suono…';
+  const m=await analyze(x,fs,w=>{if(tok===my)$('dxnow').textContent='Scompongo il suono… ('+w+')'});if(tok!==my)return;
+  M=m;M.t0=t0;if(M.Kmax)SEL.add('h1');chips();info();mkImg();dirty=true;$('dx').scrollIntoView&&$('dx').scrollIntoView({behavior:'smooth',block:'start'})}
+$('pbdx').onclick=start;
+$('dxch').onclick=e=>{const b=e.target.closest('button');if(!b||!M)return;if(b.id==='dxall'){all=!all;chips();return}toggle(b.dataset.id)};
+$('dxplay').onclick=()=>{if(dsrc){stopDx();return}play(0)};
+$('dxnone').onclick=()=>{SEL.clear();if(M)chips();stopDx()};
+$('dxclose').onclick=()=>{tok++;stopDx();M=null;cache.clear();img=null;$('dx').hidden=true};
+$('dxloop').onchange=()=>{if(dsrc)dsrc.loop=$('dxloop').checked};
+$('dxnorm').onchange=()=>{if(dsrc)play(pos()||0)};
+document.querySelectorAll('#dxm button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#dxm button').forEach(c=>{c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)})});
+$('cdx').onclick=e=>{if(!M)return;const r=$('cdx').getBoundingClientRect(),W=r.width||1,H=r.height||1,L=34,j0=clp(Math.round((e.clientX-r.left-L)/(W-L)*(M.J-1)),0,M.J-1),f=imel(mel(FMAX)*(1-(e.clientY-r.top-6)/(H-12)));
+  let j=-1;for(let d=0;d<=20&&j<0;d++){if(j0-d>=0&&M.vo[j0-d])j=j0-d;else if(j0+d<M.J&&M.vo[j0+d])j=j0+d}if(j<0)return;
+  if(mode==='f'&&M.hasF){let best=0;for(let s=1;s<3;s++)if(M.fmeds[s]&&Math.abs(mel(M.F[j*3+s])-mel(f))<Math.abs(mel(M.F[j*3+best])-mel(f)))best=s;toggle('f'+(best+1))}
+  else if(M.Kmax){const k=clp(Math.round(f/M.f0[j]),1,Math.max(1,M.Kj[j]));toggle('h'+k)}};
+ro.observe($('cdx'));
+(function tick(){requestAnimationFrame(tick);if(!M||$('dx').hidden)return;if(dsrc&&running)stopDx();if(dsrc||dirty)draw()})();
+window.VoiceLoud.dx={analyze,synth,band,get model(){return M},get sel(){return SEL},get played(){return played},get playing(){return!!dsrc},get mode(){return mode},yOf};
+})();
 }
 </script>
 </body>

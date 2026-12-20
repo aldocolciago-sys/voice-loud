@@ -584,8 +584,67 @@ test('decibel: taratura senza microfono o senza voce dà un messaggio, e sui fil
   p.click('stop');fileIn(p,voice({...P.pulita,secs:3}));
   await p.wait(1200);assert.match(p.text('dbv'),/dBFS$/,'file in dBFS: '+p.text('dbv'));assert.match(p.text('dbintro'),/registrazione in dBFS/);done(p)});
 
+// ---------- scomposizione in armoniche e formanti ----------
+const gz=(y,f,fs)=>{let r=0,i=0;for(let n=0;n<y.length;n++){r+=y[n]*Math.cos(2*Math.PI*f*n/fs);i+=y[n]*Math.sin(2*Math.PI*f*n/fs)}return 2*Math.hypot(r,i)/y.length};
+const en=y=>{let s=0;for(const v of y)s+=v*v;return s};
+async function scomponi(p,x){fileIn(p,x);await p.wait(300);p.click('pbdx');for(let i=0;i<100&&!p.w.VoiceLoud.dx.model;i++)await p.wait(100);return p.w.VoiceLoud.dx.model}
+test('scomposizione: H1 da sola è la nota con la sua ampiezza vera, senza la seconda armonica',async()=>{
+  const p=await open();const V=p.w.VoiceLoud,x=voice({...P.pulita,secs:2}),m=await V.dx.analyze(x,48000);
+  assert.ok(Math.abs(m.fmed/130-1)<.005,'nota '+m.fmed);assert.equal(m.fs,24000,'lavoro a 24 kHz');assert.ok(m.Kmax>=35,'armoniche fino a 5 kHz: '+m.Kmax);
+  for(const k of[1,2,3,6]){const h=V.dx.synth(m,[k]),a=gz(h,k*130,m.fs),o=gz(m.x,k*130,m.fs);
+    assert.ok(Math.abs(a/o-1)<.03,`H${k}: ampiezza ${a} invece di ${o}`);
+    for(const j of[k-1,k+1])if(j>0)assert.ok(gz(h,j*130,m.fs)<a/300,`H${k} contiene l'armonica ${j}`)}
+  done(p)});
+test('scomposizione: le armoniche seguono il vibrato e il resto è piccolo su voce pulita, grande su voce distorta',async()=>{
+  const p=await open();const V=p.w.VoiceLoud,ALL=Array.from({length:40},(_,i)=>i+1);
+  const resto=async prof=>{const m=await V.dx.analyze(voice({...prof,secs:2}),48000),s=V.dx.synth(m,ALL),r=m.x.map((v,i)=>v-s[i]);return 10*Math.log10(en(r)/en(m.x))};
+  const pul=await resto(P.pulita),vib=await resto(P.vibrato),dis=await resto(P.distorta);
+  assert.ok(pul<-25,'voce pulita: resto '+pul.toFixed(1)+' dB');assert.ok(vib<-20,'vibrato di 60 cents seguito: resto '+vib.toFixed(1)+' dB');
+  assert.ok(dis>-15,'voce distorta (rumore): resto '+dis.toFixed(1)+' dB');done(p)});
+test('scomposizione: formanti della vocale a e F1 da solo concentra le armoniche vicine a 700 Hz',async()=>{
+  const p=await open();const V=p.w.VoiceLoud,m=await V.dx.analyze(voice({...P.pulita,secs:2}),48000);
+  assert.ok(Math.abs(m.fmeds[0]/700-1)<.15,'F1 '+m.fmeds[0]);assert.ok(Math.abs(m.fmeds[1]/1200-1)<.15,'F2 '+m.fmeds[1]);
+  const f1=V.dx.band(m,0),near=Math.max(gz(f1,650,m.fs),gz(f1,780,m.fs));
+  assert.ok(near>8*gz(f1,130,m.fs),'F1 toglie la fondamentale');assert.ok(near>8*gz(f1,2600,m.fs),'F1 toglie gli acuti');
+  const f2=V.dx.band(m,1);assert.ok(gz(f2,1170,m.fs)>4*gz(f2,650,m.fs),'F2 sta sopra F1');done(p)});
+test('scomposizione: dal riascolto apre la tab Armoniche, scegli e ascolta armoniche, formanti, originale e resto',async()=>{
+  const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.distorta,secs:2})),V=p.w.VoiceLoud;
+  assert.ok(m,'analisi finita');assert.equal(p.$('dx').hidden,false);assert.equal(p.$('main').dataset.tab,'armo','passa alla tab Armoniche');assert.match(p.text('dxinfo'),/0:00–0:02/);
+  assert.match(p.text('dxnow'),/Nota media Do2 \(130 Hz\), armoniche fino a .* formanti F1 \d+/);assert.match(p.text('dxnow'),/il resto \(aria, rumore della distorsione\) il \d+%/);
+  const chips=()=>[...p.d.querySelectorAll('#dxch .dxc[data-id]')].map(b=>b.dataset.id);
+  assert.deepEqual(chips().filter(i=>i[0]==='h'),Array.from({length:12},(_,i)=>'h'+(i+1)),'prime 12 armoniche');assert.ok(chips().includes('f1')&&chips().includes('f2'));assert.ok(chips().includes('o')&&chips().includes('r'));
+  assert.match(p.d.querySelector('[data-id="h2"]').textContent,/^H2 260 Hz · −?\d+ dB$/);assert.match(p.d.querySelector('[data-id="h1"]').textContent,/· 0 dB$/,'la più forte vale 0 dB');
+  assert.deepEqual([...V.dx.sel],['h1'],'H1 scelta all\'inizio');assert.equal(p.d.querySelector('[data-id="h1"]').getAttribute('aria-pressed'),'true');
+  p.click('dxplay');assert.equal(V.dx.playing,true);assert.equal(p.text('dxplay'),'Ferma');assert.match(p.text('dxnow'),/Stai ascoltando: H1 \(130 Hz\) \(alzata allo stesso volume/);
+  let pl=V.dx.played;assert.equal(p.st.buffers.at(-1).rate,24000);assert.equal(p.st.buffers.at(-1).data.length,pl.y.length);
+  assert.ok(Math.abs(Math.max(...pl.y.map(Math.abs))-.9)<.01,'stesso volume: picco 0,9');assert.ok(gz(pl.y,130,24000)>100*gz(pl.y,260,24000));
+  p.click('dxplay');assert.equal(V.dx.playing,false);assert.equal(p.text('dxplay'),'Ascolta la selezione');
+  p.d.querySelector('[data-id="h3"]').click();p.d.querySelector('[data-id="f1"]').click();assert.deepEqual([...V.dx.sel].sort(),['f1','h1','h3']);
+  p.$('dxnorm').checked=false;p.click('dxplay');pl=V.dx.played;assert.deepEqual([...pl.ids],['h1','h3','f1']);assert.equal(pl.gain,1,'volume vero');
+  assert.match(p.text('dxnow'),/H1 \(130 Hz\) \+ H3 \(390 Hz\) \+ F1 \(\d+ Hz\)\.$/);
+  p.d.querySelector('[data-id="h3"]').click();assert.deepEqual([...V.dx.played.ids],['h1','f1'],'mentre suona, cambiare scelta riparte con la nuova');
+  p.click('dxnone');assert.equal(V.dx.sel.size,0);assert.equal(V.dx.playing,false);p.click('dxplay');assert.match(p.text('dxnow'),/Scegli almeno/);
+  p.d.querySelector('[data-id="r"]').click();p.click('dxplay');const r=V.dx.played.y;assert.ok(gz(r,130,24000)<.05*gz(m.x,130,24000),'il resto non contiene la nota');
+  p.click('dxnone');p.d.querySelector('[data-id="o"]').click();p.click('dxplay');assert.ok(Math.abs(V.dx.played.y[5000]-m.x[5000])<1e-6,'originale invariato');
+  p.$('dxloop').checked=true;p.$('dxloop').dispatchEvent(new p.w.Event('change'));p.click('dxplay');p.click('dxplay');assert.equal(V.dx.playing,true);
+  p.click('dxclose');assert.equal(p.$('dx').hidden,true);assert.equal(V.dx.playing,false);assert.equal(V.dx.model,null);done(p)});
+test('scomposizione: tocco sul grafico per scegliere armoniche o formanti, e mostra tutte',async()=>{
+  const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.pulita,secs:2})),V=p.w.VoiceLoud;
+  const tap=f=>p.$('cdx').dispatchEvent(new p.w.MouseEvent('click',{clientX:200,clientY:V.dx.yOf(f,200),bubbles:true}));
+  p.click('dxnone');tap(390);assert.deepEqual([...V.dx.sel],['h3'],'tocco sulla terza armonica');tap(395);assert.equal(V.dx.sel.size,0,'secondo tocco la toglie');
+  tap(130*20);assert.deepEqual([...V.dx.sel],['h20']);assert.ok(p.d.querySelector('[data-id="h20"].on'),'compare anche se oltre le prime 12');
+  p.d.querySelector('#dxm [data-m="f"]').click();assert.equal(V.dx.mode,'f');tap(m.fmeds[1]);assert.ok(V.dx.sel.has('f2'),'tocco sul secondo formante');
+  assert.equal(p.d.querySelectorAll('#dxch [data-id^="h"]').length,m.Kmax,'tutte le armoniche');assert.match(p.text('dxall'),/solo le prime 12/);
+  p.click('dxall');assert.equal(p.d.querySelectorAll('#dxch [data-id^="h"]').length,12);assert.match(p.text('dxall'),/^Mostra tutte \(\d+\)$/);done(p)});
+test('scomposizione: il riascolto si mette in pausa e un riascolto nuovo ferma l\'ascolto delle armoniche',async()=>{
+  const p=await open({fileMs:3000});fileIn(p,voice({...P.pulita,secs:3}));await p.wait(500);const V=p.w.VoiceLoud;assert.equal(V.player.playing,true);
+  p.click('pbdx');for(let i=0;i<100&&!V.dx.model;i++)await p.wait(100);assert.equal(V.player.playing,false,'riascolto in pausa');assert.match(p.text('dxinfo'),/^File audio, 0:0\d–0:03$/,'dal punto di ascolto alla fine');
+  p.click('dxplay');assert.equal(V.dx.playing,true);p.click('pbplay');await p.wait(200);assert.equal(V.dx.playing,false,'il riascolto ferma l\'ascolto delle armoniche');done(p)});
+test('scomposizione: in un tratto senza voce lo dice e lascia solo l\'originale',async()=>{
+  const p=await open({fileMs:1000});const m=await scomponi(p,silence(1.5));
+  assert.equal(m.Kmax,0);assert.match(p.text('dxnow'),/non trovo una nota cantata/);assert.deepEqual([...p.d.querySelectorAll('#dxch [data-id]')].map(b=>b.dataset.id),['o']);done(p)});
 // ---------- tab, barra in basso e pannello Storico ----------
-test('tab: ogni sezione sta in una tab, la tab scelta si ricorda e Armoniche resta nascosta senza sezioni',async()=>{
+test('tab: ogni sezione sta in una tab, la tab scelta si ricorda e Armoniche ha la scomposizione',async()=>{
   const p=await open();const m=p.$('main');
   assert.equal(m.dataset.tab,'live','si parte da Dal vivo');
   const secs=[...p.d.querySelectorAll('main>section')];assert.ok(secs.every(s=>s.dataset.tab),'ogni sezione ha la sua tab');
@@ -594,13 +653,15 @@ test('tab: ogni sezione sta in una tab, la tab scelta si ricorda e Armoniche res
   assert.deepEqual(by('qualita'),['Tipo di voce','Distorsione sicura','Decibel','Twang e squillo']);
   assert.deepEqual(by('corpo'),['Cosa sta facendo il tratto vocale','Test del palato molle']);
   assert.deepEqual(by('allena'),['Riscaldamento e uso della voce oggi','Percorso CVT + Estill','Esercizi guidati']);
-  assert.equal(p.$('tab-armo').hidden,true,'Armoniche nascosta finché non ha una sezione');
+  assert.deepEqual(by('armo'),['Ascolta armoniche e formanti']);assert.equal(p.$('tab-armo').hidden,false,'Armoniche visibile perché ha la sua sezione');
   p.click('tab-allena');assert.equal(m.dataset.tab,'allena');assert.equal(p.$('tab-allena').getAttribute('aria-selected'),'true');assert.equal(p.$('tab-live').getAttribute('aria-selected'),'false');
   assert.equal(p.w.localStorage.getItem('vl-tab'),'allena');
+  p.$('tabs').dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(m.dataset.tab,'armo','freccia a destra: da Allenamento ad Armoniche');
   p.$('tabs').dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(m.dataset.tab,'live','freccia a destra: dall\'ultima tab torna alla prima');
   done(p);
   const q=await open({storage:{'vl-tab':'corpo'}});assert.equal(q.$('main').dataset.tab,'corpo','riapre l\'ultima tab');done(q);
-  const r=await open({storage:{'vl-tab':'armo'}});assert.equal(r.$('main').dataset.tab,'live','una tab vuota salvata non lascia la pagina vuota');done(r)});
+  const r=await open({storage:{'vl-tab':'armo'}});assert.equal(r.$('main').dataset.tab,'armo','riapre anche Armoniche');done(r);
+  const z=await open({storage:{'vl-tab':'nessuna'}});assert.equal(z.$('main').dataset.tab,'live','una tab inesistente salvata non lascia la pagina vuota');done(z)});
 
 test('barra in basso: microfono, registra, riascolta e storico stanno fuori dalle tab, quindi ci sono in ogni tab',async()=>{
   const p=await open();
