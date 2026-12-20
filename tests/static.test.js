@@ -8,3 +8,12 @@ test('index.html collega manifest, icona iPhone e service worker',()=>{const h=f
 test('il service worker salva i file che servono offline',()=>{const s=fs.readFileSync(R('sw.js'),'utf8');for(const f of ['./index.html','./anatomia.html','./manifest.webmanifest'])assert.ok(s.includes(f),f);
   for(const m of s.match(/'\.\/[^']+'/g).map(x=>x.slice(3,-1)).filter(Boolean))assert.ok(fs.existsSync(R(m)),m)});
 test('la vista anatomica è nel repository ed espone VoceVista',()=>{const a=fs.readFileSync(R('anatomia.html'),'utf8');assert.match(a,/window\.VoceVista=/);assert.match(a,/embed/)});
+
+test('taratura sui sample: fonti, misure e coefficienti allineati con index.html',()=>{
+  const fs=require('fs'),path=require('path');const D=JSON.parse(fs.readFileSync(path.join(__dirname,'data','cvt-taratura.json'),'utf8'));
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  assert.equal(D.fonti.length,3);for(const f of D.fonti){assert.match(f.url,/^https:\/\/zenodo\.org\/records\/\d+$/);assert.match(f.licenza,/^CC BY/)}
+  const m=html.match(/const CVTM=(\{[^;]+\});/);assert.ok(m,'coefficienti CVT in index.html');
+  const C=Function('return '+m[1])();for(const k of ['neutral','curbing','overdrive','edge'])assert.deepEqual(C[k],D.modello_cvt.coefficienti_e_intercetta[k],k);
+  assert.ok(html.includes('belt=sg('+D.qualita_estill.belt.intercetta+'-'),'intercetta del Belting');
+  assert.ok(!/\.(wav|mp3|flac|ogg)\b/i.test(fs.readdirSync(path.join(__dirname,'data')).join(' ')),'nessun audio nel repository')});
