@@ -37,13 +37,13 @@ const P={
   vibrato:{f0:196,tilt:-6,amp:.25,vib:{rate:5.5,cents:60}},
   pressata:{f0:196,tilt:2,amp:.8,h1:-26}, // H1–H2 sotto -24 dB: oltre quello dell'Overdrive sano dei sample CVT
   growl:{f0:130,tilt:-12,amp:.28,noise:.5,sub:.3}, // scuro come i death growl del dataset EMVD (baricentro sotto 750 Hz)
-  rasp:{f0:130,tilt:-6,amp:.4,noise:.35,sub:.06,boost:[[3000,300,8]]}, // brillante come gli scream del dataset EMVD
+  rasp:{f0:130,tilt:-6,amp:.4,noise:.35,sub:.12,boost:[[3000,300,8]]}, // brillante come gli scream del dataset EMVD
   curbing:{f0:196,tilt:-6,amp:.3,h1:-10}, // Curbing: metal parziale, H1–H2 sotto lo zero come nei sample CVT
   pulita220:{f0:220,tilt:-6,amp:.2},
   overdrive:{f0:196,tilt:-3,amp:.6,h1:-18,formants:[[650,100],[1300,110],[2600,160,-10]]}, // Overdrive: fondamentale debole (H1–H2 circa -15 dB nei sample CVT), F1 alto
-  stretta_instabile:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,jitter:{cents:80,ms:25}},
-  stretta_crollo:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,env:{period:.6,depth:.75}},
-  stretta_rumore:{f0:130,tilt:-8,amp:.4,noise:.8,sub:.06},
+  stretta_instabile:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.2,jitter:{cents:80,ms:25}},
+  stretta_crollo:{f0:130,tilt:-8,amp:.4,noise:.5,sub:.2,env:{period:.6,depth:.75}},
+  stretta_rumore:{f0:130,tilt:-8,amp:.4,noise:.8,sub:.2},
   nasale220:{f0:220,tilt:-6,amp:.2,formants:[[700,150],[1200,110,-4],[2600,160,-16]],boost:[[260,50,6]]}
 };
 module.exports={voice,silence,wav,P};
