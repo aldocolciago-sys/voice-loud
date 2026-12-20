@@ -626,7 +626,7 @@ test('scomposizione: formanti della vocale a e F1 da solo concentra le armoniche
   assert.ok(near>8*gz(f1,130,m.fs),'F1 toglie la fondamentale');assert.ok(near>8*gz(f1,2600,m.fs),'F1 toglie gli acuti');
   const f2=V.dx.band(m,1);assert.ok(gz(f2,1170,m.fs)>4*gz(f2,650,m.fs),'F2 sta sopra F1');done(p)});
 test('scomposizione: dal riascolto apre la tab Armoniche, scegli e ascolta armoniche, formanti, originale e resto',async()=>{
-  const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.distorta,secs:2})),V=p.w.VoiceLoud;
+  const p=await open({fileMs:2000});const m=await scomponi(p,voice({f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,secs:2})),V=p.w.VoiceLoud;
   assert.ok(m,'analisi finita');assert.equal(p.$('dx').hidden,false);assert.equal(p.$('main').dataset.tab,'armo','passa alla tab Armoniche');assert.match(p.text('dxinfo'),/0:00–0:02/);
   assert.match(p.text('dxnow'),/Nota media Do2 \(130 Hz\), armoniche fino a .* formanti F1 \d+/);assert.match(p.text('dxnow'),/il resto \(aria, rumore della distorsione\) il \d+%/);
   const chips=()=>[...p.d.querySelectorAll('#dxch .dxc[data-id]')].map(b=>b.dataset.id);
