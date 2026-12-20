@@ -607,9 +607,9 @@ test('scomposizione: formanti della vocale a e F1 da solo concentra le armoniche
   const f1=V.dx.band(m,0),near=Math.max(gz(f1,650,m.fs),gz(f1,780,m.fs));
   assert.ok(near>8*gz(f1,130,m.fs),'F1 toglie la fondamentale');assert.ok(near>8*gz(f1,2600,m.fs),'F1 toglie gli acuti');
   const f2=V.dx.band(m,1);assert.ok(gz(f2,1170,m.fs)>4*gz(f2,650,m.fs),'F2 sta sopra F1');done(p)});
-test('scomposizione: dal riascolto, scegli e ascolta armoniche, formanti, originale e resto',async()=>{
+test('scomposizione: dal riascolto apre la tab Armoniche, scegli e ascolta armoniche, formanti, originale e resto',async()=>{
   const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.distorta,secs:2})),V=p.w.VoiceLoud;
-  assert.ok(m,'analisi finita');assert.equal(p.$('dx').hidden,false);assert.match(p.text('dxinfo'),/0:00–0:02/);
+  assert.ok(m,'analisi finita');assert.equal(p.$('dx').hidden,false);assert.equal(p.$('main').dataset.tab,'armo','passa alla tab Armoniche');assert.match(p.text('dxinfo'),/0:00–0:02/);
   assert.match(p.text('dxnow'),/Nota media Do2 \(130 Hz\), armoniche fino a .* formanti F1 \d+/);assert.match(p.text('dxnow'),/il resto \(aria, rumore della distorsione\) il \d+%/);
   const chips=()=>[...p.d.querySelectorAll('#dxch .dxc[data-id]')].map(b=>b.dataset.id);
   assert.deepEqual(chips().filter(i=>i[0]==='h'),Array.from({length:12},(_,i)=>'h'+(i+1)),'prime 12 armoniche');assert.ok(chips().includes('f1')&&chips().includes('f2'));assert.ok(chips().includes('o')&&chips().includes('r'));
@@ -643,3 +643,53 @@ test('scomposizione: il riascolto si mette in pausa e un riascolto nuovo ferma l
 test('scomposizione: in un tratto senza voce lo dice e lascia solo l\'originale',async()=>{
   const p=await open({fileMs:1000});const m=await scomponi(p,silence(1.5));
   assert.equal(m.Kmax,0);assert.match(p.text('dxnow'),/non trovo una nota cantata/);assert.deepEqual([...p.d.querySelectorAll('#dxch [data-id]')].map(b=>b.dataset.id),['o']);done(p)});
+// ---------- tab, barra in basso e pannello Storico ----------
+test('tab: ogni sezione sta in una tab, la tab scelta si ricorda e Armoniche ha la scomposizione',async()=>{
+  const p=await open();const m=p.$('main');
+  assert.equal(m.dataset.tab,'live','si parte da Dal vivo');
+  const secs=[...p.d.querySelectorAll('main>section')];assert.ok(secs.every(s=>s.dataset.tab),'ogni sezione ha la sua tab');
+  const by=t=>secs.filter(s=>s.dataset.tab.split(' ').includes(t)).map(s=>s.querySelector('h2').textContent);
+  assert.deepEqual(by('live'),['Intonazione nel tempo','Spettrogramma','Armoniche e formanti','Vocale e forma della bocca','Misure']);
+  assert.deepEqual(by('qualita'),['Tipo di voce','Distorsione sicura','Decibel','Twang e squillo']);
+  assert.deepEqual(by('corpo'),['Cosa sta facendo il tratto vocale','Test del palato molle']);
+  assert.deepEqual(by('allena'),['Riscaldamento e uso della voce oggi','Percorso CVT + Estill','Esercizi guidati']);
+  assert.deepEqual(by('armo'),['Ascolta armoniche e formanti']);assert.equal(p.$('tab-armo').hidden,false,'Armoniche visibile perché ha la sua sezione');
+  p.click('tab-allena');assert.equal(m.dataset.tab,'allena');assert.equal(p.$('tab-allena').getAttribute('aria-selected'),'true');assert.equal(p.$('tab-live').getAttribute('aria-selected'),'false');
+  assert.equal(p.w.localStorage.getItem('vl-tab'),'allena');
+  p.$('tabs').dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(m.dataset.tab,'armo','freccia a destra: da Allenamento ad Armoniche');
+  p.$('tabs').dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(m.dataset.tab,'live','freccia a destra: dall\'ultima tab torna alla prima');
+  done(p);
+  const q=await open({storage:{'vl-tab':'corpo'}});assert.equal(q.$('main').dataset.tab,'corpo','riapre l\'ultima tab');done(q);
+  const r=await open({storage:{'vl-tab':'armo'}});assert.equal(r.$('main').dataset.tab,'armo','riapre anche Armoniche');done(r);
+  const z=await open({storage:{'vl-tab':'nessuna'}});assert.equal(z.$('main').dataset.tab,'live','una tab inesistente salvata non lascia la pagina vuota');done(z)});
+
+test('barra in basso: microfono, registra, riascolta e storico stanno fuori dalle tab, quindi ci sono in ogni tab',async()=>{
+  const p=await open();
+  for(const id of ['mic','stop','rec','replay','hbtn','pb'])assert.ok(p.$('dock').contains(p.$(id)),id+' nella barra in basso');
+  assert.ok(!p.$('main').contains(p.$('dock'))&&!p.$('main').contains(p.$('histp')),'barra e storico non dipendono dalla tab');
+  assert.ok(p.$('histp').contains(p.$('recs'))&&p.$('histp').contains(p.$('prog'))&&p.$('histp').contains(p.$('file')),'registrazioni, progressi e file nello Storico');
+  assert.equal(p.$('histp').hidden,true);
+  p.click('hbtn');assert.equal(p.$('histp').hidden,false);assert.equal(p.$('hbtn').getAttribute('aria-expanded'),'true');
+  p.click('tab-qualita');assert.equal(p.$('histp').hidden,true,'scegliere una tab chiude lo Storico');
+  p.click('hbtn');p.click('hclose');assert.equal(p.$('histp').hidden,true);
+  p.click('hbtn');p.d.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(p.$('histp').hidden,true,'Esc chiude');
+  done(p)});
+
+test('barra in basso: Riascolta compare dopo una registrazione e fa ripartire l\'ultima, da qualsiasi tab',async()=>{
+  const p=await open({fileMs:3000});p.mic(voice({...P.pulita220,secs:4}));
+  assert.equal(p.$('replay').hidden,true,'niente da riascoltare');
+  p.click('tab-allena');p.click('rec');await p.wait(1500);p.click('rec');await p.wait(150);
+  assert.match(p.text('msg'),/Riascolta in basso/);assert.equal(p.$('replay').hidden,false,'Riascolta visibile dopo aver registrato');
+  p.nextFile(voice({...P.pulita220,secs:3}));p.click('replay');await p.wait(800);
+  assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.$('pb').hidden,false,'pannello del riascolto nella barra');
+  assert.match(p.text('pbt'),/^Registrazione del /);assert.equal(p.$('main').dataset.tab,'allena','resta nella tab in cui eri');
+  p.click('stop');
+  p.click('hbtn');p.d.querySelector('#recs [data-a]').click();await p.wait(400);
+  assert.equal(p.$('histp').hidden,true,'Riascolta dallo Storico chiude il pannello per mostrare l\'analisi');assert.equal(p.text('st'),'Analisi registrazione');
+  done(p)});
+
+test('vista anatomica: riceve i valori solo quando la sua tab è aperta',async()=>{
+  const p=await open();const calls=[];const f=p.$('anat');
+  f.contentWindow.VoceVista={set:x=>calls.push(x),rest:()=>calls.push('rest')};
+  p.mic(voice(P.pulita));p.click('mic');await p.wait(1200);assert.equal(calls.length,0,'tab Dal vivo: nessun lavoro per la vista nascosta');
+  p.click('tab-corpo');await p.wait(800);assert.ok(calls.some(c=>typeof c==='object'),'tab Anatomia: la vista segue la voce');done(p)});
