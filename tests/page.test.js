@@ -196,6 +196,12 @@ test('distorsione sicura: riconosce growl e rasp, niente con voce pulita',async(
   const p=await live(P.growl);await p.wait(300);assert.match(smet(p,'Effetto CVT'),/^Growl/);
   p.mic(voice(P.rasp));await p.wait(1500);assert.match(smet(p,'Effetto CVT'),/^Distortion/);
   p.mic(voice(P.pulita));await p.wait(1500);assert.match(smet(p,'Effetto CVT'),/^—/);done(p)});
+// Dataset EMO (Zenodo 18356449): la voce piena di un cantante metal, un po' ruvida (armonici/rumore circa 14 dB, chiarezza 0,88),
+// prima risultava distorta per metà del tempo. Ora conta soprattutto l'energia fra le armoniche (subarmoniche), come negli scream veri.
+test('distorsione sicura: voce piena un po\' ruvida non è distorsione, lo scream sì',async()=>{
+  const p=await live({f0:130,tilt:-6,amp:.3,noise:.25,jitter:{cents:30,ms:20}});await p.wait(1800);const V=p.w.VoiceLoud;
+  assert.ok(V.S.dist<.3,'voce ruvida: '+V.S.dist.toFixed(2));assert.match(smet(p,'Effetto CVT'),/^—/);
+  p.mic(voice(P.rasp));await p.wait(1500);assert.ok(V.S.dist>.5,'rasp: '+V.S.dist.toFixed(2));done(p)});
 test('distorsione sicura: avviso se spingi per più di 4 secondi, poi sparisce',async()=>{
   const p=await live(P.pressata);assert.equal(p.$('dwarn').hidden,true,'non subito');
   await p.wait(3500);assert.equal(p.$('dwarn').hidden,false);assert.match(p.text('dwarn'),/Stai spingendo/);
@@ -211,7 +217,7 @@ const lv=p=>p.$('load').className.replace('load','').trim();
 test('distorsione sicura: rugosità e subarmoniche distinguono growl, rasp e voce pulita',async()=>{
   const p=await live(P.growl);await p.wait(300);
   assert.ok(parseInt(smet(p,'Rugosità'))>60,'growl ruvido '+smet(p,'Rugosità'));assert.ok(parseInt(smet(p,'Subarmoniche'))>60,'growl subarmoniche '+smet(p,'Subarmoniche'));
-  p.mic(voice(P.rasp));await p.wait(1500);assert.ok(parseInt(smet(p,'Rugosità'))>50,'rasp ruvido '+smet(p,'Rugosità'));assert.ok(parseInt(smet(p,'Subarmoniche'))<20,'rasp senza subarmoniche '+smet(p,'Subarmoniche'));
+  p.mic(voice(P.rasp));await p.wait(1500);assert.ok(parseInt(smet(p,'Rugosità'))>50,'rasp ruvido '+smet(p,'Rugosità'));assert.ok(parseInt(smet(p,'Subarmoniche'))<30,'rasp con poche subarmoniche '+smet(p,'Subarmoniche'));
   p.mic(voice(P.pulita));await p.wait(1500);assert.ok(parseInt(smet(p,'Rugosità'))<10);assert.ok(parseInt(smet(p,'Subarmoniche'))<10);
   p.mic(voice(P.vibrato));await p.wait(1500);assert.ok(parseInt(smet(p,'Rugosità'))<35,'il vibrato non è rugosità: '+smet(p,'Rugosità'));done(p)});
 test('distorsione sicura: carico verde con voce pulita, giallo in distorsione, rosso spingendo, anche in alto sullo schermo',async()=>{

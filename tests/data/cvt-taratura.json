@@ -44,6 +44,30 @@
     "PigSqueal": 10,
     "TunnelThroat": 4
    }
+  },
+  {
+   "nome": "EMO: paired modal and vocal fry scream dataset (1 cantante metal professionista)",
+   "url": "https://zenodo.org/records/18356449",
+   "licenza": "CC BY 4.0",
+   "usati": "1.040 frasi: 520 voce piena (modal) e 520 vocal fry scream, allineate a coppie",
+   "per_classe": {
+    "modal": 520,
+    "scream": 520
+   }
+  },
+  {
+   "nome": "GTSinger: A Global Multi-Technique Singing Corpus with Realistic Music Scores for All Singing Tasks (Zhang, Pan, Guo et al., Zhejiang University, NeurIPS 2024), arXiv:2409.13832",
+   "url": "https://huggingface.co/datasets/GTSinger/GTSinger",
+   "licenza": "CC BY-NC-SA 4.0 (uso non commerciale, citazione degli autori)",
+   "usati": "3.825 frasi di 20 cantanti (9 lingue), tecnica annotata parola per parola; 230.480 istanti analizzati",
+   "per_classe": {
+    "Control": 900,
+    "Breathy": 579,
+    "Falsetto": 587,
+    "Mixed_Voice": 587,
+    "Pharyngeal": 572,
+    "Paired_Speech": 600
+   }
   }
  ],
  "mediane_cvt": {
@@ -246,6 +270,79 @@
   "Rattle, Grunt e Creak non hanno sample etichettati aperti: non riconosciuti a parte",
   "Il fry di VocalSet si distingue solo col volume, che dipende dal microfono: non usato",
   "Gli scream estremi dell'EMVD hanno chiarezza bassa come la spinta: la spinta in gola non è verificabile senza sample di distorsione sana e forzata etichettati",
-  "Twang, Sob, Speech e Opera non hanno sample etichettati aperti: soglie non cambiate"
- ]
+  "Twang, Sob, Speech e Opera non hanno sample etichettati aperti: soglie non cambiate",
+  "EMO ha un solo cantante: la sua voce piena è più ruvida di quella degli altri dataset, e resta segnata distorta il 22% degli istanti (2% dopo la media di 1,5 s)."
+ ],
+ "distorsione": {
+  "formula": "sg((dB+32)/4) * sg(6.2 - 0.04*ihr + 0.242*max(shr, -40))",
+  "intercetta": 6.2,
+  "ihr": -0.04,
+  "shr": 0.242,
+  "come": "regressione logistica su istanti di voce (ihr = armoniche contro rumore in dB, shr = energia tra le armoniche in dB) di EMO, EMVD, modi CVT e VocalSet, pesi bilanciati per dataset; intercetta alzata da 4,66 a 6,2 per riconoscere le distorsioni vere come prima",
+  "istanti_segnati_distorti": {
+   "prima": {
+    "EMO modal": 0.51,
+    "EMO scream": 0.92,
+    "EMVD voce pulita": 0.09,
+    "EMVD distorte": 0.89,
+    "CVT (nessuna distorsione)": 0.045,
+    "VocalSet senza fry": 0.069
+   },
+   "dopo": {
+    "EMO modal": 0.22,
+    "EMO scream": 0.92,
+    "EMVD voce pulita": 0.06,
+    "EMVD distorte": 0.89,
+    "CVT (nessuna distorsione)": 0.009,
+    "VocalSet senza fry": 0.015
+   }
+  },
+  "nell_app_EMO_dopo_media_1_5_s": {
+   "modal prima": 0.14,
+   "modal dopo": 0.02,
+   "scream prima": 0.7,
+   "scream dopo": 0.71
+  },
+  "carico": "il contributo della distorsione al carico vocale ora cresce col volume (da -30 a -20 dBFS): una distorsione piano non conta come forte"
+ },
+ "gtsinger": {
+  "attuale_app_istanti_con_tecnica_riconosciuta": {
+   "soffiato": 0.14,
+   "falsetto (registro mostrato)": 0.41,
+   "faringeo come twang": 0.16,
+   "falsi_allarmi_su_canto_senza_tecnica": {
+    "soffiato": 0.032,
+    "falsetto": 0.247,
+    "twang": 0.089
+   }
+  },
+  "modelli_provati_cantante_escluso_con_5pct_falsi": {
+   "soffiato": {
+    "5 misure": 0.17,
+    "spettro 24 bande": 0.17,
+    "rete neurale": 0.14,
+    "confronto con la voce normale del cantante": 0.26
+   },
+   "falsetto": {
+    "5 misure": 0.19,
+    "spettro 24 bande": 0.25,
+    "rete neurale": 0.21,
+    "confronto con la voce normale": 0.37
+   },
+   "faringeo": {
+    "5 misure": 0.16,
+    "spettro 24 bande": 0.14,
+    "rete neurale": 0.11,
+    "confronto con la voce normale": 0.14
+   },
+   "voce mista": {
+    "5 misure": 0.05,
+    "spettro 24 bande": 0.11,
+    "rete neurale": 0.05,
+    "confronto con la voce normale": 0.06
+   }
+  },
+  "conclusione": "su cantanti mai visti un singolo istante non basta a riconoscere queste tecniche, nemmeno con lo spettro completo o una rete neurale; aiuta solo confrontare con la voce normale dello stesso cantante (falsetto e soffiato). Le regole dell'app per soffiato, falsetto, twang e misto restano quelle tarate su VocalSet e CVT.",
+  "limite": "le etichette sono per parola: parte di una parola 'soffiata' può essere cantata normale, quindi le percentuali sono un limite inferiore"
+ }
 }
