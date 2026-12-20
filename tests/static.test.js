@@ -18,4 +18,6 @@ test('taratura sui sample: fonti, misure e coefficienti allineati con index.html
   const m=html.match(/const CVTM=(\{[^;]+\});/);assert.ok(m,'coefficienti CVT in index.html');
   const C=Function('return '+m[1])();for(const k of ['neutral','curbing','overdrive','edge'])assert.deepEqual(C[k],D.modello_cvt.coefficienti_e_intercetta[k],k);
   assert.ok(html.includes('belt=sg('+D.qualita_estill.belt.intercetta+'-'),'intercetta del Belting');
+  const r=html.match(/const REFM=(\{[^;]+?\}),REFC/);assert.ok(r,'coefficienti della voce di riferimento');const RF=Function('return '+r[1])();
+  for(const k of ['falsetto','soff'])assert.deepEqual(RF[k],D.voce_di_riferimento.coefficienti[k],k);
   assert.ok(!/\.(wav|mp3|flac|ogg)\b/i.test(fs.readdirSync(path.join(__dirname,'data')).join(' ')),'nessun audio nel repository')});

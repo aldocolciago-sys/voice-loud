@@ -344,5 +344,46 @@
   },
   "conclusione": "su cantanti mai visti un singolo istante non basta a riconoscere queste tecniche, nemmeno con lo spettro completo o una rete neurale; aiuta solo confrontare con la voce normale dello stesso cantante (falsetto e soffiato). Le regole dell'app per soffiato, falsetto, twang e misto restano quelle tarate su VocalSet e CVT.",
   "limite": "le etichette sono per parola: parte di una parola 'soffiata' può essere cantata normale, quindi le percentuali sono un limite inferiore"
+ },
+ "voce_di_riferimento": {
+  "come": "regressioni logistiche su GTSinger: misure dell'istante meno la mediana di circa 200 istanti di canto senza tecnica dello stesso cantante (circa 20 s); pesi bilanciati; intercetta spostata per avere il 5% di falsi allarmi",
+  "misure": [
+   "H1–H2 (dB)",
+   "energia 2–4 kHz contro 80–2000 Hz (dB)",
+   "baricentro (kHz)",
+   "chiarezza",
+   "nota MIDI (solo falsetto)"
+  ],
+  "coefficienti": {
+   "falsetto": [
+    -2.441,
+    0.0351,
+    -0.076,
+    -0.2014,
+    -1.5183,
+    0.231
+   ],
+   "soff": [
+    -1.943,
+    0.0761,
+    -0.0784,
+    -0.7722,
+    -2.2629
+   ]
+  },
+  "riconosce_con_5pct_falsi_cantante_escluso": {
+   "falsetto": {
+    "con riferimento": 0.38,
+    "senza": 0.19
+   },
+   "soffiato": {
+    "con riferimento": 0.23,
+    "senza": 0.17
+   }
+  },
+  "positivi": {
+   "falsetto": "parole annotate falsetto e non soffiate, contro canto senza tecnica e voce mista",
+   "soffiato": "parole annotate soffiate e non in falsetto, contro canto senza tecnica"
+  }
  }
 }

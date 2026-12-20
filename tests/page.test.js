@@ -748,3 +748,26 @@ test('scomposizione: spettro in un istante, con brillantezza, e tocco su una bar
   tap(196*3);assert.deepEqual([...V.dx.sel],['h3'],'tocco sulla barra di H3');tap(196);assert.deepEqual([...V.dx.sel].sort(),['h1','h3']);
   p.$('cdx').dispatchEvent(new p.w.MouseEvent('click',{clientX:60,clientY:V.dx.yOf(196*5,200),bubbles:true}));assert.ok(V.dx.snap<20,'il tocco sul grafico sposta l\'istante: '+V.dx.snap);
   done(p)});
+
+// ---------- voce di riferimento ----------
+test('voce di riferimento: 20 s di voce normale salvati, poi falsetto e soffiato confrontati con la propria voce',async()=>{
+  const p=await open();p.click('rgo');assert.match(p.text('rinfo'),/Accendi prima il microfono/);
+  p.mic(voice({...P.pulita,secs:4}));p.click('mic');await p.wait(300);const V=p.w.VoiceLoud;V.REFC.ms=2500;
+  p.click('rgo');assert.match(p.text('rinfo'),/Canta normale… ancora 3 s/);await p.wait(2900);
+  assert.ok(V.vref,'riferimento salvato');assert.ok(Math.abs(V.vref.m-48)<1,'nota del riferimento '+V.vref.m);assert.ok(V.vref.n>=V.REFC.min);
+  assert.match(p.text('rinfo'),/Voce di riferimento salvata .*nota media Do2/);assert.equal(p.$('rclr').hidden,false);
+  assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-ref')).m,V.vref.m);
+  // stessa voce del riferimento: né falsetto né soffiato
+  await p.wait(300);let R=V.rules();assert.ok(R.falsetto<.2,'voce normale non è falsetto: '+R.falsetto.toFixed(2));assert.ok(R.soff<.3,'voce normale non è soffiata: '+R.soff.toFixed(2));
+  // un'ottava sopra, più sottile e meno chiara del riferimento: falsetto
+  p.mic(voice({...P.falsetto,secs:3}));await p.wait(1500);R=V.rules();assert.ok(R.falsetto>.5,'falsetto rispetto alla propria voce: '+R.falsetto.toFixed(2));
+  p.click('rclr');assert.equal(V.vref,null);assert.equal(p.w.localStorage.getItem('vl-ref'),null);assert.match(p.text('rinfo'),/Canta 20 secondi/);done(p)});
+test('voce di riferimento: senza abbastanza voce pulita non salva nulla',async()=>{
+  const p=await open();p.mic(silence(4));p.click('mic');await p.wait(300);const V=p.w.VoiceLoud;V.REFC.ms=1500;
+  p.click('rgo');await p.wait(1900);assert.equal(V.vref,null);assert.match(p.text('rinfo'),/Non ho sentito abbastanza voce pulita/);done(p)});
+test('voce di riferimento: il riferimento salvato viene ricaricato e cambia il modello del falsetto',async()=>{
+  const ref={h:4.9,sf:-22,ck:.52,clar:1,m:48,n:300,d:'20/12/2026'};
+  const p=await open({storage:{'vl-ref':JSON.stringify(ref)}});const V=p.w.VoiceLoud;assert.equal(JSON.stringify(V.vref),JSON.stringify(ref));assert.match(p.text('rinfo'),/salvata \(20\/12\/2026\)/);
+  Object.assign(V.S,{h1h2:12,sf:-30,cent:400,clar:.9,m:60,dist:0,voiced:true,db:-20});const R=V.rules();
+  const d=[12-4.9,-30+22,.4-.52,.9-1,60-48],F=V.REFM.falsetto,z=F[0]+F.slice(1).reduce((a,w,i)=>a+w*d[i],0);
+  assert.ok(Math.abs(R.falsetto-1/(1+Math.exp(-z)))<1e-9,'formula del falsetto con riferimento');done(p)});

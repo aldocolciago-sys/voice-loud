@@ -223,6 +223,8 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
     <div class="teach"><select id="tsel" aria-label="Tipo da insegnare"></select><button id="tgo">Insegna (4 s)</button><button id="tclr" style="background:var(--card);color:var(--ink);border-color:var(--line)">Cancella taratura</button></div>
     <p class="sample" id="tinfo">Scegli un tipo, premi Insegna e canta in quel modo per 4 secondi. Ripeti per almeno due tipi.</p>
     <div class="teach"><button id="ggo">Taratura guidata (5 minuti)</button></div>
+    <div class="teach"><button id="rgo">Voce di riferimento (20 s)</button><button id="rclr" style="background:var(--card);color:var(--ink);border-color:var(--line)">Cancella riferimento</button></div>
+    <p class="sample" id="rinfo">Canta 20 secondi con la tua voce normale e comoda (una melodia qualsiasi o una scala su "a"), senza tecniche. Poi falsetto e soffiato vengono confrontati con la tua voce invece che con regole generiche.</p>
     <div id="guide" hidden><p id="gtxt"></p><div class="teach"><button id="gnext">Pronto</button><button id="gskip" style="background:var(--bg);color:var(--ink);border-color:var(--line)">Salta</button><button id="gstop" style="background:var(--bg);color:var(--ink);border-color:var(--line)">Interrompi</button></div><div id="gres"></div></div>
   </section>
   <section data-tab="qualita" class="wide">
@@ -371,6 +373,7 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
         <li><b>Modalità CVT</b> (Neutral, Curbing, Overdrive, Edge): modello tarato su 3.723 vocali di quattro cantanti esperti CVT (dataset aperto dell'Università di Hannover, etichette concordate da tre insegnanti), con misure che non dipendono dal volume del microfono: H1–H2, squillo, baricentro dello spettro e nota. Su cantanti esclusi dalla taratura indovina il 65% delle modalità (a caso il 25%); gli errori sono quasi sempre tra modalità vicine (Neutral e Curbing, Curbing e Overdrive, Overdrive ed Edge). La decisione è la media degli ultimi 1,5 secondi, per non saltare da una modalità all'altra. Non è verificato sulla tua voce. Puoi insegnare all'app le quattro modalità nella taratura: con almeno due modalità insegnate usa la tua taratura. La qualità Estill indicata accanto è la più vicina secondo le ricette pubblicate, non un'equivalenza ufficiale.</li>
         <li><b>Riscaldamento e uso giornaliero</b>: il riscaldamento conta come fatto se completi almeno metà dei passi. I minuti di voce e di distorsione di oggi sono gli stessi dello storico; i limiti giornalieri li scegli tu e sono indicativi, non regole mediche.</li>
         <li><b>TA, CT e qualità vocale</b>: euristiche ispirate ai modelli Estill, con soglie provvisorie da tarare sulla tua voce.</li>
+        <li><b>Voce di riferimento</b>: 20 secondi della tua voce normale (contano solo gli istanti con voce pulita). Salvo la mediana di H1–H2, energia 2–4 kHz, baricentro dello spettro, chiarezza e nota, e riconosco falsetto e soffiato da quanto te ne allontani. Su 20 cantanti del dataset GTSinger mai visti in taratura, con il 5% di falsi allarmi, riconosce il falsetto nel 38% degli istanti (senza riferimento 19%) e il soffiato nel 23% (17%). Twang e voce mista non migliorano con il riferimento. Le etichette del dataset sono per parola, quindi queste percentuali sono prudenti.</li>
         <li><b>Dati usati per la taratura</b> (solo misure ricavate, nessun audio nell'app): A Dataset for Automatic Vocal Mode Classification (Hinrichs et al., Università di Hannover, CC BY-NC 4.0); VocalSet (Wilkins et al., ISMIR 2018, CC BY 4.0); Extreme Metal Vocals Dataset EMVD (CC BY 4.0); EMO, modal e vocal fry scream (CC BY 4.0); GTSinger (Zhang, Pan, Guo et al., Zhejiang University, NeurIPS 2024, CC BY-NC-SA 4.0), usato per verificare soffiato, falsetto, voce mista e faringeo su 20 cantanti. Uso personale e non commerciale.</li>
         <li><b>Palato molle</b>: dal solo audio non si stima in modo affidabile, per ora è disegnato sollevato e non si muove.</li>
       </ul>
@@ -590,8 +593,12 @@ function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.di
     // forte, pianissimo, parlato e fry), con le stesse misure indipendenti dal volume delle modalità CVT. Precisione bilanciata su cantanti
     // Soglia spostata per sbagliare poco: Belting riconosce il 54% dei belt con l'8% di falsi allarmi (prima il 19%, e per gli uomini mai),
     // Soffiato il 28% delle voci soffiate con il 5% di falsi allarmi (prima nessuna: la chiarezza non scende cantando soffiato).
-    belt=sg(-2.476-.057*h+.08*S.sf+1.616*ck+.02*m),airy=sg(.42+.016*h-.071*S.sf-3.446*ck-.024*m);
-  return{petto:sg((3.5-h)/1.5)*c*sg((72-m)/3),misto:Math.exp(-((h-5.5)**2)/6)*c,testa:sg((h-7)/1.5)*c*sg((S.sf+24)/3),falsetto:sg((h-9)/1.5)*sg((-22-S.sf)/3),
+    belt=sg(-2.476-.057*h+.08*S.sf+1.616*ck+.02*m),airy0=sg(.42+.016*h-.071*S.sf-3.446*ck-.024*m),
+    // Con la voce di riferimento: differenze dalla tua voce normale (GTSinger, 20 cantanti, tecnica annotata parola per parola).
+    rd=vref&&[h-vref.h,S.sf-vref.sf,ck-vref.ck,S.clar-vref.clar,m-vref.m],
+    airy=rd?sg(REFM.soff[0]+REFM.soff[1]*rd[0]+REFM.soff[2]*rd[1]+REFM.soff[3]*rd[2]+REFM.soff[4]*rd[3]):airy0,
+    fals=rd?sg(REFM.falsetto[0]+REFM.falsetto.slice(1).reduce((a,w,i)=>a+w*rd[i],0)):sg((h-9)/1.5)*sg((-22-S.sf)/3);
+  return{petto:sg((3.5-h)/1.5)*c*sg((72-m)/3),misto:Math.exp(-((h-5.5)**2)/6)*c,testa:sg((h-7)/1.5)*c*sg((S.sf+24)/3),falsetto:fals,
     damping:sg((m-77)/2)*sg((h-4)/2),belt,twang:sg((S.sf+14)/2.5)*(1-.5*belt)*sg((S.clar-.8)/.04),
     sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:Math.max(sg((.75-S.clar)/.04),airy)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5),...cvtRules(h,m)}}
 // Modalità CVT: regressione logistica tarata sul dataset aperto "A Dataset for Automatic Vocal Mode Classification" (Zenodo 14276415,
@@ -931,6 +938,22 @@ function dbHud(){const on=S.db>-60,v=dbNow(),u=dbUnit(),cal=dbCalOn(),st=dbStats
   $('dbintro').textContent=cal?'Livello sonoro della voce in dB(A) stimati, tarati col fonometro. Per una voce cantata a 30 cm: circa 70 piano, 85 forte, oltre 100 molto forte.':fsrc?'Livello della registrazione in dBFS (la taratura vale solo per il microfono dal vivo).':'Livello della voce in dBFS, relativo al microfono: 0 è il massimo registrabile. Con una taratura col fonometro diventano dB(A) stimati.';
   $('dbmet').innerHTML=[['Adesso',on?Math.round(v):'—',u],['Picco',dbPeak!=null?Math.round(dbPeak):'—',u],['Media voce ultimi 10 s',st.avg!=null?Math.round(st.avg):'—',u],['Dinamica ultimi 10 s',st.rng!=null?Math.round(st.rng):'—','dB']].map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
 function dbInfo(){$('dbinfo').textContent=dbcal?'Taratura salvata'+(dbcal.r?' (fonometro '+dbcal.r+' dB(A))':'')+': scarto '+(dbcal.o>=0?'+':'')+dbcal.o.toFixed(1)+' dB.':'Nessuna taratura: i valori sono in dBFS.'}
+// --- voce di riferimento ---
+// Regressioni logistiche su GTSinger (Zhang, Pan, Guo et al., NeurIPS 2024, CC BY-NC-SA 4.0): differenze da 20 s di canto normale dello
+// stesso cantante [H1–H2 dB, energia 2–4 kHz dB, baricentro kHz, chiarezza, nota MIDI (solo falsetto)]; intercetta per il 5% di falsi allarmi.
+// Su cantanti esclusi dalla taratura: falsetto 38% (regole generiche 19%), soffiato 23% (17%). Coefficienti: tests/data/cvt-taratura.json.
+const REFM={falsetto:[-2.441,.0351,-.076,-.2014,-1.5183,.231],soff:[-1.943,.0761,-.0784,-.7722,-2.2629]},REFC={ms:20000,min:60};
+let vref=null,RM=null;try{vref=JSON.parse(localStorage.getItem('vl-ref'))||null}catch(e){}
+const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+function refInfo(){$('rinfo').textContent=vref?'Voce di riferimento salvata ('+vref.d+'): nota media '+nname(Math.round(vref.m))+'. Falsetto e soffiato vengono confrontati con la tua voce normale.':'Canta 20 secondi con la tua voce normale e comoda (una melodia qualsiasi o una scala su "a"), senza tecniche. Poi falsetto e soffiato vengono confrontati con la tua voce invece che con regole generiche.';$('rclr').hidden=!vref}
+function refTick(now){if(!RM)return;if(S.voiced&&!fsrc&&S.h1h2!=null&&S.m!=null&&S.dist<.5)RM.s.push([S.h1h2,S.sf,S.cent/1000,S.clar,S.m]);
+  const left=Math.max(0,Math.ceil((RM.until-now)/1000));if(now<RM.until){$('rinfo').textContent='Canta normale… ancora '+left+' s';return}
+  const s=RM.s;RM=null;if(s.length<REFC.min){$('rinfo').textContent='Non ho sentito abbastanza voce pulita: riprova cantando per tutti i 20 secondi.';return}
+  vref={h:med(s.map(r=>r[0])),sf:med(s.map(r=>r[1])),ck:med(s.map(r=>r[2])),clar:med(s.map(r=>r[3])),m:med(s.map(r=>r[4])),n:s.length,d:new Date().toLocaleDateString('it-IT')};
+  try{localStorage.setItem('vl-ref',JSON.stringify(vref))}catch(e){}refInfo()}
+$('rgo').onclick=()=>{if(!running||!stream){$('rinfo').textContent='Accendi prima il microfono dal vivo, poi premi di nuovo.';return}RM={until:performance.now()+REFC.ms,s:[]};$('rinfo').textContent='Canta normale… ancora '+Math.round(REFC.ms/1000)+' s'};
+$('rclr').onclick=()=>{vref=null;RM=null;try{localStorage.removeItem('vl-ref')}catch(e){}refInfo()};
+refInfo();
 $('dbreset').onclick=()=>{dbReset();dbHud()};
 $('dbmeas').onclick=()=>{if(!running||!stream){$('dbinfo').textContent='Accendi prima il microfono dal vivo, poi premi di nuovo.';return}DBM={until:performance.now()+3000,s:[]};$('dbinfo').textContent='Misuro per 3 secondi: canta una nota tenuta a volume costante e guarda il fonometro…'};
 $('dbsave').onclick=()=>{const r=parseFloat(String($('dbref').value).replace(',','.'));
@@ -1115,9 +1138,9 @@ let heroOn=true;if(window.IntersectionObserver)new IntersectionObserver(es=>{her
 function miniHud(){const on=running&&(!heroOn||!$('histp').hidden);$('mini').hidden=!on;if(!on)return;$('mnn').textContent=$('nn').textContent;$('mhz').textContent=S.voiced?$('nit').textContent:'';$('mdb').textContent=$('dbv').textContent}
 let last=0;
 function loop(t){requestAnimationFrame(loop);if(running&&an){exTick(t);frame(t);drawSpec();classify(t)}else if(!running&&S.voiced){S.voiced=false}
-  drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t);dbTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();dbHud();pathHud(t);useHud();wHear();miniHud();last=t}}
+  drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t);dbTick(t);refTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();dbHud();pathHud(t);useHud();wHear();miniHud();last=t}}
 requestAnimationFrame(loop);
-window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},setTab,get tab(){return curTab},histShow};
+window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,setTab,get tab(){return curTab},histShow};
 // --- scomposizione: armoniche e formanti di un tratto della registrazione, da ascoltare da sole o insieme ---
 (()=>{
 const KMAX=40,FMAX=5000,SEG=20,mel=f=>Math.log(1+f/250),imel=m=>250*(Math.exp(m)-1);
