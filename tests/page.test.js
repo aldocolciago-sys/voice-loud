@@ -72,7 +72,7 @@ test('nota acuta: compare l\'avviso sui formanti poco affidabili',async()=>{
 
 const top=(p,g)=>{const t=p.d.querySelector(`#${g} .trow.top span`);return t&&t.textContent};
 for(const [prof,reg,qual,dist,cvt] of [
-  ['pulita',null,'Speech',false,'Curbing'],['falsetto','Falsetto',null,false,'Neutral'],['twang',null,'Twang',false,'Curbing'],
+  ['pulita',null,'Speech',false,'Neutral'],['curbing',null,null,false,'Curbing'],['falsetto','Falsetto',null,false,'Neutral'],['twang',null,'Twang',false,'Curbing'],
   ['belt','Petto','Belting',false,'Edge'],['soffiato',null,'Soffiato',false,'Neutral'],['distorta',null,null,true,'Overdrive'],['overdrive',null,null,false,'Overdrive']])
   test(`tipo di voce (regole generiche): ${prof}`,async()=>{
     const p=await live(P[prof]);await p.wait(600);
@@ -484,7 +484,7 @@ test('percorso CVT + Estill: fase 2 AES narrow e fase 3 con le quattro modalità
   assert.ok(await hold(p,{...P.twang,f0:262},'tw60',5000),'twang sul Do3');assert.deepEqual(lvls(p),['ok','ok','cur','lock','lock']);
   assert.match(p.text('psum'),/Fase 3 di 5: Modalità vocali CVT/);assert.match(p.text('plist'),/Curbing \(vocali UH, O, OO\)/);
   assert.equal(await hold(p,P.pressata,'cv_e',3500),false,'la voce pressata non è Edge senza spinta');
-  assert.ok(await hold(p,P.falsetto,'cv_n',5000),'Neutral');assert.ok(await hold(p,P.pulita,'cv_c',5000),'Curbing');
+  assert.ok(await hold(p,P.falsetto,'cv_n',5000),'Neutral');assert.ok(await hold(p,P.curbing,'cv_c',5000),'Curbing');
   assert.equal(await hold(p,P.growl,'cv_o',3500),false,'Overdrive distorto non vale come modalità pulita');
   assert.ok(await hold(p,P.overdrive,'cv_o',5000),'Overdrive');assert.ok(await hold(p,P.belt,'cv_e',5000),'Edge');
   assert.deepEqual(lvls(p),['ok','ok','ok','cur','lock']);done(p)});
@@ -584,6 +584,24 @@ test('decibel: taratura senza microfono o senza voce dà un messaggio, e sui fil
   p.click('stop');fileIn(p,voice({...P.pulita,secs:3}));
   await p.wait(1200);assert.match(p.text('dbv'),/dBFS$/,'file in dBFS: '+p.text('dbv'));assert.match(p.text('dbintro'),/registrazione in dBFS/);done(p)});
 
+// --- taratura sui sample CVT, VocalSet ed EMVD (tests/data/cvt-taratura.json) ---
+test('taratura: Overdrive con fondamentale debole, nota giusta e nessun avviso di sforzo',async()=>{
+  const p=await live(P.overdrive);await p.wait(600);
+  assert.equal(p.text('nn'),'Sol2','prima l\'app leggeva un\'ottava sopra');assert.equal(top(p,'tcvt'),'Overdrive');
+  assert.ok(p.w.VoiceLoud.S.press<.6,'sforzo '+p.w.VoiceLoud.S.press);await p.wait(4500);
+  assert.equal(p.$('dwarn').hidden,true,'Overdrive sano: niente "stai spingendo"');done(p)});
+test('taratura: Belting riconosciuto anche per un uomo sotto il Do3',async()=>{
+  const p=await live({...P.belt,f0:196});await p.wait(600);assert.equal(qtop(p),'Belting');done(p)});
+test('taratura: Growl se il suono è scuro, Distortion se è brillante',async()=>{
+  const p=await live(P.growl);await p.wait(600);assert.equal(smet(p,'Effetto CVT').split(' ')[0],'Growl');
+  p.mic(voice(P.rasp));await p.wait(1800);assert.equal(smet(p,'Effetto CVT').split(' ')[0],'Distortion');
+  p.mic(voice({...P.rasp,sub:.3}));await p.wait(1800);assert.equal(smet(p,'Effetto CVT').split(' ')[0],'Distortion','scream brillante con subarmoniche: prima era Growl');done(p)});
+test('taratura: la modalità CVT non salta tra Curbing e Overdrive a ogni cambio rapido (finestra di 1,5 s)',async()=>{
+  const p=await live(P.overdrive);await p.wait(1500);const A=voice(P.curbing),B=voice(P.overdrive);let changes=0,prev=top(p,'tcvt');
+  for(let i=0;i<20;i++){p.mic(i%2?B:A);for(let j=0;j<2;j++){await p.wait(100);const c=top(p,'tcvt');if(c!==prev){changes++;prev=c}}}
+  assert.ok(changes<=1,'modalità cambiata '+changes+' volte in 4 secondi');
+  p.mic(A);await p.wait(3500);assert.equal(top(p,'tcvt'),'Curbing','dopo un suono stabile la nuova modalità arriva');done(p)});
+
 // ---------- scomposizione in armoniche e formanti ----------
 const gz=(y,f,fs)=>{let r=0,i=0;for(let n=0;n<y.length;n++){r+=y[n]*Math.cos(2*Math.PI*f*n/fs);i+=y[n]*Math.sin(2*Math.PI*f*n/fs)}return 2*Math.hypot(r,i)/y.length};
 const en=y=>{let s=0;for(const v of y)s+=v*v;return s};
@@ -608,7 +626,7 @@ test('scomposizione: formanti della vocale a e F1 da solo concentra le armoniche
   assert.ok(near>8*gz(f1,130,m.fs),'F1 toglie la fondamentale');assert.ok(near>8*gz(f1,2600,m.fs),'F1 toglie gli acuti');
   const f2=V.dx.band(m,1);assert.ok(gz(f2,1170,m.fs)>4*gz(f2,650,m.fs),'F2 sta sopra F1');done(p)});
 test('scomposizione: dal riascolto apre la tab Armoniche, scegli e ascolta armoniche, formanti, originale e resto',async()=>{
-  const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.distorta,secs:2})),V=p.w.VoiceLoud;
+  const p=await open({fileMs:2000});const m=await scomponi(p,voice({f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,secs:2})),V=p.w.VoiceLoud;
   assert.ok(m,'analisi finita');assert.equal(p.$('dx').hidden,false);assert.equal(p.$('main').dataset.tab,'armo','passa alla tab Armoniche');assert.match(p.text('dxinfo'),/0:00–0:02/);
   assert.match(p.text('dxnow'),/Nota media Do2 \(130 Hz\), armoniche fino a .* formanti F1 \d+/);assert.match(p.text('dxnow'),/il resto \(aria, rumore della distorsione\) il \d+%/);
   const chips=()=>[...p.d.querySelectorAll('#dxch .dxc[data-id]')].map(b=>b.dataset.id);

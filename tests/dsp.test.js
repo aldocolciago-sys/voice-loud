@@ -27,3 +27,9 @@ test('pesatura A: valori della norma a 50 Hz, 100 Hz, 1 kHz e 10 kHz',()=>{
   const aw=V.aw;
   assert.ok(Math.abs(aw(1000))<.1,'1 kHz '+aw(1000));assert.ok(Math.abs(aw(100)+19.1)<.2,'100 Hz '+aw(100));assert.ok(Math.abs(aw(10000)+2.5)<.2,'10 kHz '+aw(10000));
   assert.ok(Math.abs(aw(50)+30.2)<.3,'50 Hz '+aw(50))});
+
+test('nota: voce piena con fondamentale debole (Overdrive, Edge) resta nell\'ottava giusta',()=>{
+  // Nei sample CVT di Overdrive la prima armonica è anche 20 dB sotto la seconda e YIN sceglieva l'ottava sopra.
+  for(const f of [146.83,196,261.63,329.63,440])for(const h1 of [-12,-20]){
+    const r=V.yin(last(voice({f0:f,tilt:-3,h1,formants:[[650,100],[1300,110],[2600,160,-10]],secs:.2})));
+    assert.ok(Math.abs(r.f/f-1)<.01,`atteso ${f} Hz con H1 ${h1} dB, trovato ${r.f.toFixed(1)}`)}});

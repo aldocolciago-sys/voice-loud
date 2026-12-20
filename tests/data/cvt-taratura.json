@@ -1,0 +1,251 @@
+{
+ "nota": "Misure ricavate da sample audio aperti, analizzati in locale con le funzioni di index.html (frame da 8192 campioni a 48 kHz, passo 800). Gli audio non sono nel repository. I sample sono di cantanti esperti, non la voce di Aldo.",
+ "fonti": [
+  {
+   "nome": "A Dataset for Automatic Vocal Mode Classification (Hinrichs et al., Leibniz Universität Hannover)",
+   "url": "https://zenodo.org/records/14276415",
+   "licenza": "CC BY-NC 4.0",
+   "usati": "3.723 vocali (microfono Behringer) di 4 cantanti esperti CVT, etichette concordate di tre insegnanti",
+   "per_classe": {
+    "Neutral": 1798,
+    "Curbing": 544,
+    "Overdrive": 557,
+    "Edge": 824
+   }
+  },
+  {
+   "nome": "VocalSet: A Singing Voice Dataset (Wilkins et al., ISMIR 2018)",
+   "url": "https://zenodo.org/records/1442513",
+   "licenza": "CC BY 4.0",
+   "usati": "1.219 file di 20 cantanti",
+   "per_classe": {
+    "belt": 205,
+    "breathy": 200,
+    "straight": 301,
+    "vibrato": 95,
+    "vocal_fry": 198,
+    "forte": 100,
+    "pp": 100,
+    "spoken": 20
+   }
+  },
+  {
+   "nome": "Extreme Metal Vocals Dataset EMVD (Nercessian et al.)",
+   "url": "https://zenodo.org/records/8406322",
+   "licenza": "CC BY 4.0",
+   "usati": "833 file valutati utilizzabili dagli autori, 27 cantanti",
+   "per_classe": {
+    "ClearVoice": 303,
+    "DeathGrowl": 182,
+    "HardcoreScream": 163,
+    "BlackShriek": 112,
+    "GrindInhale": 39,
+    "DeepGutturals": 10,
+    "PigSqueal": 10,
+    "TunnelThroat": 4
+   }
+  }
+ ],
+ "mediane_cvt": {
+  "_campi": "H1-H2 dB, squillo dB (2-4 kHz contro 80-2000 Hz), baricentro Hz, volume dBFS (stesso guadagno per tutto il dataset)",
+  "Neutral": {
+   "h1h2": 1.5,
+   "sf": -18.4,
+   "cent": 615,
+   "db": -25.9
+  },
+  "Curbing": {
+   "h1h2": -7.5,
+   "sf": -11.1,
+   "cent": 849,
+   "db": -23.7
+  },
+  "Overdrive": {
+   "h1h2": -14.8,
+   "sf": -9.5,
+   "cent": 1171,
+   "db": -14.6
+  },
+  "Edge": {
+   "h1h2": -8.0,
+   "sf": -1.4,
+   "cent": 1897,
+   "db": -18.1
+  }
+ },
+ "modello_cvt": {
+  "misure": [
+   "h1h2",
+   "sf",
+   "cent_kHz",
+   "nota_midi"
+  ],
+  "coefficienti_e_intercetta": {
+   "neutral": [
+    0.184,
+    -0.06,
+    -3.306,
+    0.035,
+    1.517
+   ],
+   "curbing": [
+    0.038,
+    -0.02,
+    -0.953,
+    0.038,
+    -0.222
+   ],
+   "overdrive": [
+    -0.117,
+    -0.002,
+    0.851,
+    -0.026,
+    0.299
+   ],
+   "edge": [
+    -0.105,
+    0.082,
+    3.407,
+    -0.048,
+    -1.594
+   ]
+  },
+  "precisione_bilanciata": {
+   "cantanti_esclusi": 0.65,
+   "nell_app_su_tutti": 0.66,
+   "regole_precedenti": 0.471,
+   "caso": 0.25
+  },
+  "confusione_nell_app": {
+   "righe": "vero Neutral, Curbing, Overdrive, Edge; colonne stimato nello stesso ordine",
+   "m": [
+    [
+     1462,
+     298,
+     26,
+     12
+    ],
+    [
+     131,
+     260,
+     99,
+     54
+    ],
+    [
+     40,
+     120,
+     321,
+     76
+    ],
+    [
+     10,
+     69,
+     108,
+     637
+    ]
+   ]
+  },
+  "precisione_per_modalita_nell_app": {
+   "Neutral": 0.81,
+   "Curbing": 0.48,
+   "Overdrive": 0.58,
+   "Edge": 0.77
+  }
+ },
+ "nota_ottava": {
+  "giusta_prima": {
+   "Neutral": 0.86,
+   "Curbing": 0.54,
+   "Overdrive": 0.49,
+   "Edge": 0.72
+  },
+  "giusta_dopo": {
+   "Neutral": 0.99,
+   "Curbing": 0.95,
+   "Overdrive": 0.97,
+   "Edge": 0.95
+  },
+  "campione": "600 vocali CVT, 150 per modalità"
+ },
+ "qualita_estill": {
+  "belt": {
+   "coefficienti": [
+    -0.057,
+    0.08,
+    1.616,
+    0.02
+   ],
+   "intercetta": -2.476,
+   "riconosciuti": 0.54,
+   "falsi": 0.08,
+   "prima": 0.19
+  },
+  "soffiato": {
+   "coefficienti": [
+    0.016,
+    -0.071,
+    -3.446,
+    -0.024
+   ],
+   "intercetta": 0.42,
+   "riconosciuti": 0.28,
+   "falsi": 0.05,
+   "prima": 0.0
+  },
+  "misure": [
+   "h1h2",
+   "sf",
+   "cent_kHz",
+   "nota_midi"
+  ]
+ },
+ "effetti": {
+  "growl_se_baricentro_sotto_hz": 750,
+  "growl_vs_scream_bilanciata": 0.78,
+  "con_subarmoniche_prima": 0.56,
+  "distorsione_rilevata_momenti": {
+   "DeathGrowl": 0.94,
+   "BlackShriek": 0.92,
+   "ClearVoice_falsi": 0.05
+  }
+ },
+ "sforzo": {
+  "soglia_h1h2_db": -24,
+  "prima_db": -2,
+  "momenti_overdrive_cvt_segnalati_prima": 0.64,
+  "h1h2_overdrive_percentili_1_5_25_50": [
+   -27.9,
+   -23.2,
+   -18.6,
+   -13.1
+  ],
+  "momenti_overdrive_cvt_segnalati_dopo": 0.015
+ },
+ "finestra": {
+  "secondi": 1.5,
+  "precisione": "invariata entro 1 punto",
+  "cambi_punteggi_grezzi_al_secondo": {
+   "media_esponenziale": 0.66,
+   "finestra": 0.2
+  },
+  "cambi_etichette_mostrate_al_secondo_con_tenuta_600ms": {
+   "prima": [
+    0.094,
+    0.142
+   ],
+   "dopo": [
+    0.083,
+    0.129
+   ]
+  },
+  "nota": "la tenuta di 600 ms già presente toglieva gran parte dei salti; gli errori rimasti sono sistematici"
+ },
+ "limiti": [
+  "Sample di cantanti esperti (4 per CVT, due uomini), non la voce di Aldo",
+  "Curbing è la modalità più difficile: spesso vista a metà tra Neutral e Overdrive",
+  "Rattle, Grunt e Creak non hanno sample etichettati aperti: non riconosciuti a parte",
+  "Il fry di VocalSet si distingue solo col volume, che dipende dal microfono: non usato",
+  "Gli scream estremi dell'EMVD hanno chiarezza bassa come la spinta: la spinta in gola non è verificabile senza sample di distorsione sana e forzata etichettati",
+  "Twang, Sob, Speech e Opera non hanno sample etichettati aperti: soglie non cambiate"
+ ]
+}

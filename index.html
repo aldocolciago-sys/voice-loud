@@ -230,7 +230,7 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
     <div class="load" id="load"><div><span class="sample">Carico vocale</span> <b id="loadt">—</b></div><div class="lbar" aria-label="Carico vocale: verde basso, giallo medio, rosso alto"><i id="loadn"></i></div><span class="sample" id="loadh">Verde: carico basso. Giallo: distorsione forte, tienila breve. Rosso: stai spingendo o sei in distorsione da troppo tempo.</span></div>
     <dl class="met" id="smet"></dl>
     <p class="sample" id="spsig"></p>
-    <p class="sample">Soglie euristiche, non verificate sulla tua voce e non una diagnosi. Rugosità: rumore tra le armoniche e voce poco periodica a volume alto. Subarmoniche: energia a metà della nota (tipica del growl). Sforzo: corde molto chiuse (H1–H2 sotto −2 dB) con volume alto. Il carico unisce sforzo, volume, distorsione e minuti di distorsione forte. L'avviso di affaticamento arriva dopo 3 minuti di distorsione forte, la pausa dopo 5 minuti di voce distorta o 20 minuti di voce, e si azzerano con 2 minuti di silenzio. Se senti dolore, bruciore o raucedine che resta, fermati.</p>
+    <p class="sample">Soglie euristiche, non verificate sulla tua voce e non una diagnosi. Rugosità: rumore tra le armoniche e voce poco periodica a volume alto. Subarmoniche: energia a metà della nota (tipica del growl). Sforzo: corde molto chiuse (H1–H2 sotto −24 dB) con volume alto; con −2 dB scattava nel 64% dei momenti di Overdrive sano dei cantanti CVT. Il carico unisce sforzo, volume, distorsione e minuti di distorsione forte. L'avviso di affaticamento arriva dopo 3 minuti di distorsione forte, la pausa dopo 5 minuti di voce distorta o 20 minuti di voce, e si azzerano con 2 minuti di silenzio. Se senti dolore, bruciore o raucedine che resta, fermati.</p>
   </section>
   <section data-tab="qualita" class="wide" id="dbsec">
     <h2>Decibel</h2>
@@ -360,13 +360,13 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
         <li><b>Twang / formante del cantante</b>: energia tra 2 e 4 kHz rispetto al resto. Il restringimento ariepiglottico è dedotto da questo, non misurato.</li>
         <li><b>Formanti</b> (LPC): attendibili sotto circa 350 Hz di fondamentale; sulle note acute si confondono con le armoniche.</li>
         <li><b>Altezza della laringe</b>: dedotta dalla lunghezza stimata del tratto vocale rispetto alla calibrazione. Cambia anche con le labbra, quindi è un'ipotesi.</li>
-        <li><b>Tipo di voce</b>: senza taratura uso regole generiche su H1–H2, energia 2–4 kHz, chiarezza, volume, altezza della nota e della laringe. Sono indicazioni, non una diagnosi: petto/misto e testa/falsetto si confondono facilmente. Con la taratura l'app confronta la tua voce con gli esempi che le hai cantato tu, ed è molto più affidabile.</li>
-        <li><b>Effetti CVT (Distortion, Growl)</b>: misuro il rumore tra un'armonica e l'altra e le subarmoniche (metà della nota) quando il volume è alto. Riconosce che la voce è distorta e la chiama Distortion; se ci sono molte subarmoniche la chiama Growl. Non distingue da dove nasce (false corde, cartilagini aritenoidi, epiglottide), quindi Rattle, Grunt e Creak non sono riconosciuti a parte. Nella taratura puoi insegnare la tua distorsione come tipo a sé. Se la distorsione fa male o ti lascia rauco, fermati.</li>
+        <li><b>Tipo di voce</b>: senza taratura uso regole generiche su H1–H2, energia 2–4 kHz, chiarezza, volume, altezza della nota e della laringe. Belting e Soffiato sono tarati sui sample del dataset aperto VocalSet (riconosciuti il 54% dei belt e il 28% delle voci soffiate, con l'8% e il 5% di falsi allarmi). Sono indicazioni, non una diagnosi: petto/misto e testa/falsetto si confondono facilmente. Con la taratura l'app confronta la tua voce con gli esempi che le hai cantato tu, ed è molto più affidabile.</li>
+        <li><b>Effetti CVT (Distortion, Growl)</b>: misuro il rumore tra un'armonica e l'altra e le subarmoniche (metà della nota) quando il volume è alto. Riconosce che la voce è distorta; la chiama Growl se il suono è scuro (baricentro dello spettro sotto 750 Hz) e Distortion se è brillante. La soglia viene dai sample del dataset aperto EMVD: distingue i death growl dagli scream nel 78% dei casi (con le subarmoniche, usate prima, solo nel 56%). Non distingue da dove nasce (false corde, cartilagini aritenoidi, epiglottide), quindi Rattle, Grunt e Creak non sono riconosciuti a parte. Nella taratura puoi insegnare la tua distorsione come tipo a sé. Se la distorsione fa male o ti lascia rauco, fermati.</li>
         <li><b>Carico vocale</b> (verde, giallo, rosso): somma pesata di sforzo delle corde, volume, rugosità e subarmoniche, più un aumento dopo minuti di distorsione forte. Le soglie sono euristiche scelte su voci sintetiche: misura l'impegno, non il danno. Distorsioni fatte bene sopra le corde (false corde, ariepiglottici) possono restare in giallo a lungo senza problemi, una voce pulita ma spinta va in rosso.</li>
         <li><b>Spinta in gola</b>: solo mentre distorci, cerco quattro segnali: nota instabile (oscillazioni rapide e irregolari oltre circa 20 cents, il vibrato regolare non conta), volume che va e viene o crolla (oltre circa 2 dB di variazione in poco più di un secondo), rumore irregolare (voce periodica meno del 60%) e corde troppo chiuse con volume alto. Se i segnali durano circa 3 secondi ti propongo 30 secondi di pausa in silenzio; il tempo si ferma se canti. Soglie scelte su voci sintetiche: una frase con crescendo forte può sembrare spinta.</li>
         <li><b>Squillo</b>: lo stesso rapporto tra l'energia 2–4 kHz e quella 80–2000 Hz usato per il twang, da 0% a 100% (sopra il 60% è squillante). Il picco è la frequenza più forte in quella zona, di solito la "formante del cantante". Se lo squillo è alto ma le corde sono molto chiuse e il volume alto, lo segnalo come squillo con spinta.</li>
         <li><b>Percorso CVT + Estill</b>: cinque fasi ricavate da fonti pubbliche sui due metodi (Complete Vocal Technique di Cathrine Sadolin ed Estill Voice Training), non dal testo dei libri. Gli obiettivi a tempo contano i secondi in cui la condizione resta vera (una pausa di oltre 0,4 secondi azzera il conteggio) e valgono solo col microfono dal vivo. Gli obiettivi a giorni contano i giorni diversi in cui hai segnato almeno una figura della fase. Belting: voce piena con H1–H2 basso, squillo, volume alto e nota da Do3 in su. "Senza spinta" significa spinta in gola sotto il 40% e sforzo sotto il 60%. I progressi restano salvati in questo browser; quelli del vecchio percorso a livelli non valgono più.</li>
-        <li><b>Modalità CVT</b> (Neutral, Curbing, Overdrive, Edge): stima euristica, non verificata sulla tua voce. Neutral: corde sottili (H1–H2 alto), voce con aria o volume molto basso. Curbing: voce non Neutral a volume medio. Overdrive: volume alto con poco squillo, fino a circa Do4. Edge: volume alto con squillo forte (twang distinto), o volume alto sopra il Do4. Il volume è in dBFS, quindi dipende dal microfono e dalla distanza. Puoi insegnare all'app le quattro modalità nella taratura: con almeno due modalità insegnate usa la tua taratura. La qualità Estill indicata accanto è la più vicina secondo le ricette pubblicate, non un'equivalenza ufficiale.</li>
+        <li><b>Modalità CVT</b> (Neutral, Curbing, Overdrive, Edge): modello tarato su 3.723 vocali di quattro cantanti esperti CVT (dataset aperto dell'Università di Hannover, etichette concordate da tre insegnanti), con misure che non dipendono dal volume del microfono: H1–H2, squillo, baricentro dello spettro e nota. Su cantanti esclusi dalla taratura indovina il 65% delle modalità (a caso il 25%); gli errori sono quasi sempre tra modalità vicine (Neutral e Curbing, Curbing e Overdrive, Overdrive ed Edge). La decisione è la media degli ultimi 1,5 secondi, per non saltare da una modalità all'altra. Non è verificato sulla tua voce. Puoi insegnare all'app le quattro modalità nella taratura: con almeno due modalità insegnate usa la tua taratura. La qualità Estill indicata accanto è la più vicina secondo le ricette pubblicate, non un'equivalenza ufficiale.</li>
         <li><b>Riscaldamento e uso giornaliero</b>: il riscaldamento conta come fatto se completi almeno metà dei passi. I minuti di voce e di distorsione di oggi sono gli stessi dello storico; i limiti giornalieri li scegli tu e sono indicativi, non regole mediche.</li>
         <li><b>TA, CT e qualità vocale</b>: euristiche ispirate ai modelli Estill, con soglie provvisorie da tarare sulla tua voce.</li>
         <li><b>Palato molle</b>: dal solo audio non si stima in modo affidabile, per ora è disegnato sollevato e non si muove.</li>
@@ -507,6 +507,10 @@ function yin(x){const W=x.length>>1,tmin=Math.max(2,Math.floor(sr/1400)),tmax=Ma
   for(let t=tmin;t<=tmax;t++){if(yd[t]<.15){while(t<tmax&&yd[t+1]<yd[t])t++;best=t;break}}
   if(best<0){let m=9;for(let t=tmin;t<=tmax;t++)if(yd[t]<m){m=yd[t];best=t}}
   {const h=Math.round(best/2);if(h-2>=tmin){let mi=h;for(let t=h-2;t<=h+2;t++)if(yd[t]<yd[mi])mi=t;if(yd[mi]<.5&&yd[mi]<yd[best]+.35)best=mi}}
+  // Controllo dell'ottava sotto: nelle voci piene (Overdrive, Edge, belting) la prima armonica è debole e YIN sceglie l'ottava sopra.
+  // Se la periodicità trovata non è già quasi perfetta e il periodo doppio è molto più periodico (meno di 0,2 volte la distanza) uso quello.
+  // Tarato su 600 sample CVT: nota nell'ottava giusta dal 49–86% al 95–100% secondo la modalità.
+  {const t2=best*2;if(t2+2<=tmax){let mi=t2;for(let t=t2-2;t<=t2+2;t++)if(yd[t]<yd[mi])mi=t;if(yd[best]>.03&&yd[mi]<yd[best]*.2)best=mi}}
   const a=yd[best-1],b=yd[best],c=yd[best+1],den=a-2*b+c,sh=den?.5*(a-c)/den:0;return{f:sr/(best+sh),clar:cl(1-b,0,1)}}
 function lpc(x){const n=Math.floor(x.length/dec),fs=sr/dec,y=new Float64Array(n),p=18;
   for(let i=0;i<n;i++){let s=0;for(let k=0;k<dec;k++)s+=x[i*dec+k];y[i]=s/dec}
@@ -537,7 +541,9 @@ function frame(now){
   S.db=sm(S.db,db,.35);{if(!AW||AW.length!==fd.length)AW=awt();let pf=0,pa=0;for(let i=1;i<fd.length;i++){const q=10**(fd[i]/10);pf+=q;pa+=q*AW[i]}const k=pa>0&&pf>0?10*Math.log10(pa/pf):0;S.dbaRaw=db+k;S.dba=sm(S.dba,db+k,.35)}
   const p=yin(x),voiced=db>-55&&(p.clar>.55||(db>-32&&p.clar>.35))&&p.f>60&&p.f<1400;S.voiced=voiced;S.clar=sm(S.clar,p.clar,.2);
   let m=null;
-  if(voiced){{let ev=0,od=0;for(let k=1;k<=16&&k*p.f<5000;k++){const q=10**(pk(k*p.f)/10);k%2?od+=q:ev+=q}if(p.f*2<1400&&ev>od*2.5)p.f*=2}
+  // Voci distorte (chiarezza sotto 0,85): YIN tende a prendere la subarmonica; se le armoniche pari dominano raddoppio la nota.
+  // Solo per queste: sulle voci pulite piene (Overdrive, Edge) la stessa regola sbagliava ottava nel 14–51% dei sample CVT.
+  if(voiced){if(p.clar<.85){let ev=0,od=0;for(let k=1;k<=16&&k*p.f<5000;k++){const q=10**(pk(k*p.f)/10);k%2?od+=q:ev+=q}if(p.f*2<1400&&ev>od*2.5)p.f*=2}
     if(S.f0&&Math.abs(Math.log2(p.f/S.f0))>.3)S.f0=p.f;S.f0=sm(S.f0||p.f,p.f,.5);m=69+12*Math.log2(S.f0/440);S.m=m;
     {const hd=pk(S.f0)-pk(2*S.f0);if(isFinite(hd))S.h1h2=sm(S.h1h2,hd,.2)}
     {const P=f=>10**(pk(f)/10);let hp=0,ip=0;for(let k=1;k<=8&&k*S.f0<4500;k++){hp+=P(k*S.f0);ip+=P((k+.5)*S.f0)}const ihr=10*Math.log10((hp+1e-20)/(ip+1e-20)),shr=10*Math.log10((P(.5*S.f0)+P(1.5*S.f0)+1e-20)/(P(S.f0)+P(2*S.f0)+1e-20));if(isFinite(ihr))S.ihr=sm(S.ihr,ihr,.2);if(isFinite(shr))S.shr=sm(S.shr,shr,.2)}
@@ -573,16 +579,30 @@ const TS={};let train={};try{train=JSON.parse(localStorage.getItem('vl-train')||
 let teach=null;
 const lyv=()=>S.vtl?(S.vtl-base)*12:0;
 function vec(){return[(S.m??60)/8,(S.h1h2??6)/3,S.sf/4,S.clar*20,S.db/6,lyv()/6,S.cent/400,(S.ihr??25)/4,(S.shr??-25)/4]}
-function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.dist),ly=lyv(),belt=sg((3-h)/1.5)*sg((S.sf+17)/3)*sg((S.db+28)/4)*sg((m-60)/3);
+function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.dist),ly=lyv(),ck=S.cent/1000,
+    // Belting e Soffiato: regressioni logistiche tarate su VocalSet (Zenodo 1442513, 20 cantanti: belt e breathy contro voce dritta, vibrato,
+    // forte, pianissimo, parlato e fry), con le stesse misure indipendenti dal volume delle modalità CVT. Precisione bilanciata su cantanti
+    // Soglia spostata per sbagliare poco: Belting riconosce il 54% dei belt con l'8% di falsi allarmi (prima il 19%, e per gli uomini mai),
+    // Soffiato il 28% delle voci soffiate con il 5% di falsi allarmi (prima nessuna: la chiarezza non scende cantando soffiato).
+    belt=sg(-2.476-.057*h+.08*S.sf+1.616*ck+.02*m),airy=sg(.42+.016*h-.071*S.sf-3.446*ck-.024*m);
   return{petto:sg((3.5-h)/1.5)*c*sg((72-m)/3),misto:Math.exp(-((h-5.5)**2)/6)*c,testa:sg((h-7)/1.5)*c*sg((S.sf+24)/3),falsetto:sg((h-9)/1.5)*sg((-22-S.sf)/3),
-    damping:sg((m-77)/2)*sg((h-4)/2),belt,twang:sg((S.sf+14)/2.5)*(1-.5*belt),
-    sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:sg((.75-S.clar)/.04)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5),...cvtRules(h,m)}}
-function cvtRules(h,m){const N=Math.max(sg((h-8.5)/1.2),sg((.8-S.clar)/.04)*(1-S.dist),sg((-28-S.db)/2)),M=1-N,L=sg((S.db+18)/2),T=sg((S.tw-.75)/.06),hi=sg((72.5-m)/1);
-  return{neutral:N,curbing:M*(1-L),overdrive:M*L*(1-T)*hi,edge:M*L*(T+(1-T)*(1-hi))}}
+    damping:sg((m-77)/2)*sg((h-4)/2),belt,twang:sg((S.sf+14)/2.5)*(1-.5*belt)*sg((S.clar-.8)/.04),
+    sob:sg((ly-6)/3)*(S.vib?1:.35)*c,soff:Math.max(sg((.75-S.clar)/.04),airy)*(1-S.dist),dist:S.dist,speech:.55*sg((-15-S.sf)/3)*Math.exp(-((h-4)**2)/20)*c*sg((S.db+30)/5),...cvtRules(h,m)}}
+// Modalità CVT: regressione logistica tarata sul dataset aperto "A Dataset for Automatic Vocal Mode Classification" (Zenodo 14276415,
+// 3.723 vocali di 4 cantanti esperti CVT, etichette concordate da tre insegnanti). Misure indipendenti dal volume del microfono:
+// H1–H2 (dB), energia 2–4 kHz contro 80–2000 Hz (dB), baricentro dello spettro (kHz) e nota (MIDI). Precisione bilanciata 65% su cantanti
+// esclusi dalla taratura (a caso 25%, le precedenti regole a mano 47%); gli errori sono quasi tutti tra modalità vicine. Coefficienti: tests/data/cvt-taratura.json.
+const CVTM={neutral:[.184,-.060,-3.306,.035,1.517],curbing:[.038,-.020,-.953,.038,-.222],overdrive:[-.117,-.002,.851,-.026,.299],edge:[-.105,.082,3.407,-.048,-1.594]};
+function cvtRules(h,m){const x=[h,S.sf,S.cent/1000,m],z={};let t=0;for(const k of CVT){const w=CVTM[k];z[k]=Math.exp(w[4]+w[0]*x[0]+w[1]*x[1]+w[2]*x[2]+w[3]*x[3]);t+=z[k]}
+  for(const k of CVT)z[k]/=t;return z}
 function trained(){const ks=Object.keys(train);if(ks.length<2)return null;const v=vec(),o={};ks.forEach(k=>{if(train[k].length!==v.length){o[k]=0;return}const d=train[k].reduce((a,x,i)=>a+(x-v[i])**2,0);o[k]=Math.exp(-d/8)});const mx=Math.max(...Object.values(o))||1;ks.forEach(k=>o[k]/=mx);return o}
+// Decisione su una finestra di 1,5 secondi (media dei punteggi, il silenzio conta zero). Sui sample CVT e VocalSet la precisione resta
+// uguale (±1 punto): gli errori sono sistematici, non salti. I punteggi grezzi cambiano vincitore 0,20 volte al secondo invece di 0,66;
+// con la tenuta di 600 ms di settle() le etichette mostrate cambiano circa il 10% in meno (da 0,09–0,14 a 0,08–0,13 al secondo).
+const TW=[],TWIN=1500;
 function classify(now){if(teach){if(S.voiced){teach.s.push(vec())}if(now>teach.until){if(teach.s.length>20){const n=teach.s.length;train[teach.k]=teach.s[0].map((_,i)=>teach.s.reduce((a,x)=>a+x[i],0)/n);try{localStorage.setItem('vl-train',JSON.stringify(train))}catch(e){}$('tinfo').textContent='Imparato: '+TY.find(t=>t[0]===teach.k)[1]+'. Tipi insegnati: '+Object.keys(train).length+'.';if(teach.guided)setTimeout(()=>gAfter(true))}else{$('tinfo').textContent='Non ho sentito abbastanza voce, riprova cantando più a lungo.';if(teach.guided)setTimeout(()=>gAfter(false))}teach=null;buildTypes()}}
   if(chk){const tr=trained();if(S.voiced&&tr){let b=null;for(const k in tr)if(!b||tr[k]>tr[b])b=k;chk.c[b]=(chk.c[b]||0)+1;chk.n++}if(now>chk.until)gAfterCheck()}
-  const tr=trained(),R=S.voiced?rules():{},r=S.voiced?(tr?{...tr}:R):{};if(S.voiced&&tr&&cvtTr()<2)CVT.forEach(k=>r[k]=R[k]);TY.forEach(([k,,g])=>TS[k]=sm(TS[k]||0,r[k]||0,.12))}
+  const tr=trained(),R=S.voiced?rules():{},r=S.voiced?(tr?{...tr}:R):{};if(S.voiced&&tr&&cvtTr()<2)CVT.forEach(k=>r[k]=R[k]);TW.push([now,r]);while(TW.length&&now-TW[0][0]>TWIN)TW.shift();TY.forEach(([k])=>{let s=0;for(const e of TW)s+=e[1][k]||0;TS[k]=s/TW.length})}
 function buildTypes(){const tr=Object.keys(train).length>=2,row=([k,l,g])=>(!tr||train[k]||(g==='c'&&cvtTr()<2))?`<div class="trow${train[k]?' tr':''}" id="r-${k}"><span>${l}</span><div><b></b></div></div>`:'';
   $('treg').innerHTML=TY.filter(t=>t[2]==='r').map(row).join('');$('tqual').innerHTML=TY.filter(t=>t[2]==='q').map(row).join('');$('tdist').innerHTML=TY.filter(t=>t[2]==='d').map(row).join('');$('tcvt').innerHTML=TY.filter(t=>t[2]==='c').map(row).join('');
   $('tmode').textContent=tr?'Modalità: la tua taratura ('+Object.keys(train).length+' tipi). Confronto la voce con quello che mi hai insegnato.':'Modalità: regole generiche. Per risultati migliori insegna all\'app la tua voce qui sotto.'}
@@ -598,7 +618,8 @@ function top(g){return cur[g]}
 function drawTypes(){TY.forEach(([k])=>{const e=document.getElementById('r-'+k);if(e)e.querySelector('b').style.width=Math.round((TS[k]||0)*100)+'%'});
   ['r','q','c'].forEach(g=>{const t=top(g);TY.forEach(x=>{if(x[2]===g){const e=document.getElementById('r-'+x[0]);if(e)e.classList.toggle('top',!!t&&t[0]===x[0])}})});
   const c=S.voiced&&top('c');$('tcvth').textContent=c?CVTH[c[0]]:'Canta per vedere la modalità CVT stimata e la qualità Estill più vicina.'}
-const cvtIs=k=>{const b=S.voiced&&best('c');return!!b&&b[0]===k&&(TS[k]||0)>.5};
+// Soglia 0,4: con 0,5 sui sample CVT il Curbing passava solo nel 23% dei momenti (il modello lo vede spesso a metà tra Neutral e Overdrive), con 0,4 nel 46%.
+const cvtIs=k=>{const b=S.voiced&&best('c');return!!b&&b[0]===k&&(TS[k]||0)>.4};
 function modeOf(){if(!S.voiced)return['—','Tipo di voce stimato'];const a=top('r'),b=top('q'),c=top('c');return[[c&&c[1],a&&a[1],b&&b[1],(TS.dist||0)>.5&&'Distortion'].filter(Boolean).join(' · ')||'Incerto',Object.keys(train).length>=2?'Secondo la tua taratura':'Stima con regole generiche (ipotesi)']}
 
 const fits=new Map();
@@ -779,10 +800,13 @@ function ptEnd(){const p=pt;$('ptest').disabled=false;if(p.n<20){ptFail('Non ho 
 const SES={voice:0,dist:0,distSince:0,heavy:0,heavySince:0,sincePause:0,quiet:0,press:0,last:0,strain:0,strainTot:0};
 // Spinta in gola durante la distorsione: nota instabile (oscillazioni rapide e irregolari sopra i 20 cents), volume che va e viene o crolla
 // (deviazione oltre 2,2 dB in 1,2 s), rumore irregolare (periodicità sotto il 60%) e corde troppo chiuse (lo stesso "sforzo" di sopra).
+let jitS=null;
 function strainOf(now){const K={inst:0,coll:0,chaos:0,press:S.press||0};
   const w=RB.filter(r=>now-r[0]<=600&&r[1]!=null);S.jit=null;S.dbsd=null;
   if(w.length>=12){const med=w.map(r=>r[1]).sort((a,b)=>a-b)[w.length>>1],m=w.map(r=>r[1]).filter(v=>Math.abs(v-med)<1.5);
-    if(m.length>=12){let q=0,n=0;for(let i=2;i<m.length-2;i++){const a=(m[i-2]+m[i-1]+m[i]+m[i+1]+m[i+2])/5;q+=((m[i]-a)*100)**2;n++}S.jit=Math.sqrt(q/n);K.inst=sg((S.jit-20)/4)}}
+    if(m.length>=12){let q=0,n=0;for(let i=2;i<m.length-2;i++){const a=(m[i-2]+m[i-1]+m[i]+m[i+1]+m[i+2])/5;q+=((m[i]-a)*100)**2;n++}S.jit=Math.sqrt(q/n);jitS=sm(jitS,S.jit,.15)}}
+  // Media del jitter nel tempo: con pochi frame (telefono lento) la stima istantanea balla e faceva scattare la spinta per un attimo.
+  if(S.jit==null&&w.length<12)jitS=null;K.inst=jitS==null?0:sg((jitS-20)/4);
   const v=RB.filter(r=>now-r[0]<=1200&&r[1]!=null).map(r=>r[2]);
   if(v.length>=20){const mu=v.reduce((a,b)=>a+b)/v.length;S.dbsd=Math.sqrt(v.reduce((a,b)=>a+(b-mu)**2,0)/v.length);K.coll=sg((S.dbsd-2.2)/.4)}
   K.chaos=sg((.6-S.clar)/.03);return K}
@@ -804,8 +828,8 @@ $('restend').onclick=()=>{REST=null;SES.strain=0;$('rest').hidden=true};
 // Carico: soglie euristiche (verde sotto 0,35, giallo fino a 0,65, rosso sopra). Sforzo pesa più della distorsione.
 const LOADT=[.35,.65],lvOf=v=>v<LOADT[0]?'basso':v<LOADT[1]?'medio':'alto';
 function safety(now){const dt=SES.last?Math.min(.1,(now-SES.last)/1000):0;SES.last=now;
-  S.press=S.voiced?sg((-2-(S.h1h2??6))/1.2)*sg((S.db+20)/3):0;SES.press=S.press>.6?SES.press+dt:Math.max(0,SES.press-dt*2);
-  S.dtype=S.voiced&&S.dist>.5?((S.shr??-40)>-12?'growl':'rasp'):null;
+  S.press=S.voiced?sg((-24-(S.h1h2??6))/1.5)*sg((S.db+20)/3):0;SES.press=S.press>.6?SES.press+dt:Math.max(0,SES.press-dt*2);
+  S.dtype=S.voiced&&S.dist>.5?(S.cent<750?'growl':'rasp'):null;
   const gate=sg((S.db+30)/3);
   S.rough=S.voiced&&S.ihr!=null?cl(Math.max(sg((26-S.ihr)/3),(.95-S.clar)/.35),0,1)*sg((.95-S.clar)/.03)*gate:0;
   S.subh=S.voiced&&S.shr!=null?sg((S.shr+14)/3)*gate:0;
