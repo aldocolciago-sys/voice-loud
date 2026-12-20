@@ -638,7 +638,8 @@ test('scomposizione: dal riascolto apre la tab Armoniche, scegli e ascolta armon
   const chips=()=>[...p.d.querySelectorAll('#dxch .dxc[data-id]')].map(b=>b.dataset.id);
   assert.deepEqual(chips().filter(i=>i[0]==='h'),Array.from({length:12},(_,i)=>'h'+(i+1)),'prime 12 armoniche');assert.ok(chips().includes('f1')&&chips().includes('f2'));assert.ok(chips().includes('o')&&chips().includes('r'));
   assert.match(p.d.querySelector('[data-id="h2"]').textContent,/^H2 260 Hz · −?\d+ dB$/);assert.match(p.d.querySelector('[data-id="h1"]').textContent,/· 0 dB$/,'la più forte vale 0 dB');
-  assert.deepEqual([...V.dx.sel],['h1'],'H1 scelta all\'inizio');assert.equal(p.d.querySelector('[data-id="h1"]').getAttribute('aria-pressed'),'true');
+  assert.deepEqual([...V.dx.sel],['n'],'la tua nota scelta all\'inizio');assert.equal(p.d.querySelector('[data-id="n"]').getAttribute('aria-pressed'),'true');
+  p.d.querySelector('[data-id="n"]').click();p.d.querySelector('[data-id="h1"]').click();assert.deepEqual([...V.dx.sel],['h1']);
   p.click('dxplay');assert.equal(V.dx.playing,true);assert.equal(p.text('dxplay'),'Ferma');assert.match(p.text('dxnow'),/Stai ascoltando: H1 \(130 Hz\) \(alzata allo stesso volume/);
   let pl=V.dx.played;assert.equal(p.st.buffers.at(-1).rate,24000);assert.equal(p.st.buffers.at(-1).data.length,pl.y.length);
   assert.ok(Math.abs(Math.max(...pl.y.map(Math.abs))-.9)<.01,'stesso volume: picco 0,9');assert.ok(gz(pl.y,130,24000)>100*gz(pl.y,260,24000));
@@ -717,3 +718,33 @@ test('vista anatomica: riceve i valori solo quando la sua tab è aperta',async()
   f.contentWindow.VoceVista={set:x=>calls.push(x),rest:()=>calls.push('rest')};
   p.mic(voice(P.pulita));p.click('mic');await p.wait(1200);assert.equal(calls.length,0,'tab Dal vivo: nessun lavoro per la vista nascosta');
   p.click('tab-corpo');await p.wait(800);assert.ok(calls.some(c=>typeof c==='object'),'tab Anatomia: la vista segue la voce');done(p)});
+
+// spettro di una vocale "u" cantata vera (Curbing, Fa3): ampiezza e fase delle prime 10 armoniche misurate su un sample aperto (Hinrichs et al., Zenodo 14276415).
+// H2 e H4 sono più forti di H1: prima della correzione la scomposizione trovava la nota un'ottava sopra.
+const UU=[[0.00933,0.514],[0.03115,-2.101],[0.01211,1.089],[0.01458,-2.719],[0.00146,1.109],[0.00065,-1.087],[0.00047,-1.967],[0.00063,2.796],[0.00086,-0.263],[0.00053,3.129]];
+const uu=(f0,vib=0,secs=1.5,sr=48000)=>{const N=sr*secs,x=new Float32Array(N);let ph=0;for(let i=0;i<N;i++){ph+=2*Math.PI*f0*2**(vib*Math.sin(2*Math.PI*5.5*i/sr)/1200)/sr;let v=0;UU.forEach(([a,q],k)=>v+=a*Math.cos((k+1)*ph+q));x[i]=v*8}return x};
+test('scomposizione: con H2 più forte di H1 (vocale u vera) la nota resta all\'ottava giusta',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;
+  for(const [f0,vib] of [[186.7,0],[186.7,50],[110,0],[110,50]]){const m=await V.dx.analyze(uu(f0,vib),48000);assert.ok(Math.abs(m.fmed/f0-1)<.01,`${f0} Hz vibrato ${vib}: trovato ${m.fmed.toFixed(1)}`);
+    const h1=V.dx.synth(m,[1]);assert.ok(Math.abs(gz(h1,f0,m.fs)/gz(m.x,f0,m.fs)-1)<.1||vib,'H1 è la vera fondamentale')}
+  done(p)});
+test('scomposizione: la tua nota segue la fondamentale con un timbro udibile dal telefono',async()=>{
+  const p=await open();const V=p.w.VoiceLoud,m=await V.dx.analyze(voice({...P.pulita,f0:98,secs:2}),48000),n=V.dx.tone(m),all=V.dx.synth(m,Array.from({length:40},(_,i)=>i+1));
+  const a=[1,2,3,4].map(k=>gz(n,98*k,m.fs));assert.ok(Math.abs(a[1]/a[0]-.5)<.03&&Math.abs(a[3]/a[0]-.25)<.03,'armoniche 1/k sulla nota: '+a.map(v=>v.toFixed(4)));
+  assert.ok(gz(n,49,m.fs)<a[0]/100&&gz(n,147/2*3,m.fs)<a[0]/100,'nessuna energia fuori dalle armoniche della nota');
+  assert.ok(Math.abs(Math.sqrt(en(n)/en(all))-1)<.1,'stesso volume delle armoniche vere');
+  const v=await V.dx.analyze(voice({...P.vibrato,secs:2}),48000),w=await V.dx.analyze(V.dx.tone(v),v.fs);let worst=0,cnt=0;
+  for(let j=10;j<v.J-10;j++)if(v.vo[j]&&w.vo[j]){cnt++;worst=Math.max(worst,Math.abs(1200*Math.log2(w.f0[j]/v.f0[j])))}
+  assert.ok(cnt>v.J*.8&&worst<20,`segue il vibrato di 60 cents istante per istante: scarto massimo ${worst.toFixed(1)} cents su ${cnt} istanti`);
+  done(p)});
+test('scomposizione: spettro in un istante, con brillantezza, e tocco su una barra per scegliere l\'armonica',async()=>{
+  const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.twang,secs:2})),V=p.w.VoiceLoud;
+  assert.ok(V.dx.snap>=0&&m.vo[V.dx.snap],'istante iniziale in una parte cantata');
+  await p.wait(200);assert.match(p.text('dxst'),/^Spettro a 0:0\d \(Sol2, 196 Hz\) · brillantezza −?\d+ dB \(2–4 kHz rispetto a 0–1 kHz\)$/);
+  const tw=parseInt(p.text('dxst').match(/brillantezza (−?\d+)/)[1].replace('−','-'));
+  const q=await open({fileMs:2000});await scomponi(q,voice({...P.pulita220,secs:2}));await q.wait(200);const pu=parseInt(q.text('dxst').match(/brillantezza (−?\d+)/)[1].replace('−','-'));
+  assert.ok(tw>pu+8,`twang più brillante della voce pulita: ${tw} contro ${pu} dB`);done(q);
+  p.click('dxnone');const tap=f=>p.$('cdxs').dispatchEvent(new p.w.MouseEvent('click',{clientX:V.dx.xOf(f,360),bubbles:true}));
+  tap(196*3);assert.deepEqual([...V.dx.sel],['h3'],'tocco sulla barra di H3');tap(196);assert.deepEqual([...V.dx.sel].sort(),['h1','h3']);
+  p.$('cdx').dispatchEvent(new p.w.MouseEvent('click',{clientX:60,clientY:V.dx.yOf(196*5,200),bubbles:true}));assert.ok(V.dx.snap<20,'il tocco sul grafico sposta l\'istante: '+V.dx.snap);
+  done(p)});
