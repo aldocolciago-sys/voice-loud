@@ -7,7 +7,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pages=new Set();
 function closeAll(){for(const w of pages){try{w.close()}catch(e){}}pages.clear()}
 async function open(opt={}){
-  const wl={req:0,rel:0},errors=[],feed={sig:new Float32Array(48000),mic:new Float32Array(48000),pos:0},files={},st={mic:opt.mic??'ok',decodeFails:false,rec:opt.recorder!==false,tones:[],starts:[]};
+  const wl={req:0,rel:0},errors=[],feed={sig:new Float32Array(48000),mic:new Float32Array(48000),pos:0},files={},st={mic:opt.mic??'ok',decodeFails:false,rec:opt.recorder!==false,tones:[],starts:[],buffers:[]};
   const dom=new JSDOM(HTML,{url:'https://test.local/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
     if(opt.storage)for(const[k,v]of Object.entries(opt.storage))w.localStorage.setItem(k,v);
     w.ResizeObserver=class{constructor(cb){this.cb=cb}observe(e){w.setTimeout(()=>this.cb([{target:e}]),0)}disconnect(){}};
@@ -21,7 +21,8 @@ async function open(opt={}){
       connect(){}disconnect(){}}
     w.AudioContext=class{constructor(){this.sampleRate=48000;this.state='running';this.destination={}}get currentTime(){return w.performance.now()/1000}resume(){}createAnalyser(){return new An()}
       createMediaStreamSource(){feed.sig=feed.mic;feed.pos=0;return{connect(){},disconnect(){}}}
-      async decodeAudioData(buf){if(st.decodeFails)throw new Error('bad');return{duration:files.next.length/48000,data:files.next}}
+      async decodeAudioData(buf){if(st.decodeFails)throw new Error('bad');const d=files.next;return{duration:d.length/48000,data:d,sampleRate:48000,length:d.length,numberOfChannels:1,getChannelData:()=>d}}
+      createBuffer(ch,n,rate){const d=new Float32Array(n);st.buffers.push({rate,data:d});return{sampleRate:rate,length:n,duration:n/rate,numberOfChannels:ch,data:d,getChannelData:()=>d,copyToChannel(a){d.set(a)}}}
       createOscillator(){const o={type:'',frequency:{value:0},connect(){},start(){st.tones.push(o.frequency.value)},stop(){}};return o}
       createGain(){return{gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){}}}
       createBufferSource(){const s={buffer:null,onended:null,connect(){},disconnect(){},start(when,off){off=off||0;st.starts.push(off);feed.sig=s.buffer.data;feed.pos=Math.round(off*48000)%feed.sig.length;s.t=w.setTimeout(()=>s.onended&&s.onended(),Math.max(0,(opt.fileMs||2500)-off*1000))},stop(){w.clearTimeout(s.t);s.onended&&s.onended()}};return s}};
