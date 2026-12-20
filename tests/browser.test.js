@@ -17,6 +17,9 @@ test.after(async()=>{await browser?.close();server?.close()});
 async function page(w,h,mobile){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,permissions:['microphone'],acceptDownloads:true});
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/fonts\.(googleapis|gstatic)/.test(m.text()))errs.push(m.text())});
   await pg.goto(url);return{pg,ctx,errs}}
+// Tab e pannello Storico: i controlli delle altre tab non sono visibili finché non si apre la loro tab.
+const tab=(pg,t)=>pg.click('#tab-'+t);
+async function storico(pg){if(await pg.evaluate(()=>document.getElementById('histp').hidden))await pg.click('#hbtn');await pg.waitForSelector('#histp',{state:'visible'})}
 
 test('telefono 360px: nessuno sbordamento orizzontale e pulsanti grandi abbastanza',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
@@ -33,18 +36,19 @@ test('telefono: il microfono vero (finto) canta un La2 (220 Hz) e l\'app lo rico
   const hz=parseFloat(await pg.textContent('#hz'));assert.ok(Math.abs(hz/220-1)<.01,'Hz '+hz);
   await pg.waitForTimeout(1500);await pg.screenshot({path:path.join(ROOT,'test-results','telefono-microfono.png'),fullPage:true});
   await pg.click('#rec');await pg.waitForTimeout(2200);await pg.click('#rec');
-  await pg.waitForSelector('#recs .rrow');
+  await storico(pg);await pg.waitForSelector('#recs .rrow');
   const [dl]=await Promise.all([pg.waitForEvent('download'),pg.click('#recs .rrow a')]);
   assert.match(dl.suggestedFilename(),/^voiceloud-\d{8}-\d{4}\.(webm|m4a|ogg)$/);
   const size=fs.statSync(await dl.path()).size;assert.ok(size>2000,'file registrato troppo piccolo: '+size);
-  await pg.reload();await pg.waitForSelector('#recs .rrow');assert.equal(await pg.locator('#recs .rrow').count(),1,'la registrazione resta dopo il ricaricamento');
+  await pg.reload();await storico(pg);await pg.waitForSelector('#recs .rrow');assert.equal(await pg.locator('#recs .rrow').count(),1,'la registrazione resta dopo il ricaricamento');
   await pg.click('#recs [data-a]');await pg.waitForFunction(()=>document.getElementById('st').textContent==='Analisi registrazione');
   await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
-  await pg.click('#stop');await pg.click('#recs [data-d]');await pg.click('#recs [data-d]');await pg.waitForSelector('#recs .empty');
+  assert.equal(await pg.evaluate(()=>document.getElementById('histp').hidden),true,'Riascolta chiude lo Storico per mostrare l\'analisi');
+  await pg.click('#stop');await storico(pg);await pg.click('#recs [data-d]');await pg.click('#recs [data-d]');await pg.waitForSelector('#recs .empty');
   assert.deepEqual(errs,[]);await ctx.close()});
 
 test('vista anatomica: si carica nell\'app in modalità incorporata e segue la voce',async()=>{
-  const {pg,ctx,errs}=await page(390,844,true);
+  const {pg,ctx,errs}=await page(390,844,true);await tab(pg,'corpo');
   await pg.waitForFunction(()=>{const f=document.getElementById('anat');return f.contentWindow&&f.contentWindow.VoceVista},null,{timeout:8000});
   assert.equal(await pg.evaluate(()=>document.getElementById('anat').hidden),false,'resta visibile la vista anatomica');
   const hidden=await pg.evaluate(()=>{const d=document.getElementById('anat').contentDocument,h=d.querySelector('h1');return !h||getComputedStyle(h).display==='none'});assert.ok(hidden,'titolo della vista nascosto in modalità incorporata');
@@ -66,7 +70,7 @@ test('app installabile: il service worker si registra e la pagina si apre senza 
 
 test('telefono: esercizio guidato vero, con nota di riferimento suonata e il microfono finto che canta La2',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await pg.selectOption('#xsel','scala5');await pg.selectOption('#xstart','57');await pg.selectOption('#xspd','veloce');
+  await tab(pg,'allena');await pg.selectOption('#xsel','scala5');await pg.selectOption('#xstart','57');await pg.selectOption('#xspd','veloce');
   await pg.click('#xgo');await pg.waitForFunction(()=>!document.getElementById('xhud').hidden);
   assert.match(await pg.textContent('#xhud'),/Ascolta: La2/);
   await pg.waitForFunction(()=>/Bersaglio/.test(document.getElementById('xhud').textContent),null,{timeout:5000});
@@ -99,7 +103,7 @@ const blank=(pg,id)=>pg.evaluate(i=>{const c=document.getElementById(i),d=c.getC
 test('telefono: registra, riascolta con grafico sincronizzato e tocco per spostarsi',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
-  await pg.click('#rec');await pg.waitForTimeout(3000);await pg.click('#rec');await pg.waitForSelector('#recs .rrow');
+  await pg.click('#rec');await pg.waitForTimeout(3000);await pg.click('#rec');await storico(pg);await pg.waitForSelector('#recs .rrow');
   assert.match(await pg.textContent('#recs .rrow small'),/La2–La2/);
   await pg.click('#recs [data-a]');await pg.waitForFunction(()=>!document.getElementById('pb').hidden);
   const tr=await pg.evaluate(()=>window.VoiceLoud.player.track);const sung=tr.m.filter(v=>v!=null);
@@ -108,7 +112,7 @@ test('telefono: registra, riascolta con grafico sincronizzato e tocco per sposta
   await pg.waitForTimeout(1200);assert.ok(await blank(pg,'cpb')>500,'il grafico del riascolto è disegnato');
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
   const small=await pg.evaluate(()=>[...document.querySelectorAll('#pb button')].filter(e=>e.getBoundingClientRect().height<44).map(e=>e.id));assert.deepEqual(small,[]);
-  await pg.locator('.hero').screenshot({path:path.join(ROOT,'test-results','telefono-riascolto.png')});
+  await pg.locator('#dock').screenshot({path:path.join(ROOT,'test-results','telefono-riascolto.png')});
   await pg.click('#pbplay');assert.equal(await pg.textContent('#st'),'In pausa');
   const box=await pg.locator('#cpb').boundingBox();await pg.mouse.click(box.x+box.width*.1,box.y+box.height/2);
   const off=await pg.evaluate(()=>window.VoiceLoud.player.off);assert.ok(off<1,'tocco vicino all\'inizio: '+off);
@@ -120,7 +124,7 @@ test('telefono: registra, riascolta con grafico sincronizzato e tocco per sposta
 test('telefono: lo storico si riempie cantando e i grafici si vedono',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
   await pg.evaluate(()=>localStorage.setItem('vl-days',JSON.stringify({'2026-12-10':{v:600,x:60,h:20,n:{50:30,62:12},dv:1500,dt:60,es:0,en:0},'2026-12-12':{v:900,x:240,h:100,n:{45:10,64:3},dv:900,dt:60,es:150,en:2}})));
-  await pg.reload();await pg.click('#mic');await pg.waitForTimeout(6500);await pg.click('#stop');
+  await pg.reload();await pg.click('#mic');await pg.waitForTimeout(6500);await pg.click('#stop');await storico(pg);
   const t=await pg.textContent('#hsum');assert.match(t,/^Oggi: voce 0:0[5-7], distorta 0:00 · estensione La2–La2 \(0 semitoni\)/);
   for(const id of ['chr','chi','chd'])assert.ok(await blank(pg,id)>300,'grafico '+id);
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
@@ -129,7 +133,7 @@ test('telefono: lo storico si riempie cantando e i grafici si vedono',async()=>{
 
 test('telefono: esercizio di intonazione vero, nota suonata e La2 cantato intonato',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await pg.selectOption('#xsel','eco5');await pg.selectOption('#xstart','57');await pg.selectOption('#xspd','veloce');
+  await tab(pg,'allena');await pg.selectOption('#xsel','eco5');await pg.selectOption('#xstart','57');await pg.selectOption('#xspd','veloce');
   await pg.click('#xgo');await pg.waitForFunction(()=>/Ascolta: La2 1\/5/.test(document.getElementById('xhud').textContent),null,{timeout:5000});
   await pg.waitForFunction(()=>/Bersaglio La2 1\/5 · tu [+-]?\d+ c intonata/.test(document.getElementById('xhud').textContent),null,{timeout:5000});
   await pg.screenshot({path:path.join(ROOT,'test-results','telefono-intonazione.png')});
@@ -140,7 +144,7 @@ test('telefono: esercizio di intonazione vero, nota suonata e La2 cantato intona
 
 test('telefono: riscaldamento, percorso e squillo con il microfono vero, senza sbordare',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await pg.click('#wgo');await pg.waitForFunction(()=>!document.getElementById('wnow').hidden&&document.getElementById('st').textContent==='Microfono attivo');
+  await tab(pg,'allena');await pg.click('#wgo');await pg.waitForFunction(()=>!document.getElementById('wnow').hidden&&document.getElementById('st').textContent==='Microfono attivo');
   assert.match(await pg.textContent('#wph'),/passo 1 di 6: Respirazione/);
   await pg.waitForFunction(()=>/Percorso: Tieni una nota pulita/.test(document.getElementById('phud').textContent),null,{timeout:8000});
   await pg.waitForFunction(()=>/^Squillo \d+%$/.test(document.getElementById('ringc').textContent),null,{timeout:5000});
@@ -150,11 +154,34 @@ test('telefono: riscaldamento, percorso e squillo con il microfono vero, senza s
   await pg.screenshot({path:path.join(ROOT,'test-results','telefono-percorso-in-alto.png')});
   await pg.locator('#wu').screenshot({path:path.join(ROOT,'test-results','telefono-riscaldamento.png')});
   await pg.locator('#path').screenshot({path:path.join(ROOT,'test-results','telefono-percorso.png')});
-  await pg.locator('#ring').screenshot({path:path.join(ROOT,'test-results','telefono-squillo.png')});
-  await pg.click('#wstop');assert.equal(await pg.textContent('#wres'),'Riscaldamento interrotto.');
+  await tab(pg,'qualita');await pg.locator('#ring').screenshot({path:path.join(ROOT,'test-results','telefono-squillo.png')});
+  await tab(pg,'allena');await pg.click('#wstop');assert.equal(await pg.textContent('#wres'),'Riscaldamento interrotto.');
   await pg.evaluate(()=>{window.VoiceLoud.SES.strain=5});await pg.evaluate(()=>{window.VoiceLoud.S.strainK={inst:1,coll:0,chaos:0,press:0}});
   await pg.waitForFunction(()=>!document.getElementById('spbox').hidden);await pg.click('#sprest');
   await pg.waitForFunction(()=>!document.getElementById('rest').hidden);
   const sw2=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw2<=360,'larghezza con la pausa '+sw2);
   await pg.locator('.hero').screenshot({path:path.join(ROOT,'test-results','telefono-pausa.png')});
+  assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);
+  const tabs=await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t));
+  assert.deepEqual(tabs,['live','qualita','corpo','allena'],'tab visibili (Armoniche compare solo quando ha una sezione)');
+  await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
+  await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
+  for(const t of tabs){await tab(pg,t);
+    assert.equal(await pg.evaluate(()=>document.getElementById('main').dataset.tab),t);
+    const shown=await pg.evaluate(()=>[...document.querySelectorAll('main>section')].filter(s=>getComputedStyle(s).display!=='none').length);assert.ok(shown>=2,t+': sezioni visibili '+shown);
+    await pg.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await pg.waitForTimeout(150);
+    for(const id of ['rec','replay','hbtn','stop']){const b=await pg.locator('#'+id).boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=780&&b.height>=44,t+': #'+id+' visibile in fondo allo schermo '+JSON.stringify(b))}
+    const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,t+': larghezza '+sw);
+    const small=await pg.evaluate(()=>[...document.querySelectorAll('button,.file,select')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.id||e.textContent));assert.deepEqual(small,[],t+': pulsanti sotto 44px');
+    const cover=await pg.evaluate(()=>{const d=document.getElementById('dock').getBoundingClientRect(),v=[...document.querySelectorAll('main>section')].filter(s=>getComputedStyle(s).display!=='none'),m=v[v.length-1].getBoundingClientRect();return m.bottom-d.top});
+    assert.ok(cover<=0,t+': l\'ultima sezione non resta sotto la barra ('+cover+')');
+    assert.equal(await pg.evaluate(()=>document.getElementById('mini').hidden),false,t+': nota piccola nella barra quando la nota grande è fuori schermo');
+    await pg.screenshot({path:path.join(ROOT,'test-results',`telefono-tab-${t}.png`)});}
+  await storico(pg);assert.equal(await pg.locator('#recs .rrow').count(),1);assert.ok(await pg.locator('#prog').isVisible(),'progressi nello Storico');
+  await pg.screenshot({path:path.join(ROOT,'test-results','telefono-storico.png')});
+  await pg.keyboard.press('Escape');assert.equal(await pg.evaluate(()=>document.getElementById('histp').hidden),true,'Esc chiude lo Storico');
+  await pg.reload();assert.equal(await pg.evaluate(()=>document.getElementById('main').dataset.tab),'allena','la tab scelta resta dopo il ricaricamento');
   assert.deepEqual(errs,[]);await ctx.close()});
