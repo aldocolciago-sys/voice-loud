@@ -30,10 +30,10 @@
    }
   },
   {
-   "nome": "Extreme Metal Vocals Dataset EMVD (Nercessian et al.)",
+   "nome": "EMVD dataset: a dataset of extreme vocal distortion techniques used in heavy metal (Tailleur, Pinquier, Millot, Vogel, Lagrange, CBMI 2024)",
    "url": "https://zenodo.org/records/8406322",
    "licenza": "CC BY 4.0",
-   "usati": "833 file valutati utilizzabili dagli autori, 27 cantanti",
+   "usati": "823 file valutati utilizzabili dagli autori (authors_rank >= 1), 27 cantanti; la versione 1.1 (Zenodo 17813678, dic 2025) ha lo stesso audio e aggiunge solo trascrizioni e lingua",
    "per_classe": {
     "ClearVoice": 303,
     "DeathGrowl": 182,
