@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voice Loud</title>
 <link rel="icon" href="data:,">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#0f1218">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -388,6 +388,13 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
     <p class="h">Restano salvate in questo browser del telefono. Riascolta mostra nella barra in basso la registrazione intera con nota, volume e distorsione, e la riga bianca segue l'ascolto: tocca il grafico per spostarti. Scarica le salva come file.</p>
     <div id="recs"></div>
     <label class="file">Analizza un file audio<input type="file" id="file" accept="audio/*"></label>
+  </section>
+  <section id="bksec">
+    <h2>Copia di sicurezza</h2>
+    <p class="h">Salva in un file registrazioni, progressi, tarature e impostazioni. Aprilo poi da qui per riportare tutto in questo browser, su un altro telefono o a un nuovo indirizzo dell'app (ogni indirizzo ha i suoi dati).</p>
+    <button id="bkx">Salva copia</button>
+    <label class="file">Ripristina da una copia<input type="file" id="bki" accept=".json,application/json"></label>
+    <p class="sample" id="bkm" aria-live="polite"></p>
   </section>
   <section id="prog">
     <h2>I tuoi progressi</h2>
@@ -1299,6 +1306,30 @@ $('cdxs').onclick=e=>{if(!M)return;const j=snapAt();if(j<0||!M.vo[j])return;cons
 (function tick(){requestAnimationFrame(tick);if(!M||$('dx').hidden)return;if(dsrc&&running)stopDx();if(dsrc||dirty){draw();drawSnap()}})();
 window.VoiceLoud.dx={analyze,synth,band,get model(){return M},get sel(){return SEL},get played(){return played},get playing(){return!!dsrc},get mode(){return mode},yOf,xOf,tone,get snap(){return snapJ}};
 })();
+
+// Copia di sicurezza: localStorage 'vl-*' e registrazioni (audio in base64) in un file JSON, e ripristino.
+{
+const b64=buf=>{const a=new Uint8Array(buf);let t='';for(let i=0;i<a.length;i+=32768)t+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(t)};
+const unb64=t=>{const x=atob(t),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a};
+const readText=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsText(f)});
+async function makeBackup(){const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('vl-'))ls[k]=localStorage.getItem(k)}
+  const recs=[];for(const r of await allRecs())recs.push({id:r.id,dur:r.dur,track:r.track||null,type:r.blob.type||'audio/webm',audio:b64(await r.blob.arrayBuffer())});
+  return{app:'voiceloud',v:1,saved:new Date().toISOString(),ls,recs}}
+async function restoreBackup(o){if(!o||o.app!=='voiceloud'||typeof o.ls!=='object'||!Array.isArray(o.recs))throw new Error('formato');
+  let nk=0,nr=0;for(const[k,v]of Object.entries(o.ls))if(k.startsWith('vl-')&&typeof v==='string'){localStorage.setItem(k,v);nk++}
+  const have=new Set((await allRecs()).map(r=>r.id));
+  for(const x of o.recs){if(!x||typeof x.id!=='number'||have.has(x.id)||typeof x.audio!=='string')continue;
+    const r={id:x.id,dur:+x.dur||0,blob:new Blob([unb64(x.audio)],{type:x.type||'audio/webm'}),track:x.track||null};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);nr++}
+  await renderRecs();return{nk,nr}}
+const bm=t=>$('bkm').textContent=t;
+$('bkx').onclick=async()=>{bm('Preparo la copia…');try{const o=await makeBackup(),d=new Date(),u=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download='voiceloud-copia-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  bm('Copia salvata: '+o.recs.length+' registrazioni e '+Object.keys(o.ls).length+' impostazioni.')}catch(e){bm('Non sono riuscito a preparare la copia.')}};
+$('bki').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const n=await restoreBackup(JSON.parse(await readText(f)));bm('Ripristinate '+n.nr+' registrazioni e '+n.nk+' impostazioni. Ricarico l\'app per applicarle…');if(!window.VoiceLoud.noReload)setTimeout(()=>location.reload(),1500)}
+  catch(err){bm('Questo file non è una copia di Voice Loud.')}};
+window.VoiceLoud.backup={make:makeBackup,restore:restoreBackup};
+}
 }
 </script>
 </body>

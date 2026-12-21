@@ -21,3 +21,17 @@ test('taratura sui sample: fonti, misure e coefficienti allineati con index.html
   const r=html.match(/const REFM=(\{[^;]+?\}),REFC/);assert.ok(r,'coefficienti della voce di riferimento');const RF=Function('return '+r[1])();
   for(const k of ['falsetto','soff'])assert.deepEqual(RF[k],D.voce_di_riferimento.coefficienti[k],k);
   assert.ok(!/\.(wav|mp3|flac|ogg)\b/i.test(fs.readdirSync(path.join(__dirname,'data')).join(' ')),'nessun audio nel repository')});
+
+test('login con Cloudflare Access: il manifest viaggia col cookie di accesso',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
+  assert.match(h,/rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"/)});
+test('login con Cloudflare Access: il service worker non salva mai il rimando al login né gli errori',async()=>{
+  const vm=require('vm');const L={},puts=[];let next;
+  const self={addEventListener:(t,f)=>L[t]=f,skipWaiting(){},clients:{claim(){}}};
+  const ctx={self,location:{origin:'https://app.test'},URL,caches:{open:async()=>({put:(q,r)=>puts.push(r)}),match:async()=>'copia'},fetch:async()=>next};
+  vm.runInNewContext(fs.readFileSync(R('sw.js'),'utf8'),ctx);
+  const go=async r=>{next=r;let out;L.fetch({request:{url:'https://app.test/',method:'GET'},respondWith:p=>out=p});const v=await out;await new Promise(s=>setTimeout(s,0));return v};
+  const ok={ok:true,status:200,type:'basic',redirected:false,clone(){return'clone'}};
+  assert.equal(await go(ok),ok);assert.equal(puts.length,1,'la pagina vera si salva');
+  for(const r of [{ok:false,status:0,type:'opaqueredirect',redirected:false},{ok:true,status:200,type:'basic',redirected:true},{ok:false,status:403,type:'basic',redirected:false},{ok:true,status:200,type:'opaque',redirected:false}])
+    assert.equal(await go({...r,clone(){return'clone'}}).then(x=>x.type),r.type);
+  assert.equal(puts.length,1,'rimando al login, errori e risposte di altri siti non finiscono nella copia offline')});
