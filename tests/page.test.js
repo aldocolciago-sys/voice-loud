@@ -612,25 +612,26 @@ test('taratura: la modalità CVT non salta tra Curbing e Overdrive a ogni cambio
 const gz=(y,f,fs)=>{let r=0,i=0;for(let n=0;n<y.length;n++){r+=y[n]*Math.cos(2*Math.PI*f*n/fs);i+=y[n]*Math.sin(2*Math.PI*f*n/fs)}return 2*Math.hypot(r,i)/y.length};
 const en=y=>{let s=0;for(const v of y)s+=v*v;return s};
 async function scomponi(p,x){fileIn(p,x);await p.wait(300);p.click('pbdx');for(let i=0;i<100&&!p.w.VoiceLoud.dx.model;i++)await p.wait(100);return p.w.VoiceLoud.dx.model}
-test('scomposizione: H1 da sola è la nota con la sua ampiezza vera, senza la seconda armonica',async()=>{
+test('scomposizione: H1 ritagliata dalla registrazione ha l\'ampiezza vera, senza la seconda armonica',async()=>{
   const p=await open();const V=p.w.VoiceLoud,x=voice({...P.pulita,secs:2}),m=await V.dx.analyze(x,48000);
-  assert.ok(Math.abs(m.fmed/130-1)<.005,'nota '+m.fmed);assert.equal(m.fs,24000,'lavoro a 24 kHz');assert.ok(m.Kmax>=35,'armoniche fino a 5 kHz: '+m.Kmax);
-  for(const k of[1,2,3,6]){const h=V.dx.synth(m,[k]),a=gz(h,k*130,m.fs),o=gz(m.x,k*130,m.fs);
+  assert.ok(Math.abs(m.fmed/130-1)<.005,'nota '+m.fmed);assert.equal(m.fs0,48000,'si ascolta a piena qualità');assert.ok(m.Kmax>=35,'armoniche fino a 5 kHz: '+m.Kmax);
+  for(const k of[1,2,3,6]){const h=V.dx.render(m,['h'+k]),a=gz(h,k*130,48000),o=gz(x,k*130,48000);
     assert.ok(Math.abs(a/o-1)<.03,`H${k}: ampiezza ${a} invece di ${o}`);
-    for(const j of[k-1,k+1])if(j>0)assert.ok(gz(h,j*130,m.fs)<a/300,`H${k} contiene l'armonica ${j}`)}
+    for(const j of[k-1,k+1])if(j>0)assert.ok(gz(h,j*130,48000)<a/300,`H${k} contiene l'armonica ${j}`)}
   done(p)});
-test('scomposizione: le armoniche seguono il vibrato e il resto è piccolo su voce pulita, grande su voce distorta',async()=>{
+test('scomposizione: armoniche + resto ridanno l\'originale, le armoniche seguono il vibrato e il resto è piccolo su voce pulita, grande su voce distorta',async()=>{
   const p=await open();const V=p.w.VoiceLoud,ALL=Array.from({length:40},(_,i)=>i+1);
-  const resto=async prof=>{const m=await V.dx.analyze(voice({...prof,secs:2}),48000),s=V.dx.synth(m,ALL),r=m.x.map((v,i)=>v-s[i]);return 10*Math.log10(en(r)/en(m.x))};
+  const resto=async prof=>{const x=voice({...prof,secs:2}),m=await V.dx.analyze(x,48000),s=V.dx.render(m,ALL.map(k=>'h'+k)),r=V.dx.render(m,['r']);
+    let e=0;for(let i=0;i<x.length;i++)e=Math.max(e,Math.abs(s[i]+r[i]-x[i]));assert.ok(e<1e-5,'armoniche + resto = originale esatto: scarto '+e);return 10*Math.log10(en(r)/en(x))};
   const pul=await resto(P.pulita),vib=await resto(P.vibrato),dis=await resto(P.distorta);
   assert.ok(pul<-25,'voce pulita: resto '+pul.toFixed(1)+' dB');assert.ok(vib<-20,'vibrato di 60 cents seguito: resto '+vib.toFixed(1)+' dB');
   assert.ok(dis>-15,'voce distorta (rumore): resto '+dis.toFixed(1)+' dB');done(p)});
 test('scomposizione: formanti della vocale a e F1 da solo concentra le armoniche vicine a 700 Hz',async()=>{
   const p=await open();const V=p.w.VoiceLoud,m=await V.dx.analyze(voice({...P.pulita,secs:2}),48000);
   assert.ok(Math.abs(m.fmeds[0]/700-1)<.15,'F1 '+m.fmeds[0]);assert.ok(Math.abs(m.fmeds[1]/1200-1)<.15,'F2 '+m.fmeds[1]);
-  const f1=V.dx.band(m,0),near=Math.max(gz(f1,650,m.fs),gz(f1,780,m.fs));
-  assert.ok(near>8*gz(f1,130,m.fs),'F1 toglie la fondamentale');assert.ok(near>8*gz(f1,2600,m.fs),'F1 toglie gli acuti');
-  const f2=V.dx.band(m,1);assert.ok(gz(f2,1170,m.fs)>4*gz(f2,650,m.fs),'F2 sta sopra F1');done(p)});
+  const f1=V.dx.render(m,['f1']),near=Math.max(gz(f1,650,48000),gz(f1,780,48000));
+  assert.ok(near>8*gz(f1,130,48000),'F1 toglie la fondamentale');assert.ok(near>8*gz(f1,2600,48000),'F1 toglie gli acuti');
+  const f2=V.dx.render(m,['f2']);assert.ok(gz(f2,1170,48000)>4*gz(f2,650,48000),'F2 sta sopra F1');done(p)});
 test('scomposizione: dal riascolto apre la tab Armoniche, scegli e ascolta armoniche, formanti, originale e resto',async()=>{
   const p=await open({fileMs:2000});const m=await scomponi(p,voice({f0:130,tilt:-8,amp:.4,noise:.5,sub:.06,secs:2})),V=p.w.VoiceLoud;
   assert.ok(m,'analisi finita');assert.equal(p.$('dx').hidden,false);assert.equal(p.$('main').dataset.tab,'armo','passa alla tab Armoniche');assert.match(p.text('dxinfo'),/0:00–0:02/);
@@ -638,19 +639,22 @@ test('scomposizione: dal riascolto apre la tab Armoniche, scegli e ascolta armon
   const chips=()=>[...p.d.querySelectorAll('#dxch .dxc[data-id]')].map(b=>b.dataset.id);
   assert.deepEqual(chips().filter(i=>i[0]==='h'),Array.from({length:12},(_,i)=>'h'+(i+1)),'prime 12 armoniche');assert.ok(chips().includes('f1')&&chips().includes('f2'));assert.ok(chips().includes('o')&&chips().includes('r'));
   assert.match(p.d.querySelector('[data-id="h2"]').textContent,/^H2 260 Hz · −?\d+ dB$/);assert.match(p.d.querySelector('[data-id="h1"]').textContent,/· 0 dB$/,'la più forte vale 0 dB');
-  assert.deepEqual([...V.dx.sel],['n'],'la tua nota scelta all\'inizio');assert.equal(p.d.querySelector('[data-id="n"]').getAttribute('aria-pressed'),'true');
-  p.d.querySelector('[data-id="n"]').click();p.d.querySelector('[data-id="h1"]').click();assert.deepEqual([...V.dx.sel],['h1']);
+  assert.deepEqual([...V.dx.sel],['h1'],'H1 vera scelta all\'inizio, non la nota guida sintetica');assert.equal(p.d.querySelector('[data-id="h1"]').getAttribute('aria-pressed'),'true');
+  assert.match(p.text('dxch'),/Suono guida sintetico \(non è la tua voce\)/);
   p.click('dxplay');assert.equal(V.dx.playing,true);assert.equal(p.text('dxplay'),'Ferma');assert.match(p.text('dxnow'),/Stai ascoltando: H1 \(130 Hz\) \(alzata allo stesso volume/);
-  let pl=V.dx.played;assert.equal(p.st.buffers.at(-1).rate,24000);assert.equal(p.st.buffers.at(-1).data.length,pl.y.length);
-  assert.ok(Math.abs(Math.max(...pl.y.map(Math.abs))-.9)<.01,'stesso volume: picco 0,9');assert.ok(gz(pl.y,130,24000)>100*gz(pl.y,260,24000));
+  let pl=V.dx.played;assert.equal(p.st.buffers.at(-1).rate,48000,'stessa qualità della registrazione');assert.equal(p.st.buffers.at(-1).data.length,pl.y.length);
+  assert.ok(Math.abs(Math.max(...pl.y.map(Math.abs))-.9)<.01,'stesso volume: picco 0,9');assert.ok(gz(pl.y,130,48000)>100*gz(pl.y,260,48000));
   p.click('dxplay');assert.equal(V.dx.playing,false);assert.equal(p.text('dxplay'),'Ascolta la selezione');
   p.d.querySelector('[data-id="h3"]').click();p.d.querySelector('[data-id="f1"]').click();assert.deepEqual([...V.dx.sel].sort(),['f1','h1','h3']);
   p.$('dxnorm').checked=false;p.click('dxplay');pl=V.dx.played;assert.deepEqual([...pl.ids],['h1','h3','f1']);assert.equal(pl.gain,1,'volume vero');
   assert.match(p.text('dxnow'),/H1 \(130 Hz\) \+ H3 \(390 Hz\) \+ F1 \(\d+ Hz\)\.$/);
   p.d.querySelector('[data-id="h3"]').click();assert.deepEqual([...V.dx.played.ids],['h1','f1'],'mentre suona, cambiare scelta riparte con la nuova');
   p.click('dxnone');assert.equal(V.dx.sel.size,0);assert.equal(V.dx.playing,false);p.click('dxplay');assert.match(p.text('dxnow'),/Scegli almeno/);
-  p.d.querySelector('[data-id="r"]').click();p.click('dxplay');const r=V.dx.played.y;assert.ok(gz(r,130,24000)<.05*gz(m.x,130,24000),'il resto non contiene la nota');
-  p.click('dxnone');p.d.querySelector('[data-id="o"]').click();p.click('dxplay');assert.ok(Math.abs(V.dx.played.y[5000]-m.x[5000])<1e-6,'originale invariato');
+  p.d.querySelector('[data-id="r"]').click();p.click('dxplay');const r=V.dx.played.y;assert.ok(gz(r,130,48000)<.05*gz(m.x0,130,48000),'il resto non contiene la nota');
+  p.click('dxnone');p.d.querySelector('[data-id="o"]').click();p.click('dxplay');assert.ok(V.dx.played.y.every((v,i)=>Math.abs(v-m.x0[i])<1e-5),'originale identico, campione per campione');
+  p.click('dxnone');p.d.querySelector('[data-id="h1"]').click();p.$('dxinv').checked=true;p.$('dxinv').dispatchEvent(new p.w.Event('change'));p.$('dxnorm').checked=false;p.click('dxplay');
+  assert.match(p.text('dxnow'),/l'originale senza H1/);const h1=V.dx.render(m,['h1']);assert.ok(V.dx.played.y.every((v,i)=>Math.abs(v+h1[i]-m.x0[i])<1e-5),'togli: originale meno H1');
+  assert.ok(gz(V.dx.played.y,130,48000)<.02*gz(m.x0,130,48000)&&gz(V.dx.played.y,260,48000)>.9*gz(m.x0,260,48000),'senza la fondamentale ma con H2');p.$('dxinv').checked=false;
   p.$('dxloop').checked=true;p.$('dxloop').dispatchEvent(new p.w.Event('change'));p.click('dxplay');p.click('dxplay');assert.equal(V.dx.playing,true);
   p.click('dxclose');assert.equal(p.$('dx').hidden,true);assert.equal(V.dx.playing,false);assert.equal(V.dx.model,null);done(p)});
 test('scomposizione: tocco sul grafico per scegliere armoniche o formanti, e mostra tutte',async()=>{

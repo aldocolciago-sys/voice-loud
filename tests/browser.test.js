@@ -170,8 +170,8 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
   const m=await pg.evaluate(()=>{const m=window.VoiceLoud.dx.model;return{f:m.fmed,fs:m.fs,K:m.Kmax,F:[...m.fmeds]}});
   assert.ok(Math.abs(m.f/220-1)<.01,'nota '+m.f);assert.ok(m.fs===24000||m.fs===22050,'metà della frequenza del browser: '+m.fs);assert.ok(Math.abs(m.F[0]/700-1)<.15,'F1 '+m.F[0]);
   assert.match(await pg.textContent('#dxnow'),/Nota media La2/);
-  await pg.click('#dxplay');await pg.waitForTimeout(400);assert.equal(await pg.evaluate(()=>window.VoiceLoud.dx.playing),true,'H1 suona con un AudioBuffer vero a 24 kHz');
-  await pg.click('[data-id="f1"]');assert.deepEqual(await pg.evaluate(()=>window.VoiceLoud.dx.played.ids),['n','f1'],'la tua nota e F1');
+  await pg.click('#dxplay');await pg.waitForTimeout(400);assert.equal(await pg.evaluate(()=>window.VoiceLoud.dx.playing),true,'H1 suona con un AudioBuffer vero alla frequenza della registrazione');
+  await pg.click('[data-id="f1"]');assert.deepEqual(await pg.evaluate(()=>window.VoiceLoud.dx.played.ids),['h1','f1'],'H1 vera e F1');
   assert.match(await pg.textContent('#dxst'),/Spettro a .*La2/);
   await pg.waitForTimeout(500);assert.ok(await blank(pg,'cdx')>500,'il grafico è disegnato');assert.ok(await blank(pg,'cdxs')>300,'lo spettro in un istante è disegnato');
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=390,'larghezza '+sw);
