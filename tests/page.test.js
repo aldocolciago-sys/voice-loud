@@ -66,6 +66,21 @@ test('vibrato: 5,5 Hz e ±60 cents vengono misurati',async()=>{
   assert.ok(S.vib.ext>30&&S.vib.ext<90,'ampiezza '+S.vib.ext);
   assert.ok(S.dist<.3,'il vibrato non deve sembrare distorsione: '+S.dist);done(p)});
 
+test('vibrato: basta mezzo secondo di parola tenuta; glissando, tremolio irregolare e parole troppo corte non contano',async()=>{
+  const p=await open();const V=p.w.VoiceLoud;
+  // storia della nota a 60 istanti al secondo, come nel ciclo dell'app; m in semitoni MIDI
+  const H=(secs,f,t0=0)=>Array.from({length:Math.round(secs*60)},(_,i)=>{const t=i/60;return{t:t0+t*1000,m:f(t)}}),last=h=>h[h.length-1].t;
+  const v=H(.45,t=>55+.5*Math.sin(2*Math.PI*5.5*t)),r=V.vibOf(v,last(v));
+  assert.ok(r,'vibrato su 0,45 s');assert.ok(Math.abs(r.rate-5.5)<1.2,'frequenza '+r.rate);assert.ok(r.ext>35&&r.ext<65,'ampiezza '+r.ext);
+  const c=H(.3,t=>55+.5*Math.sin(2*Math.PI*5.5*t));assert.equal(V.vibOf(c,last(c)),null,'0,3 s sono troppo pochi');
+  const g=H(.5,t=>55+8*t);assert.equal(V.vibOf(g,last(g)),null,'glissando di 4 semitoni');
+  const gv=H(.5,t=>55+4*t+.4*Math.sin(2*Math.PI*6*t));assert.ok(V.vibOf(gv,last(gv)),'vibrato sopra una salita lenta resta vibrato');
+  let s=3;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const j=H(.5,()=>55+(rnd()-.5)*1.2);assert.equal(V.vibOf(j,last(j)),null,'tremolio irregolare di ±60 cents');
+  const piccolo=H(.5,t=>55+.15*Math.sin(2*Math.PI*5.5*t));assert.equal(V.vibOf(piccolo,last(piccolo)),null,'±15 cents sono troppo pochi');
+  // parola con vibrato, poi una pausa, poi una nota nuova ferma: conta solo il tratto dopo la pausa
+  const w=[...H(1,t=>55+.5*Math.sin(2*Math.PI*5.5*t)),{t:1010,m:null},...H(.5,()=>57,1030)];assert.equal(V.vibOf(w,last(w)),null,'la pausa separa le parole');
+  assert.equal(V.vibOf([...v,{t:last(v)+16,m:null}],last(v)+16),null,'in silenzio niente vibrato');done(p)});
+
 test('nota acuta: compare l\'avviso sui formanti poco affidabili',async()=>{
   const p=await live({...P.pulita,f0:440});assert.match(p.text('fflag'),/poco affidabili/);
   p.mic(voice(P.pulita));await p.wait(900);assert.equal(p.text('fflag'),'');done(p)});
