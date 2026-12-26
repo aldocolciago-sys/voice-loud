@@ -13,6 +13,8 @@ test('taratura sui sample: fonti, misure e coefficienti allineati con index.html
   const fs=require('fs'),path=require('path');const D=JSON.parse(fs.readFileSync(path.join(__dirname,'data','cvt-taratura.json'),'utf8'));
   const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
   assert.equal(D.fonti.length,5);for(const f of D.fonti){assert.match(f.url,/^https:\/\/(zenodo\.org\/records\/\d+|huggingface\.co\/datasets\/[\w-]+\/[\w-]+)$/);assert.match(f.licenza,/^CC BY/)}
+  const e=D.fonti.find(f=>/EMVD/.test(f.nome));assert.match(e.nome,/Tailleur/,'autori di EMVD');assert.match(html,/EMVD \(Tailleur/,'autori di EMVD nell\'app');
+  assert.equal(parseInt(e.usati),Object.values(e.per_classe).reduce((a,b)=>a+b,0),'file EMVD usati = somma delle classi');
   const g=D.fonti.find(f=>/GTSinger/.test(f.nome));assert.match(g.nome,/Zhang/);assert.match(g.licenza,/NC-SA/);
   const Dd=D.distorsione;const js=v=>String(v).replace(/^(-?)0\./,'$1.');assert.ok(html.includes('sg('+Dd.intercetta+js(Dd.ihr)+'*S.ihr+'+js(Dd.shr)+'*Math.max(S.shr??-30,-40))'),'coefficienti della distorsione');
   const m=html.match(/const CVTM=(\{[^;]+\});/);assert.ok(m,'coefficienti CVT in index.html');
@@ -20,6 +22,8 @@ test('taratura sui sample: fonti, misure e coefficienti allineati con index.html
   assert.ok(html.includes('belt=sg('+D.qualita_estill.belt.intercetta+'-'),'intercetta del Belting');
   const r=html.match(/const REFM=(\{[^;]+?\}),REFC/);assert.ok(r,'coefficienti della voce di riferimento');const RF=Function('return '+r[1])();
   for(const k of ['falsetto','soff'])assert.deepEqual(RF[k],D.voce_di_riferimento.coefficienti[k],k);
+  const vb=html.match(/const VIBC=(\{[^;]+?\});/);assert.ok(vb,'parametri del vibrato');assert.equal(JSON.stringify(Function('return '+vb[1])()),JSON.stringify(D.vibrato.parametri),'vibrato come nel file delle misure');
+  assert.match(html,/<b>Vibrato<\/b>[^<]*52%[^<]*GTSinger|<b>Vibrato<\/b>[^<]*GTSinger[^<]*52%/,'spiegazione del vibrato con la fonte');assert.equal(D.vibrato.cantanti_di_verifica.parole_col_vibrato_riconosciute.dopo,.52);
   assert.ok(!/\.(wav|mp3|flac|ogg)\b/i.test(fs.readdirSync(path.join(__dirname,'data')).join(' ')),'nessun audio nel repository')});
 
 test('login con Cloudflare Access: il manifest viaggia col cookie di accesso',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
