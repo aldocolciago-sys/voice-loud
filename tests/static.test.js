@@ -39,3 +39,6 @@ test('login con Cloudflare Access: il service worker non salva mai il rimando al
   for(const r of [{ok:false,status:0,type:'opaqueredirect',redirected:false},{ok:true,status:200,type:'basic',redirected:true},{ok:false,status:403,type:'basic',redirected:false},{ok:true,status:200,type:'opaque',redirected:false}])
     assert.equal(await go({...r,clone(){return'clone'}}).then(x=>x.type),r.type);
   assert.equal(puts.length,1,'rimando al login, errori e risposte di altri siti non finiscono nella copia offline')});
+test('login Google: nessuna email nel repository pubblico, autorizzazione per codice utente Firebase',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
+  assert.doesNotMatch(h,/[\w.+-]+@(gmail|googlemail)\.com/);assert.match(h,/allow:\[[^\]]*\]/);assert.doesNotMatch(h,/[0-9a-f]{64}/,'nessuna impronta di email');
+  assert.match(h,/sdk:'https:\/\/www\.gstatic\.com\/firebasejs\/\d+\.\d+\.\d+\/'/)});

@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voice Loud</title>
 <link rel="icon" href="data:,">
+<script>
+// Login Google con Firebase. Finché cfg è null non c'è nessun login (l'app si apre come prima).
+// allow: codici utente (uid) Firebase autorizzati. Nessuna email nel repository pubblico:
+// al primo accesso un account non autorizzato vede il proprio codice da aggiungere qui.
+window.VL_AUTH={cfg:null,allow:[],sdk:'https://www.gstatic.com/firebasejs/13.5.1/'};
+if(window.__vlFbCfg){VL_AUTH.cfg=window.__vlFbCfg;VL_AUTH.allow=window.__vlAllow||[]} // solo per i test
+// Prima di disegnare la pagina: senza un accesso già fatto su questo telefono non si vede nulla dell'app.
+try{if(VL_AUTH.cfg&&!VL_AUTH.allow.includes(localStorage.getItem('vl-auth')||''))document.documentElement.classList.add('vl-lock')}catch(e){document.documentElement.classList.add('vl-lock')}
+</script>
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#0f1218">
@@ -151,9 +160,21 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
 @media(max-width:520px){.types{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}.tract{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#gate{display:none}
+html.vl-lock body>*:not(#gate){display:none!important}
+html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14px;min-height:100vh;min-height:100dvh;padding:24px;text-align:center;background:var(--bg)}
+#gate h1{margin:0;font-size:28px;font-weight:800}
+#gate p{margin:0;max-width:30ch;color:var(--mut)}
+#glogin{min-height:48px;padding:0 22px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+#glogin:disabled{opacity:.6}
 </style>
 </head>
 <body>
+<div id="gate" role="dialog" aria-labelledby="gt">
+  <h1 id="gt">Voice Loud</h1>
+  <p id="gmsg">Accedi con il tuo account Google per usare l'app.</p>
+  <button id="glogin">Accedi con Google</button>
+</div>
 <div class="hero">
   <div class="top"><h1>Voice Loud</h1><span class="chip" id="st">In attesa</span><select id="notaz" aria-label="Notazione delle note"><option value="it">Do Re Mi (La3 = 440)</option><option value="en">C D E (A4 = 440)</option></select></div>
   <div class="note"><div id="nn" class="off">–</div><div class="nsub"><b id="nit">Canta una nota</b><span id="hz">— Hz</span></div></div>
@@ -396,6 +417,11 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
     <button id="bkx">Salva copia</button>
     <label class="file">Ripristina da una copia<input type="file" id="bki" accept=".json,application/json"></label>
     <p class="sample" id="bkm" aria-live="polite"></p>
+  </section>
+  <section id="accsec" hidden>
+    <h2>Account</h2>
+    <p class="h" id="gwho"></p>
+    <button id="glogout">Esci</button>
   </section>
   <section id="prog">
     <h2>I tuoi progressi</h2>
@@ -1367,6 +1393,34 @@ $('bki').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.v
 window.VoiceLoud.backup={make:makeBackup,restore:restoreBackup};
 }
 }
+</script>
+<script>
+// Login: Firebase Authentication con Google (popup; se il browser lo blocca, redirect).
+// Dopo il primo accesso l'app si apre subito anche senza rete; online Firebase conferma l'accesso.
+(function(){const A=window.VL_AUTH;if(!A||!A.cfg)return;
+const $=id=>document.getElementById(id),root=document.documentElement,msg=t=>$('gmsg').textContent=t;
+let F=null,auth=null,ready=null;
+function lock(t){root.classList.add('vl-lock');$('accsec').hidden=true;$('glogin').disabled=false;msg(t||"Accedi con il tuo account Google per usare l'app.")}
+function unlock(u){root.classList.remove('vl-lock');$('accsec').hidden=false;$('gwho').textContent=u&&u.email?'Accesso fatto come '+u.email+'.':'Accesso fatto con Google.'}
+async function load(){if(window.__vlFirebase)return window.__vlFirebase(); // solo per i test
+  const [a,b]=await Promise.all([import(A.sdk+'firebase-app.js'),import(A.sdk+'firebase-auth.js')]);return{...a,...b}}
+async function start(){try{F=await load();auth=F.getAuth(F.initializeApp(A.cfg))}
+  catch(e){if(root.classList.contains('vl-lock'))msg('Serve la connessione a internet per il primo accesso. Riprova quando sei online.');return}
+  try{await F.getRedirectResult(auth)}catch(e){}
+  F.onAuthStateChanged(auth,async u=>{
+    if(!u){localStorage.removeItem('vl-auth');lock();return}
+    if(A.allow.includes(u.uid)){localStorage.setItem('vl-auth',u.uid);unlock(u)}
+    else{localStorage.removeItem('vl-auth');try{await F.signOut(auth)}catch(e){}lock('L\'account '+(u.email||'')+' non è ancora autorizzato. Se è il tuo, manda questo codice per abilitarlo: '+u.uid)}})}
+ready=start();
+$('glogin').onclick=async()=>{await ready;if(!auth){msg('Serve la connessione a internet per il primo accesso. Riprova quando sei online.');ready=start();return}
+  $('glogin').disabled=true;msg('Apro l\'accesso con Google…');const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await F.signInWithPopup(auth,p)}
+  catch(e){const c=e&&e.code||'';
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'||c==='auth/cancelled-popup-request'){try{await F.signInWithRedirect(auth,p);return}catch(e2){}}
+    lock(c==='auth/popup-closed-by-user'?"Accesso annullato. Premi di nuovo Accedi con Google.":'Accesso non riuscito ('+(c||'errore')+'). Riprova.')}};
+$('glogout').onclick=async()=>{localStorage.removeItem('vl-auth');lock();try{await ready;if(auth)await F.signOut(auth)}catch(e){}};
+window.VoiceLoudAuth={get ready(){return ready},lock,unlock};
+})();
 </script>
 </body>
 </html>

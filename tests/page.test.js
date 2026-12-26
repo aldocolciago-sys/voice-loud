@@ -807,3 +807,56 @@ test('copia di sicurezza: salva registrazioni e impostazioni in un file e le rip
   assert.equal(q.w.localStorage.getItem('vl-dbcal'),'3.5');assert.equal(q.w.localStorage.getItem('vl-tab'),'armo');
   put(JSON.stringify(o));await q.wait(200);assert.equal(q.d.querySelectorAll('#recs .rrow').length,1,'ripristinare due volte non duplica');
   done(p);done(q)});
+
+// Login Google con Firebase simulato: email, esito del popup e rete decisi dal test.
+const OK_MAIL='cantante@example.com',OK_UID='uid-aldo-123';
+function fakeFb(o={}){const f={user:o.user||null,cbs:[],calls:[],signOuts:0,fail:o.fail};
+  f.load=async()=>{if(f.fail)throw new Error('offline');return{
+    initializeApp:c=>({c}),getAuth:()=>({}),getRedirectResult:async()=>null,
+    onAuthStateChanged:(a,cb)=>{f.cbs.push(cb);setTimeout(()=>cb(f.user),0)},
+    GoogleAuthProvider:class{setCustomParameters(p){this.p=p}},
+    signInWithPopup:async(a,p)=>{f.calls.push(['popup',p.p]);if(o.popup)throw{code:o.popup};f.set(o.mail?{email:o.mail,uid:'uid-altro-9'}:{email:OK_MAIL,uid:OK_UID})},
+    signInWithRedirect:async()=>{f.calls.push(['redirect'])},
+    signOut:async()=>{f.signOuts++;f.set(null)}}};
+  f.set=u=>{f.user=u;for(const cb of f.cbs)cb(u)};return f}
+const withFb=(f,storage)=>({storage,before:w=>{w.__vlFbCfg={apiKey:'k',authDomain:'x.firebaseapp.com',projectId:'x',appId:'1'};w.__vlFirebase=f.load;w.__vlAllow=[OK_UID]}});
+const locked=p=>p.d.documentElement.classList.contains('vl-lock');
+const shown=(p,id)=>p.w.getComputedStyle(p.$(id)).display!=='none';
+
+test('login: senza configurazione Firebase l\'app si apre come prima',async()=>{
+  const p=await open();assert.equal(locked(p),false);assert.equal(shown(p,'gate'),false);assert.equal(p.$('accsec').hidden,true);done(p)});
+
+test('login: prima dell\'accesso si vede solo la schermata Accedi con Google, poi l\'app',async()=>{
+  const f=fakeFb();const p=await open(withFb(f));await p.wait(50);
+  assert.equal(locked(p),true);assert.equal(shown(p,'gate'),true);
+  for(const el of p.d.body.children)if(el.id!=='gate')assert.equal(p.w.getComputedStyle(el).display,'none','nascosto: '+(el.id||el.tagName));
+  p.click('glogin');await p.wait(50);
+  assert.equal(JSON.stringify(f.calls[0]),'["popup",{"prompt":"select_account"}]','sceglie sempre l\'account');
+  assert.equal(locked(p),false);assert.equal(shown(p,'gate'),false);assert.equal(p.$('accsec').hidden,false);assert.match(p.text('gwho'),/cantante@example\.com/);
+  assert.equal(p.w.localStorage.getItem('vl-auth'),OK_UID);done(p)});
+
+test('login: un altro account Google viene respinto e disconnesso',async()=>{
+  const f=fakeFb({mail:'qualcuno@gmail.com'});const p=await open(withFb(f));await p.wait(50);
+  p.click('glogin');await p.wait(50);
+  assert.equal(locked(p),true);assert.match(p.text('gmsg'),/qualcuno@gmail\.com non è ancora autorizzato.*uid-altro-9/);assert.equal(f.signOuts,1);assert.equal(p.w.localStorage.getItem('vl-auth'),null);done(p)});
+
+test('login: popup bloccato → accesso con redirect; popup chiuso → messaggio e si può riprovare',async()=>{
+  let f=fakeFb({popup:'auth/popup-blocked'});let p=await open(withFb(f));await p.wait(50);p.click('glogin');await p.wait(50);
+  assert.deepEqual(f.calls.map(c=>c[0]),['popup','redirect']);done(p);
+  f=fakeFb({popup:'auth/popup-closed-by-user'});p=await open(withFb(f));await p.wait(50);p.click('glogin');await p.wait(50);
+  assert.match(p.text('gmsg'),/Accesso annullato/);assert.equal(p.$('glogin').disabled,false);assert.equal(locked(p),true);done(p)});
+
+test('login: dopo il primo accesso l\'app si apre subito anche senza rete; Esci la richiude',async()=>{
+  const H=OK_UID;
+  let f=fakeFb({fail:true});let p=await open(withFb(f,{'vl-auth':H}));await p.wait(50);
+  assert.equal(locked(p),false,'senza rete e con accesso già fatto: app aperta');done(p);
+  f=fakeFb({fail:true});p=await open(withFb(f));await p.wait(50);
+  assert.equal(locked(p),true);p.click('glogin');await p.wait(50);assert.match(p.text('gmsg'),/Serve la connessione/);done(p);
+  f=fakeFb({user:{email:OK_MAIL,uid:OK_UID}});p=await open(withFb(f,{'vl-auth':H}));await p.wait(50);
+  assert.equal(locked(p),false);assert.equal(p.$('accsec').hidden,false);
+  p.click('glogout');await p.wait(50);assert.equal(locked(p),true);assert.equal(f.signOuts,1);assert.equal(p.w.localStorage.getItem('vl-auth'),null);done(p);
+  f=fakeFb({user:null});p=await open(withFb(f,{'vl-auth':H}));await p.wait(50);
+  assert.equal(locked(p),true,'online Firebase dice che non c\'è accesso: si richiude');done(p)});
+
+test('login: falsificare vl-auth con un valore qualsiasi non apre l\'app',async()=>{
+  const f=fakeFb({fail:true});const p=await open(withFb(f,{'vl-auth':'abc'}));await p.wait(50);assert.equal(locked(p),true);done(p)});

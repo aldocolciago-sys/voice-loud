@@ -10,6 +10,8 @@ async function open(opt={}){
   const wl={req:0,rel:0},errors=[],feed={sig:new Float32Array(48000),mic:new Float32Array(48000),pos:0},files={},st={mic:opt.mic??'ok',decodeFails:false,rec:opt.recorder!==false,tones:[],starts:[],buffers:[]};
   const dom=new JSDOM(HTML,{url:'https://test.local/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
     if(opt.storage)for(const[k,v]of Object.entries(opt.storage))w.localStorage.setItem(k,v);
+    if(!w.crypto||!w.crypto.subtle)Object.defineProperty(w,'crypto',{value:require('crypto').webcrypto,configurable:true});if(!w.TextEncoder)w.TextEncoder=TextEncoder;
+    if(opt.before)opt.before(w);
     w.ResizeObserver=class{constructor(cb){this.cb=cb}observe(e){w.setTimeout(()=>this.cb([{target:e}]),0)}disconnect(){}};
     w.HTMLCanvasElement.prototype.getContext=function(){return new Proxy({},{get:(o,k)=>k==='createImageData'?(a,b)=>({data:new Uint8ClampedArray(a*b*4)}):(k in o?o[k]:()=>{}),set:(o,k,v)=>{o[k]=v;return true}})};
     w.HTMLElement.prototype.getBoundingClientRect=()=>({width:360,height:200,top:0,left:0});
