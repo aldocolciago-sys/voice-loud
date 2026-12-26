@@ -354,6 +354,7 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
       <summary>Come vengono calcolate le stime e quanto fidarsi</summary>
       <ul>
         <li><b>Nota e intonazione</b> (algoritmo YIN): affidabili su voce pulita, meno su suoni molto soffiati.</li>
+        <li><b>Vibrato</b>: guardo l'ultimo mezzo secondo di canto senza interruzioni (serve almeno 0,4 s sulla stessa parola). Tolgo la linea della nota e cerco un'oscillazione regolare tra 4 e 8,5 volte al secondo, ampia almeno ±25 cents. Una salita o discesa di nota (glissando) o un tremolio irregolare non contano. Tarato su GTSinger (Zhang et al., NeurIPS 2024, CC BY-NC-SA 4.0) con cantanti diversi per la scelta e la verifica: sui 6 cantanti di verifica riconosco il vibrato nel 52% delle parole che lo hanno (prima 27%), con falsi allarmi sul 12% delle parole senza (prima 13%). Le parole brevi o con vibrato appena accennato spesso sfuggono.</li>
         <li><b>Esercizi guidati</b>: per ogni nota uso la mediana dello scarto dal bersaglio, saltando l'attacco (il primo terzo della nota). Entro ±10 cents è intonata, entro ±25 quasi. Se canti un'ottava sopra o sotto lo segnalo senza contarlo come errore. Nelle sirene compenso fino a mezzo secondo di ritardo. Il punteggio è la media di 100 − 2 × |cents| per nota (0 se non cantata).</li>
         <li><b>Storico dei progressi</b>: conto solo le note tenute almeno 0,4 secondi; l'estensione del giorno va dalla nota più bassa alla più alta tenute in tutto almeno mezzo secondo, così un rumore isolato non la allarga. Lo scarto medio è la mediana dello scarto dalla nota più vicina per ogni nota tenuta (il vibrato si compensa), pesata per la durata. Distorta: tempo con distorsione sopra il 50%.</li>
         <li><b>Riascolto</b>: durante la registrazione salvo 20 volte al secondo nota, volume, distorsione e carico, e li rivedi sincronizzati con l'audio. Le registrazioni fatte prima di questa versione non hanno i dati: il grafico si costruisce mentre le ascolti.</li>
@@ -541,6 +542,21 @@ function band(a,b){let s=0;for(let i=Math.max(1,Math.round(a/bin()));i<=Math.min
 // Pesatura A (IEC 61672) in potenza, per bin dello spettro: un fonometro in dB(A) pesa così le frequenze.
 function aw(f){const f2=f*f,ra=148693636*f2*f2/((f2+424.36)*Math.sqrt((f2+11599.29)*(f2+544496.41))*(f2+148693636));return 20*Math.log10(ra)+2}
 let AW=null;function awt(){const a=new Float64Array(fd.length);for(let i=1;i<a.length;i++)a[i]=10**(aw(i*bin())/10);return a}
+// Vibrato: guardo solo l'ultimo tratto cantato senza interruzioni (al più 0,5 s, almeno 0,4 s), così basta una parola tenuta.
+// Tolgo la linea retta della nota, poi chiedo un'oscillazione 4–8,5 volte al secondo, ampia ±25–200 cents e regolare
+// (una sinusoide spiega almeno il 60% della variazione). Tarato su GTSinger (Zhang et al., NeurIPS 2024, CC BY-NC-SA 4.0): 568 frasi col vibrato
+// e 591 col glissando, divise per cantante; prima, con 1,5 s e senza regolarità, il vibrato appariva anche su molte parole senza.
+const VIBC={win:500,dmin:.4,rmin:4,rmax:8.5,emin:25,emax:200,reg:.6};
+function vibOf(H,now){let j=H.length-1;if(j<0||H[j].m==null)return null;while(j>0&&H[j-1].m!=null&&now-H[j-1].t<=VIBC.win)j--;
+  const n=H.length-j;if(n<8)return null;const t0=H[j].t,xs=[],ys=[];for(let i=j;i<H.length;i++){xs.push((H[i].t-t0)/1000);ys.push(H[i].m*100)}
+  const dur=xs[n-1]-xs[0];if(dur<VIBC.dmin)return null;const mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
+  let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2}const k=sxy/(sxx||1),res=ys.map((y,i)=>y-my-k*(xs[i]-mx));
+  let zc=0;for(let i=1;i<n;i++)if((res[i-1]<0)!==(res[i]<0))zc++;const rate=zc/2/dur,ext=(Math.max(...res)-Math.min(...res))/2;
+  if(!(rate>VIBC.rmin&&rate<VIBC.rmax&&ext>VIBC.emin&&ext<VIBC.emax))return null;
+  // regolarità: quota della variazione spiegata da una sinusoide a quella frequenza (minimi quadrati su seno e coseno)
+  const w=2*Math.PI*rate;let ss=0,cc=0,sc=0,sy=0,cy=0,vy=0;for(let i=0;i<n;i++){const u=xs[i]-mx,a=Math.sin(w*u),b=Math.cos(w*u),r=res[i];ss+=a*a;cc+=b*b;sc+=a*b;sy+=a*r;cy+=b*r;vy+=r*r}
+  const dt=ss*cc-sc*sc;if(!dt||!vy)return null;const A=(sy*cc-cy*sc)/dt,B=(cy*ss-sy*sc)/dt;let e=0;for(let i=0;i<n;i++){const u=xs[i]-mx,d=res[i]-A*Math.sin(w*u)-B*Math.cos(w*u);e+=d*d}
+  const reg=1-e/vy;return reg>=VIBC.reg?{rate,ext,reg}:null}
 function frame(now){
   an.getFloatTimeDomainData(td);an.getFloatFrequencyData(fd);
   const x=td.subarray(8192-2048);let r=0;for(let i=0;i<x.length;i++)r+=x[i]*x[i];const db=10*Math.log10(r/x.length+1e-12);
@@ -564,11 +580,7 @@ function frame(now){
   if(pt&&pt.until){if(voiced){if(!pt.acc)pt.acc=new Float64Array(Math.round(4000/bin()));for(let i=1;i<pt.acc.length;i++)pt.acc[i]+=fd[i];pt.n++}if(now>pt.until)ptEnd()}
   RB.push([now,voiced?69+12*Math.log2(p.f/440):null,db]);while(RB.length&&now-RB[0][0]>1600)RB.shift();
   hist.push({t:now,m,x:X&&X.phase==='canta'?X.target:null});while(hist.length&&now-hist[0].t>6200)hist.shift();
-  const rec=hist.filter(h=>h.m!=null&&now-h.t<1500);S.vib=null;
-  if(rec.length>30){const n=rec.length,t0=rec[0].t,xs=rec.map(h=>(h.t-t0)/1000),ys=rec.map(h=>h.m*100),mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
-    let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2}const k=sxy/(sxx||1),res=ys.map((y,i)=>y-my-k*(xs[i]-mx));
-    let zc=0;for(let i=1;i<n;i++)if((res[i-1]<0)!==(res[i]<0))zc++;const dur=xs[n-1]-xs[0],rate=zc/2/dur,ext=(Math.max(...res)-Math.min(...res))/2;
-    if(rate>3&&rate<9&&ext>15&&ext<200)S.vib={rate,ext}}
+  S.vib=vibOf(hist,now);
   const h=S.h1h2??6;S.cq=cl((S.clar-.6)/.35,0,1)*cl((14-h)/16,0,1);
   S.ta=cl(cl((10-h)/14,0,1)*.7+cl((S.db+40)/30,0,1)*.3,0,1);S.ct=S.m==null?0:cl((S.m-45)/32,0,1);S.tw=cl((S.sf+26)/16,0,1);
   // Distorsione: regressione logistica su EMO (Zenodo 18356449), EMVD, modi CVT e VocalSet; conta soprattutto l'energia tra le armoniche (shr).
@@ -1140,7 +1152,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);if(running&&an){exTick(t);frame(t);drawSpec();classify(t)}else if(!running&&S.voiced){S.voiced=false}
   drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t);dbTick(t);refTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();dbHud();pathHud(t);useHud();wHear();miniHud();last=t}}
 requestAnimationFrame(loop);
-window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,setTab,get tab(){return curTab},histShow};
+window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,get tab(){return curTab},histShow};
 // --- scomposizione: armoniche e formanti di un tratto della registrazione, da ascoltare da sole o insieme ---
 (()=>{
 const KMAX=40,FMAX=5000,SEG=20,mel=f=>Math.log(1+f/250),imel=m=>250*(Math.exp(m)-1);

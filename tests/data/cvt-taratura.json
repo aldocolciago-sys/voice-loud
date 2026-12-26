@@ -385,5 +385,114 @@
    "falsetto": "parole annotate falsetto e non soffiate, contro canto senza tecnica e voce mista",
    "soffiato": "parole annotate soffiate e non in falsetto, contro canto senza tecnica"
   }
+ },
+ "vibrato": {
+  "dati": "GTSinger (Zhang et al., NeurIPS 2024, CC BY-NC-SA 4.0): 568 frasi della tecnica Vibrato e 591 Glissando, 20 cantanti; annotazione del vibrato per fonema",
+  "split_per_cantante": {
+   "train": 14,
+   "validation": 3,
+   "test": 3,
+   "nota": "stessa divisione del manifest; soglie scelte solo sui 14 cantanti di train"
+  },
+  "parametri": {
+   "win": 500,
+   "dmin": 0.4,
+   "rmin": 4,
+   "rmax": 8.5,
+   "emin": 25,
+   "emax": 200,
+   "reg": 0.6
+  },
+  "come": "ultimo tratto cantato senza interruzioni (al più 0,5 s, almeno 0,4 s); tolta la retta della nota; frequenza dagli attraversamenti dello zero; regolarità = quota di variazione spiegata da una sinusoide",
+  "parola_riconosciuta": "parole di almeno 0,5 s; riconosciuta se il vibrato appare in almeno 3 istanti campionati ogni 33 ms",
+  "prima": {
+   "train": {
+    "parole_col_vibrato_riconosciute": 0.31,
+    "parole_senza_vibrato_con_falso_allarme": 0.153,
+    "istanti_col_vibrato": 0.161,
+    "istanti_senza_vibrato": 0.082,
+    "istanti_nelle_frasi_glissando": 0.055
+   },
+   "validation": {
+    "parole_col_vibrato_riconosciute": 0.195,
+    "parole_senza_vibrato_con_falso_allarme": 0.141,
+    "istanti_col_vibrato": 0.097,
+    "istanti_senza_vibrato": 0.064,
+    "istanti_nelle_frasi_glissando": 0.048
+   },
+   "test": {
+    "parole_col_vibrato_riconosciute": 0.367,
+    "parole_senza_vibrato_con_falso_allarme": 0.128,
+    "istanti_col_vibrato": 0.156,
+    "istanti_senza_vibrato": 0.05,
+    "istanti_nelle_frasi_glissando": 0.044
+   },
+   "tutti": {
+    "parole_col_vibrato_riconosciute": 0.301,
+    "parole_senza_vibrato_con_falso_allarme": 0.148,
+    "istanti_col_vibrato": 0.154,
+    "istanti_senza_vibrato": 0.073,
+    "istanti_nelle_frasi_glissando": 0.053
+   }
+  },
+  "dopo": {
+   "train": {
+    "parole_col_vibrato_riconosciute": 0.492,
+    "parole_senza_vibrato_con_falso_allarme": 0.157,
+    "istanti_col_vibrato": 0.21,
+    "istanti_senza_vibrato": 0.062,
+    "istanti_nelle_frasi_glissando": 0.058
+   },
+   "validation": {
+    "parole_col_vibrato_riconosciute": 0.451,
+    "parole_senza_vibrato_con_falso_allarme": 0.142,
+    "istanti_col_vibrato": 0.183,
+    "istanti_senza_vibrato": 0.049,
+    "istanti_nelle_frasi_glissando": 0.031
+   },
+   "test": {
+    "parole_col_vibrato_riconosciute": 0.6,
+    "parole_senza_vibrato_con_falso_allarme": 0.092,
+    "istanti_col_vibrato": 0.186,
+    "istanti_senza_vibrato": 0.023,
+    "istanti_nelle_frasi_glissando": 0.031
+   },
+   "tutti": {
+    "parole_col_vibrato_riconosciute": 0.497,
+    "parole_senza_vibrato_con_falso_allarme": 0.146,
+    "istanti_col_vibrato": 0.205,
+    "istanti_senza_vibrato": 0.053,
+    "istanti_nelle_frasi_glissando": 0.051
+   }
+  },
+  "numero_parole": {
+   "train": {
+    "col_vibrato": 1479,
+    "senza": 3774
+   },
+   "validation": {
+    "col_vibrato": 226,
+    "senza": 703
+   },
+   "test": {
+    "col_vibrato": 180,
+    "senza": 759
+   },
+   "tutti": {
+    "col_vibrato": 1885,
+    "senza": 5236
+   }
+  },
+  "cantanti_di_verifica": {
+   "cantanti": 6,
+   "parole_col_vibrato_riconosciute": {
+    "prima": 0.27,
+    "dopo": 0.52
+   },
+   "parole_senza_vibrato_con_falso_allarme": {
+    "prima": 0.13,
+    "dopo": 0.12
+   }
+  }
  }
 }
