@@ -269,14 +269,14 @@ async function sing(p,{cents=0,oct=0,lag=0,skip=[],max=40000}={}){const V=p.w.Vo
     const q=e[1]==null||skip.includes(e[2])?null:Math.round((e[1]+oct*12+cents/100)*20)/20;
     if(q!==last){last=q;p.mic(q==null?silence(.6):tonev(q))}await p.wait(15)}
   throw new Error('esercizio non finito')}
-test('esercizi: opzioni, estensione da baritono, notazione e scelte ricordate',async()=>{
+test('esercizi: opzioni, zona di partenza, notazione e scelte ricordate',async()=>{
   const p=await open();
   assert.equal(p.d.querySelectorAll('#xsel option').length,8,'6 esercizi più i 2 di intonazione');assert.equal(p.d.querySelectorAll('#xspd option').length,3);
   assert.equal(p.$('xstart').selectedOptions[0].textContent,'Parti da Do2','partenza predefinita Do2 (130,8 Hz)');
   assert.equal(p.$('xstart').options[0].textContent,'Parti da Mi1');assert.equal(p.$('xstart').options[20].textContent,'Parti da Do3');
   assert.equal(p.text('xinfo'),'Note da Do2 a Sol2.');
   setx(p,'xsel','scala8');setx(p,'xstart','55');assert.match(p.text('xinfo'),/^Note da Sol2 a Sol3\.$/);
-  setx(p,'xstart','60');assert.match(p.text('xinfo'),/Do4 è sopra l'estensione tipica da baritono \(La1–Sol3\)/);
+  setx(p,'xstart','60');assert.match(p.text('xinfo'),/Do4 è fuori dalla zona di partenza dell'app \(La1–Sol3\): fai il Voice test/);
   setx(p,'xstart','50');setx(p,'xup',true);assert.match(p.text('xinfo'),/Note da Re2 a Re3, poi salendo fino a Sol3/);
   setx(p,'notaz','en');assert.equal(p.$('xstart').selectedOptions[0].textContent,'Parti da D3');
   const q=await open({storage:{'vl-xopt':p.w.localStorage.getItem('vl-xopt')}});assert.equal(q.$('xsel').value,'scala8');assert.equal(q.$('xstart').value,'50');assert.equal(q.$('xup').checked,true);
@@ -310,8 +310,8 @@ test('esercizi: sirena d\'ottava, il ritardo di chi canta viene compensato',asyn
   r.forEach(x=>assert.ok(Math.abs(parseInt(x[1]))<=15,'sirena '+r.map(y=>y.join(' ')).join(' | ')));
   // a velocità media 250 ms di ritardo valgono circa 60 cents: senza compensazione l'esito sarebbe crescente in salita e calante in discesa.
   assert.ok(p.w.VoiceLoud.ex.rounds[0].res.every(n=>!n.miss));done(p)});
-test('esercizi: ripetizione salendo di mezzo tono fino al limite da baritono, senza nota di riferimento',async()=>{
-  const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','arp');setx(p,'xstart','53');setx(p,'xup',true);setx(p,'xref',false);p.mic(silence());p.click('xgo');await p.wait(100);
+test('esercizi: ripetizione salendo di mezzo tono fino al limite di partenza, senza nota di riferimento',async()=>{
+  const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','arp');setx(p,'xstart','53');setx(p,'xup',true);setx(p,'xref',false);p.mic(silence());p.click('xgo');for(let i=0;i<20&&!p.text('xhud');i++)await p.wait(50);
   assert.match(p.text('xhud'),/Preparati: Fa2/);await sing(p,{max:60000});await p.wait(200);
   assert.equal(p.st.tones.length,0,'nessuna nota suonata');
   const g=[...p.d.querySelectorAll('#xres tbody th')].map(t=>t.textContent);assert.deepEqual(g,['Giro 1 · da Fa2','Giro 2 · da Fa♯2','Giro 3 · da Sol2'],'si ferma quando la nota più alta arriva a Sol3');
@@ -1082,3 +1082,93 @@ test('compiti: un allievo che apre il link prima di essere autorizzato li ritrov
   const saved=p.w.localStorage.getItem('vl-comp');done(p);
   const g=fakeFb(),q=await open(withFb(g,{'vl-comp':saved}));await q.wait(50);q.click('glogin');await q.wait(50);
   assert.equal(locked(q),false);assert.equal(q.$('comp').hidden,false);assert.equal(q.text('cgoal'),'Obiettivo: Legato');done(q)});
+
+// --- Voice test ---
+const hz=m=>440*2**((m-69)/12);
+const prof=(sex,lo,hi,o={})=>({v:1,sex,young:!!o.young,old:o.old||[],R:{bassa:{n:lo,d:1},alta:{n:hi,d:1},...(o.hl?{leggera:{n:o.hl,d:1}}:{}),...(o.pas?{pas:{n:o.pas,j:3,d:1}}:{}),...(o.vtl?{parla:{n:46,vtl:o.vtl,d:1}}:{}),...o.R}});
+const vst=(...a)=>({'vl-voce':JSON.stringify(prof(...a))});
+const pick=(p,id,v)=>{const e=p.$(id);if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new p.w.Event('change',{bubbles:true}))};
+const vtwait=async(p,f,ms=15000)=>{for(let i=0;i<ms/50;i++){if(f())return true;await p.wait(50)}return false};
+// Cantante finto: segue la nota suonata finché resta nella sua estensione, poi tace.
+function singer(p,lo,hi,o={}){const V=p.w.VoiceLoud;let last=null;return setInterval(()=>{const v=V.vt.run;if(!v||v.ph!=='va'||v.tg==null||v.tg===last)return;last=v.tg;const m=v.tg+(o.off||0);
+  p.mic(m>=lo&&m<=hi?voice({f0:hz(m),tilt:-6,amp:.2}):silence())},20)}
+
+test('voice test: chiede il sesso prima di partire e il microfono bloccato ha un messaggio',async()=>{
+  const p=await open({mic:'deny'});p.click('tab-test');p.click('vtall');assert.match(p.text('vtmsg'),/scegli il sesso/);assert.equal(p.$('vtrun').hidden,true);
+  pick(p,'vtsex','f');assert.equal(p.w.VoiceLoud.vt.own.sex,'f');p.click('vtall');assert.equal(p.$('vtrun').hidden,false);assert.match(p.text('vtst'),/Prova 1 di 9 · Estensione/);assert.equal(p.$('vtsex').disabled,true);
+  p.click('vtgo');await p.wait(100);assert.match(p.text('vtmsg'),/serve il microfono/);p.click('vtstop');assert.equal(p.$('vtrun').hidden,true);assert.equal(p.$('vtsex').disabled,false);done(p)});
+
+test('voice test: solo estensione, dalla voce parlata alla nota più alta; esercizi, riscaldamento e Percorso si adattano',async()=>{
+  const p=await open(),V=p.w.VoiceLoud,C=V.vt.CFG;C.tone=.05;C.retry=.8;p.click('tab-test');pick(p,'vtsex','m');
+  V.vt.STEPS[0].max=3;p.mic(voice({...P.pulita,f0:hz(46)}));p.click('vtest');assert.match(p.text('vtst'),/1 di 4/);p.click('vtgo');
+  assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto'));assert.match(p.text('vtd'),/Parli intorno a La♯1/);p.click('vtgo');
+  const s=singer(p,41,65);p.click('vtgo');assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto',30000),'finisce da solo quando non arriva più voce');
+  const lo=V.vt.own.R.bassa.n;assert.ok(lo>=41&&lo<=42,'più bassa '+lo);
+  p.click('vtgo');p.click('vtgo');assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto',40000));const hi=V.vt.own.R.alta.n;assert.ok(hi>=64&&hi<=65,'più alta '+hi);
+  p.click('vtgo');p.click('vtskip');clearInterval(s);assert.equal(p.$('vtrun').hidden,true);assert.equal(p.text('vttype'),'Baritono');
+  assert.equal(p.$('xstart').value,String(lo+5),'partenza degli esercizi');assert.match(p.text('vtad'),/partenza consigliata/);
+  assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-voce')).R.alta.n,hi,'salvato');done(p)});
+
+test('voice test: un\'ottava sbagliata non allarga l\'estensione',async()=>{
+  const p=await open(),V=p.w.VoiceLoud,C=V.vt.CFG;C.tone=.05;C.retry=.8;pick(p,'vtsex','m');p.click('tab-test');p.click('vtest');p.click('vtskip');
+  const s=singer(p,28,60,{off:-12});p.click('vtgo');assert.ok(await vtwait(p,()=>V.vt.run.ph==='va',2000));assert.ok(await vtwait(p,()=>V.vt.run.ph!=='va',20000));clearInterval(s);
+  assert.equal(V.vt.run.ph,'leggi');assert.match(p.text('vtd'),/Non ho sentito abbastanza voce/);assert.equal(p.text('vtgo'),'Riprova');assert.equal(V.vt.own.R.bassa,undefined);done(p)});
+
+test('voice test: tipo di voce per uomini, donne e sesso non detto; in muta o con poca estensione non si sbilancia',async()=>{
+  const p=await open(),{type,start,brk}=p.w.VoiceLoud.vt,t=(...a)=>{const T=type(prof(...a));return T&&T[0][0]};
+  assert.equal(t('m',37,61),'basso');assert.equal(t('m',41,65),'baritono');assert.equal(t('m',46,70),'tenore');
+  assert.equal(t('f',49,68,{hl:73}),'contralto');assert.equal(t('f',53,70,{hl:77}),'mezzo');assert.equal(t('f',57,72,{hl:82}),'soprano');
+  assert.equal(t('x',57,72,{hl:82}),'soprano');assert.equal(t('x',37,61),'basso');assert.equal(type(prof('x',45,69)).length,6);
+  assert.equal(t('m',41,60),'baritono','un principiante senza acuti non diventa basso');
+  const a=type(prof('m',43,67)),b=type(prof('m',43,67,{pas:68}));const ten=L=>L.find(x=>x[0]==='tenore')[1];assert.ok(ten(b)>ten(a),'uno stacco alto sposta verso il tenore');
+  assert.equal(type(prof('m',41,65,{young:true})),null);assert.equal(type(prof('m',50,57)),null);
+  assert.equal(start(prof('f',57,79)),62);assert.equal(start(prof('m',41,65)),46);
+  const gl=(j,n=400)=>Array.from({length:n},(_,i)=>[i*.02,45+i*.05+(j&&i>n/2?j:0)]);
+  assert.equal(brk(gl(0)).b,null,'scivolo liscio');const z=brk(gl(4)).b;assert.ok(Math.abs(z.n-55)<=1&&Math.abs(z.d-4)<.6,JSON.stringify(z));assert.equal(brk(gl(12)).b,null,'salto d\'ottava ignorato');done(p)});
+
+test('voice test: la candela misura durata e fermezza, l\'onda la dinamica, i tre colori il timbro',async()=>{
+  const p=await open({storage:vst('m',41,65)}),V=p.w.VoiceLoud,C=V.vt.CFG;C.tone=.05;p.click('tab-test');const go=k=>{p.d.querySelector(`#vtres [data-v=${k}]`).click();p.click('vtgo')};
+  p.mic(voice({...P.pulita,f0:hz(50)}));go('fiato');await p.wait(4000);p.mic(silence());assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto',4000));
+  let r=V.vt.own.R.fiato;assert.ok(r.t>3&&r.t<4.6,'durata '+r.t);assert.ok(r.st<=5,'ferma '+r.st);assert.match(p.text('vtd'),/molto ferma/);p.click('vtgo');assert.match(p.text('vtres'),/Voce (piena|equilibrata|leggera), /);
+  const w=voice({...P.pulita,f0:hz(50),secs:5,amp:.5});for(let i=0;i<w.length;i++)w[i]*=10**(-1.5*Math.abs(2*i/w.length-1));p.mic(w);go('onda');await p.wait(5000);p.click('vtdone');
+  r=V.vt.own.R.onda;assert.ok(r&&r.db>=12&&r.db<=30,'dinamica '+JSON.stringify(r));assert.ok(Math.abs(r.dr)<10);p.click('vtgo');
+  C.prep=.5;C.col=1.6;const seq=[{...P.pulita,f0:hz(50),tilt:-14},{...P.pulita,f0:hz(50)},{...P.twang,f0:hz(50)}].map(voice);let j=-1;const tm=setInterval(()=>{const v=V.vt.run;if(v&&v.j!==j&&v.j>=0&&v.j<3){j=v.j;p.mic(seq[j])}},20);
+  go('col');assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto',12000));clearInterval(tm);r=V.vt.own.R.col;assert.deepEqual([r.ar,r.sq],[1,1]);assert.match(p.text('vtd'),/3 colori su 3/);done(p)});
+
+test('voice test: l\'eco conta le note intonate e la tendenza a calare',async()=>{
+  const p=await open({storage:vst('f',55,76)}),V=p.w.VoiceLoud;V.vt.CFG.tone=.05;p.click('tab-test');
+  for(const[off,ok]of[[0,5],[-.4,0]]){let j=-1;const tm=setInterval(()=>{const v=V.vt.run;if(v&&v.ph==='va'&&v.j!==j&&v.j<5){j=v.j;p.mic(voice({...P.pulita,f0:hz(v.tg+off)}))}},15);
+    p.d.querySelector('#vtres [data-v=eco]').click();p.click('vtgo');assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto',20000));clearInterval(tm);assert.equal(V.vt.own.R.eco.ok,ok,JSON.stringify(V.vt.own.R.eco));p.click('vtgo')}
+  assert.match(p.text('vtres'),/tendi a calare/);assert.match(p.text('vtres'),/Orecchio: esercizio/);done(p)});
+
+test('voice test: senza voce o fermando il microfono non salva nulla; cambiare tab interrompe',async()=>{
+  const p=await open({storage:vst('m',41,65)}),V=p.w.VoiceLoud;V.vt.STEPS[0].max=1;p.click('tab-test');const go=()=>{p.d.querySelector('#vtres [data-v=parla]').click();p.click('vtgo')};
+  p.mic(silence());go();assert.ok(await vtwait(p,()=>V.vt.run.ph==='va',2000));assert.ok(await vtwait(p,()=>V.vt.run.ph==='leggi',4000));assert.match(p.text('vtd'),/Non ho sentito/);assert.equal(V.vt.own.R.parla,undefined);
+  p.click('vtgo');await p.wait(100);p.click('stop');await p.wait(200);assert.equal(V.vt.run,null);assert.match(p.text('vtmsg'),/microfono si è fermato/);
+  go();await p.wait(100);p.click('tab-live');assert.equal(V.vt.run,null);done(p)});
+
+test('voice test: il risultato di un soprano adatta avvisi, limite, riscaldamento, Percorso e laringe; cancellarlo riporta ai valori di partenza',async()=>{
+  const p=await open({storage:{...vst('f',57,74,{hl:83,vtl:14.6}),'vl-path':JSON.stringify({v:2,lv:3,done:{}})}}),V=p.w.VoiceLoud;
+  pick(p,'xsel','scala8');pick(p,'xstart','62');assert.doesNotMatch(p.text('xinfo'),/Attenzione/);pick(p,'xstart','72');assert.match(p.text('xinfo'),/sopra l'estensione misurata nel Voice test \(La2–Sol♯4\)/);pick(p,'xstart','50');assert.match(p.text('xinfo'),/sotto la nota più bassa/);
+  p.mic(silence());p.click('wgo');await p.wait(100);p.click('wnext');assert.match(p.text('wph'),/parti da Fa♯3/,'52 + 14');p.click('wstop');
+  assert.match(p.text('plist'),/Belting da La3 in su/);assert.match(p.text('plist'),/Belting da Do4 in su/);assert.equal(V.vt.base(),14.6);
+  p.click('vtclr');assert.ok(V.vt.own,'serve la conferma');p.click('vtclr');assert.equal(V.vt.own,null);assert.equal(p.w.localStorage.getItem('vl-voce'),null);assert.match(p.text('plist'),/Belting da Do3 in su/);assert.equal(V.vt.base(),17);done(p)});
+
+test('voice test: la calibrazione della laringe fatta a mano vince sul test; il test rifatto si confronta col precedente',async()=>{
+  const p=await open({storage:{...vst('m',41,66,{vtl:16.2,old:[{d:1,lo:43,hi:64}]}),'vl-base':'18'}});assert.equal(p.w.VoiceLoud.vt.base(),18);assert.match(p.text('vtold'),/4 semitoni in più/);done(p)});
+
+test('voice test in lezione: ogni allievo ha il suo risultato, quello del proprietario non cambia e non si usa',async()=>{
+  const own=prof('m',41,65),st={'vl-voce':JSON.stringify(own),'vl-area':'lezioni','vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1},{id:2,n:'Luca',c:1}],les:[]})};
+  const p=await open({storage:st}),V=p.w.VoiceLoud;assert.equal(V.vt.prof,null);assert.match(p.text('vtwho'),/Canta: Anna/);assert.equal(p.$('tab-test').hidden,false);
+  V.vt.STEPS[0].max=2.5;p.click('tab-test');pick(p,'vtsex','f');p.mic(voice({...P.pulita,f0:hz(55)}));const xs=p.$('xstart').value;p.click('vtest');p.click('vtgo');assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto',6000));
+  p.click('vtstop');const al=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.ok(Math.abs(al[0].vt.R.parla.n-55)<.3);assert.equal(al[1].vt,undefined);
+  assert.equal(p.w.localStorage.getItem('vl-voce'),JSON.stringify(own));assert.equal(p.$('xstart').value,xs);
+  pick(p,'lsel','2');assert.match(p.text('vtwho'),/Luca/);assert.equal(p.text('vtres'),'');p.click('ar-studio');assert.equal(p.text('vttype'),'Baritono');done(p)});
+
+test('voice test in lezione: i compiti partono da una nota adatta all\'allievo',async()=>{
+  const st={'vl-area':'lezioni','vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1,vt:prof('f',57,74,{hl:83})}],les:[{id:5,al:1,recs:[],marks:[],hw:{g:'',x:[],m:null}}]})};
+  const p=await open({storage:st});p.d.querySelector('#lpast [data-l]').click();assert.equal(p.d.querySelector('#hwx [data-f=st]').value,'62');done(p)});
+
+test('voice test: le note alte cantate con spinta non diventano il limite degli esercizi, ma contano per il tipo',async()=>{
+  const q=prof('m',41,66);q.R.alta.str=64;const p=await open({storage:{'vl-voce':JSON.stringify(q)}});assert.match(p.text('vtad'),/limite Re♯3/);assert.match(p.text('vtres'),/Da Mi3 in su sentivo spinta/);
+  assert.equal(p.w.VoiceLoud.vt.note(1),62);assert.equal(p.text('vttype'),'Baritono');done(p)});

@@ -235,7 +235,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
   const tabs=await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t));
-  assert.deepEqual(tabs,['live','conf','qualita','corpo','allena','armo'],'tab visibili in Studio');
+  assert.deepEqual(tabs,['live','test','conf','qualita','corpo','allena','armo'],'tab visibili in Studio');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
   for(const t of tabs){await tab(pg,t);
@@ -294,3 +294,14 @@ test('login Google: sul telefono a 360px si vede solo la schermata di accesso, s
   await pg.click('#glogin');await pg.waitForTimeout(100);assert.match(await pg.textContent('#gmsg'),/Accesso annullato/);
   fs.mkdirSync(path.join(ROOT,'test-results'),{recursive:true});await pg.screenshot({path:path.join(ROOT,'test-results','login.png')});
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('voice test: sul telefono e sul computer, con il microfono vero, le prove partono e il risultato si legge senza sbordare',async()=>{
+  const R={parla:{n:46,vtl:17,d:1},bassa:{n:41,d:1},alta:{n:65,str:64,d:1},leggera:{n:72,d:1},pas:{n:64,j:3.2,d:1},fiato:{t:11.4,st:18,h:5,sf:-20,cl:.95,vib:0,d:1},onda:{db:14,dr:30,d:1},eco:{c:31,ok:2,b:-22,d:1},col:{ar:1,sq:0,ds:2,d:1}};
+  for(const[w,h,mob]of[[360,780,true],[1366,768,false]]){const {pg,ctx,errs}=await page(w,h,mob);await tab(pg,'test');await pg.selectOption('#vtsex','m');await pg.click('#vtest');
+    // la prova della voce parlata col microfono finto, che tiene un La2
+    await pg.click('#vtgo');await pg.waitForFunction(()=>document.getElementById('vtn').textContent==='La2',null,{timeout:8000});const b=await pg.locator('#vtn').boundingBox(),dk=await pg.locator('#dock').boundingBox();assert.ok(b.y>=0&&b.y+b.height<=dk.y,'la prova è sullo schermo');
+    await pg.screenshot({path:path.join(ROOT,'test-results',`voice-test-prova-${w}.png`)});await pg.waitForFunction(()=>document.getElementById('vtgo').textContent==='Avanti',null,{timeout:16000});assert.match(await pg.textContent('#vtd'),/Parli intorno a La2/);
+    await pg.click('#vtstop');await pg.evaluate(R=>localStorage.setItem('vl-voce',JSON.stringify({v:1,sex:'m',young:false,R,old:[{d:1,lo:43,hi:64}]})),R);await pg.reload();
+    assert.equal(await pg.textContent('#vttype'),'Baritono');assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w,'larghezza');
+    assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#vt button,#vt select')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.textContent)),[]);
+    await pg.locator('#vt').screenshot({path:path.join(ROOT,'test-results',`voice-test-${w}.png`)});assert.deepEqual(errs,[]);await ctx.close()}});
