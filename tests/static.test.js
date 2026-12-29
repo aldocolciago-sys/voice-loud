@@ -42,3 +42,5 @@ test('login con Cloudflare Access: il service worker non salva mai il rimando al
 test('login Google: nessuna email nel repository pubblico, autorizzazione per codice utente Firebase',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
   assert.doesNotMatch(h,/[\w.+-]+@(gmail|googlemail)\.com/);assert.match(h,/allow:\[[^\]]*\]/);assert.doesNotMatch(h,/[0-9a-f]{64}/,'nessuna impronta di email');
   assert.match(h,/sdk:'https:\/\/www\.gstatic\.com\/firebasejs\/\d+\.\d+\.\d+\/'/)});
+test('login Google: configurazione del progetto Firebase voice-loud',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
+  assert.match(h,/cfg:\{apiKey:'AIza[\w-]+',authDomain:'voice-loud\.firebaseapp\.com',projectId:'voice-loud',appId:'1:\d+:web:[0-9a-f]+'\}/)});

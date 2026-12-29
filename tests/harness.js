@@ -11,6 +11,7 @@ async function open(opt={}){
   const dom=new JSDOM(HTML,{url:'https://test.local/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
     if(opt.storage)for(const[k,v]of Object.entries(opt.storage))w.localStorage.setItem(k,v);
     if(!w.crypto||!w.crypto.subtle)Object.defineProperty(w,'crypto',{value:require('crypto').webcrypto,configurable:true});if(!w.TextEncoder)w.TextEncoder=TextEncoder;
+    w.__vlFbCfg=null; // login spento salvo nei test del login
     if(opt.before)opt.before(w);
     w.ResizeObserver=class{constructor(cb){this.cb=cb}observe(e){w.setTimeout(()=>this.cb([{target:e}]),0)}disconnect(){}};
     w.HTMLCanvasElement.prototype.getContext=function(){return new Proxy({},{get:(o,k)=>k==='createImageData'?(a,b)=>({data:new Uint8ClampedArray(a*b*4)}):(k in o?o[k]:()=>{}),set:(o,k,v)=>{o[k]=v;return true}})};

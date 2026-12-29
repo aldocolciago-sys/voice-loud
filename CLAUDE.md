@@ -19,7 +19,8 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene i codici utente (uid) Firebase autorizzati. Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico. Un account non autorizzato vede il proprio uid nella schermata di accesso.
 - Senza accesso già fatto (`localStorage['vl-auth']`) la classe `vl-lock` su `<html>` nasconde tutto tranne `#gate`. Dopo il primo accesso l'app si apre subito, anche senza rete; online Firebase conferma o richiude. Esci è nello Storico (`#accsec`).
 - È una protezione dell'uso, non dei file: il codice resta pubblico. I dati di Aldo stanno solo nel suo browser.
-- Nei test: `__vlFbCfg` e `__vlFirebase` (Firebase finto) prima del caricamento della pagina.
+- Nei test: `__vlFbCfg` e `__vlFirebase` (Firebase finto) prima del caricamento della pagina. Harness jsdom e `page()` in Chrome mettono `__vlFbCfg=null`, cioè login spento, salvo nei test del login.
+- Progetto Firebase `voice-loud` (la chiave web non è un segreto). Google come metodo di accesso e `aldocolciago-sys.github.io` tra i domini autorizzati li configura Aldo nella console.
 
 ## Vista anatomica
 `anatomia.html` è una copia di `/mnt/project-files/vista-anatomica/index.html`, mantenuta da un altro thread del progetto. Per aggiornarla ricopia quel file; l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `VoceVista.rest`.

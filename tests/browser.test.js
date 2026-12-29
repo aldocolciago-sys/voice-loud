@@ -15,6 +15,7 @@ test.before(async()=>{
 test.after(async()=>{await browser?.close();server?.close()});
 
 async function page(w,h,mobile){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,permissions:['microphone'],acceptDownloads:true});
+  await ctx.addInitScript(()=>{window.__vlFbCfg=null}); // login spento salvo nel test del login
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/fonts\.(googleapis|gstatic)/.test(m.text()))errs.push(m.text())});
   await pg.goto(url);return{pg,ctx,errs}}
 // Tab e pannello Storico: i controlli delle altre tab non sono visibili finché non si apre la loro tab.
