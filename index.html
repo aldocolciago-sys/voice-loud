@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-scr="home" data-area="studio">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -26,15 +26,14 @@ try{if(VL_AUTH.cfg&&!VL_AUTH.allow.includes(localStorage.getItem('vl-auth')||'')
    PICTURE: nota gigante con ago dell'intonazione, poi spettrogramma e sezione del tratto vocale che si muove.
    COLOUR and TYPE: schermi inchiostro #0f1218, corallo dei tessuti #ff5a4e, ciano per la nota, giallo per i formanti; Hanken Grotesk.
    LAYOUT: una colonna per il telefono; due colonne sopra 900px; da 1200px nota fissa a sinistra e riquadri su tre colonne.
-   AREE: Studio (da solo) e Lezioni (con un allievo), ognuna con le sue tab. */
+   PORTE: Mi alleno (canto io) e Insegno (canta un allievo), scelte nella schermata iniziale. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d11);--ink:light-dark(#15171c,#eceef2);--mut:light-dark(#5b606b,#9aa1ad);--line:light-dark(#e4e5e9,#232733);--card:light-dark(#f4f5f7,#141820);--panel:#0f1218;--coral:#ff5a4e;--cyan:#35c6e6;--yel:#ffd23f;--bone:light-dark(#d9d4c7,#cfc9ba)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .hero{background:var(--panel);color:#eef1f5;padding:14px max(4vw,14px) 18px}
-.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.top h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.01em}
+.hero>.top{display:flex;align-items:center;gap:10px;margin:-14px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px);background:var(--tint)}
 .chip{font-size:13px;padding:3px 10px;border-radius:20px;background:#1e2430;color:#b9c1cf}
 .chip.on{background:#3b1614;color:#ffb3ad}
 .note{display:flex;align-items:baseline;gap:14px;margin:10px 0 2px;flex-wrap:wrap}
@@ -89,7 +88,6 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
 .rrow span{flex:1 1 10em;font-size:15px}.rrow small{color:var(--mut)}
 .rrow button,.rrow a{font:600 15px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
 .empty{color:var(--mut);font-size:15px}
-.top select{margin-left:auto;min-height:44px;font-size:14px;background:#1a1f29;color:#eef1f5;border-color:#384152}
 .lc{font-size:14px;font-weight:600;padding:3px 10px 3px 8px;border-radius:20px;background:#1e2430;color:#dfe5ee;display:inline-flex;align-items:center;gap:6px}.lc::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--lv,#6f7889)}
 .lv-basso{--lv:#3ccf7a}.lv-medio{--lv:#ffd23f}.lv-alto{--lv:#ff5a4e}
 .load{display:grid;gap:6px;margin:6px 0 12px}.load b{font-size:22px}.load b::before{content:"● ";color:var(--lv,var(--mut))}
@@ -147,8 +145,28 @@ button:disabled{opacity:.5;cursor:default}
 main>section[data-tab]:not([data-tab~=all]){display:none}
 main[data-tab=live]>section[data-tab~=live],main[data-tab=test]>section[data-tab~=test],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione],main[data-tab=conf]>section[data-tab~=conf]{display:block}
 main[data-area=lezioni]>:is(#comp,#wu,#path),main[data-area=lezioni] .own{display:none!important}
-.areas{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px;padding:4px;border-radius:26px;background:#1a1f29}
-.areas button{justify-content:center;border-color:transparent;background:transparent;color:#b9c1cf}.areas button[aria-pressed=true]{background:#eef1f5;color:#0f1218}
+/* due porte: schermata iniziale, elenco di ogni porta, attività. Ciano = canto io, corallo = canta un allievo */
+html[data-area=studio]{--ac:light-dark(#0b7d99,#35c6e6);--tint:#0d3a46}html[data-area=lezioni]{--ac:light-dark(#c2411f,#ff7a5c);--tint:#5a2519}
+html:not([data-scr=act]) body>:is(.hero,#tabs,main,#dock,#histp),html:not([data-scr=home]) #home,html:is([data-scr=home],[data-scr=act]) #menu{display:none}
+#home,#menu{width:100%;max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+#home{display:grid;gap:16px;align-content:start}#home h1{margin:0;font-size:17px;font-weight:800;color:var(--mut)}.hq{margin:0 0 4px;font-size:clamp(28px,8vw,40px);font-weight:800;line-height:1.1}
+.doors{display:grid;gap:14px}.doors .door{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;min-height:min(190px,27vh);padding:20px;border:0;border-radius:18px;text-align:left;color:#fff;white-space:normal}
+.door b{font-size:30px;font-weight:800;line-height:1.1}.door span{font-size:16px;font-weight:500}#ar-studio{background:#0b6179}#ar-lezioni{background:#a83a1e}
+.hset{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;color:var(--mut);font-size:15px}
+.mbar{display:flex;align-items:center;gap:10px;margin:-18px calc(-1*max(4vw,14px)) 14px;padding:12px max(4vw,14px);background:var(--tint);color:#fff;box-shadow:0 0 0 100vmax var(--tint);clip-path:inset(0 -100vmax)}.mbar h2{margin:0;font-size:22px}.mbar small,.who small{display:block;font-size:14px;opacity:.85;line-height:1.3}
+.bk{flex:none;width:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%;font-size:34px;line-height:1;background:#ffffff1f;color:#fff;border-color:transparent}
+.acts{display:grid;gap:10px;margin-bottom:14px}.act{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:68px;padding:10px 16px;border:1px solid var(--line);border-left:5px solid var(--ac);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;white-space:normal}
+.act::after{content:"›";font-size:24px;color:var(--mut)}.act b{display:block;font-size:18px}.act small{display:block;font-size:14px;font-weight:400;color:var(--mut)}
+#m-st #lgo{width:100%;min-height:64px;justify-content:center;font-size:20px;margin-bottom:14px;border-radius:16px;background:#a83a1e;border-color:#a83a1e;color:#fff}
+.who{flex:1 1 0}.who b{font-size:18px;line-height:1.2}
+.tl{display:contents}html[data-les] .tabs{flex-wrap:wrap}html[data-les] .tabs button{padding:0 12px}html[data-les] .tabs.open{position:static}.tabs #lend{background:#a83a1e;color:#fff}.tabs #ltools{border-color:var(--line);color:var(--ink)}
+html[data-area=lezioni]:not([data-les]) #rec,html[data-area=lezioni]:not(.ltools) #hbtn,html[data-past] #mic{display:none}
+html[data-past] #dock:not(:has(#pb:not([hidden]),#stop:not([hidden]))){display:none}
+main[data-les][data-tab=lezione]>#s-pitch{display:block;order:-1}
+html[data-area=lezioni] :is(#phud,#wuhint),html[data-past]:has(#stop[hidden]) .hero>:not(.top),html[data-les] #dock #stop,main[data-tab=lezione]>section[data-tab~=all]{display:none}html[data-les] #dock #stop+#mic{display:none}
+@media(max-width:1199px){html[data-les]:not(.ltools) .mode,main[data-les][data-tab=lezione]>#s-pitch>.h{display:none}}
+#ladd summary::before{content:"+ ";white-space:pre}#hwbox summary::after{content:"▾";margin-left:8px;color:var(--mut)}#hwbox[open] summary::after{content:"▴"}#menu .h{color:var(--mut);font-size:14px}
+#les{max-width:900px}#ladd label{display:block;margin-top:10px}#ladd input[type=text]{width:100%;min-height:44px;font:16px "Hanken Grotesk",sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#ladd summary,#hwbox summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 body{padding-bottom:calc(var(--dockh,90px) + 8px)}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);color:#eef1f5;border-top:1px solid #232733;padding:8px max(4vw,10px) calc(8px + env(safe-area-inset-bottom))}
 #dock>*{max-width:900px;margin-left:auto;margin-right:auto}
@@ -169,10 +187,12 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
 /* Computer: la nota resta a sinistra, i riquadri stanno su tre colonne e il cruscotto riempie lo schermo senza scorrere */
 @media(min-width:1200px){
 html:not(.vl-lock) body{display:grid;grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;--vh:calc(100vh - var(--dockh,90px))}
+#home,#menu{grid-column:1/-1}#home{padding-top:8vh}.doors{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.doors .door{min-height:240px}
+.hero>.top{margin:-16px -18px 0;padding:10px 18px}
 .hero{grid-row:1/-1;grid-column:1;position:sticky;top:0;align-self:start;height:var(--vh);overflow-y:auto;padding:16px 18px}
 .tabs{grid-column:2;padding:8px 18px}.tabs button{flex:0 0 auto;padding:0 18px}
 #dock>*{max-width:1100px}#histp{left:320px}
-main{grid-column:2;padding:14px 18px 24px;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;align-items:start;align-content:start}
+main{grid-column:2;grid-row:2;padding:14px 18px 24px;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;align-items:start;align-content:start}
 main>section{border:1px solid var(--line);border-radius:12px;padding:12px 14px}main>section>h2{margin-top:0}
 main>section[data-tab~=all]{grid-row:3}
 main[data-tab=qualita]>#s-tipo,main[data-tab=allena]>#exs{grid-area:1/1/3/2}main[data-tab=qualita]>#s-dist,main[data-tab=allena]>#path{grid-area:1/2/3/3}
@@ -183,19 +203,20 @@ main[data-tab=corpo]>#s-tract{grid-area:1/1/3/3}main[data-tab=corpo]>#s-pal{grid
 main[data-tab=conf]>#cfsec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 28px;align-items:start}#cfsec>h2,#cfsec>.h{grid-column:1/-1}#cfsec>div>h3:first-child{margin-top:6px}
 #cfout[hidden]+#cfwait{display:grid;place-items:center;min-height:320px;margin:10px 0 0;padding:20px;border:1px dashed var(--line);border-radius:12px;text-align:center}
 /* cruscotto: Dal vivo, Lezione ed esercizi in lezione */
-main[data-tab=live],main[data-tab=lezione],main[data-area=lezioni][data-tab=allena]{--rh:max(265px,calc((var(--vh) - 104px) / 2));grid-template-rows:var(--rh) var(--rh) auto;align-items:stretch}
-main[data-tab=live]>section[data-tab~=live],:is(main[data-tab=lezione],main[data-area=lezioni][data-tab=allena])>:is(#s-pitch,#s-spec,#s-met){display:flex;flex-direction:column;overflow:hidden}
+main[data-tab=live],main[data-les][data-tab=lezione],main[data-area=lezioni][data-tab=allena]{--rh:max(265px,calc((var(--vh) - 104px) / 2));grid-template-rows:var(--rh) var(--rh) auto;align-items:stretch}
+main[data-tab=live]>section[data-tab~=live],:is(main[data-les][data-tab=lezione],main[data-area=lezioni][data-tab=allena])>:is(#s-pitch,#s-spec,#s-met){display:flex;flex-direction:column;overflow:hidden}
+main[data-les]{--rh:max(240px,calc((var(--vh) - 104px) / 2))!important}
 main>section>.fig:is(#s-pitch>*,#s-spec>*,#s-harm>*,#s-vow>*){flex:1 1 0;height:auto;min-height:0}
 #s-met{overflow-y:auto!important}#s-met .met{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 14px}#s-met dd{font-size:19px}
 main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-area:1/3}main[data-tab=live]>#s-spec{grid-area:2/1}main[data-tab=live]>#s-harm{grid-area:2/2}main[data-tab=live]>#s-vow{grid-area:2/3}
-:is(main[data-tab=lezione],main[data-area=lezioni][data-tab=allena])>:is(#les,#exs){grid-area:1/1/3/2;overflow-y:auto}
-:is(main[data-tab=lezione],main[data-area=lezioni][data-tab=allena])>#s-pitch{grid-area:1/2/2/4}:is(main[data-tab=lezione],main[data-area=lezioni][data-tab=allena])>#s-spec{grid-area:2/2}:is(main[data-tab=lezione],main[data-area=lezioni][data-tab=allena])>#s-met{grid-area:2/3}
+:is(main[data-les][data-tab=lezione],main[data-area=lezioni][data-tab=allena])>:is(#les,#exs){grid-area:1/1/3/2;overflow-y:auto}
+:is(main[data-les][data-tab=lezione],main[data-area=lezioni][data-tab=allena])>#s-pitch{grid-area:1/2/2/4}:is(main[data-les][data-tab=lezione],main[data-area=lezioni][data-tab=allena])>#s-spec{grid-area:2/2}:is(main[data-les][data-tab=lezione],main[data-area=lezioni][data-tab=allena])>#s-met{grid-area:2/3}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #lbar{margin-bottom:8px}#lbar p{margin:0 0 6px;font-size:14px;color:#b9c1cf}.lbt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .lbt button{min-height:60px;justify-content:center;text-align:center;padding:0 6px;font-size:16px;line-height:1.2;border-radius:14px}
 #lok{background:#1d7a48;border-color:#1d7a48;color:#fff}#lriv{background:#8a5a00;border-color:#8a5a00;color:#fff}#lpd{background:#1f5f8f;border-color:#1f5f8f;color:#fff}
-#les h3{font-size:16px;margin:18px 0 6px}#les textarea,#les input[type=text]{width:100%;font:16px "Hanken Grotesk",sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#les h3,#lpast h3{font-size:16px;margin:18px 0 6px}#les textarea,#les input[type=text]{width:100%;font:16px "Hanken Grotesk",sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 #les input[type=text]{min-height:44px}.plain{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
 .lcmp{padding:14px;border-radius:10px;background:var(--card);margin-top:12px}.lcmp>b{display:block;font-size:26px;line-height:1.2}.lcmp p{margin:4px 0;color:var(--mut);font-size:15px}
 .lcmp table{width:100%;border-collapse:collapse;font-size:15px}.lcmp td,.lcmp th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}
@@ -235,9 +256,41 @@ html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14
   <p id="gmsg">Accedi con il tuo account Google per usare l'app.</p>
   <button id="glogin">Accedi con Google</button>
 </div>
+<div id="home">
+  <h1>Voice Loud</h1>
+  <p class="hq">Cosa fai oggi?</p>
+  <div class="doors" id="areas"><button id="ar-studio" data-ar="studio" class="door"><b>Mi alleno</b><span>Canto io. Tutto va nei miei progressi.</span></button><button id="ar-lezioni" data-ar="lezioni" class="door"><b>Insegno</b><span>Canta un allievo. Tutto va nella sua scheda.</span></button></div>
+  <button id="hcomp" class="act" hidden><span><b>I tuoi compiti</b><small id="hcg"></small></span></button>
+  <div class="hset"><label for="notaz">Nomi delle note</label><select id="notaz"><option value="it">Do Re Mi (La3 = 440)</option><option value="en">C D E (A4 = 440)</option></select><button id="hbk" class="plain">Copia dei dati e account</button></div>
+</div>
+<div id="menu">
+  <div class="mbar"><button class="bk" data-up aria-label="Torna indietro">‹</button><div><h2 id="mtit"></h2><small id="msub"></small></div></div>
+  <p class="flag" id="mmsg" aria-live="polite"></p>
+  <div id="m-al" class="acts">
+    <button class="act" data-act="canta"><span><b>Canta</b><small>Nota, timbro, anatomia, armoniche</small></span></button>
+    <button class="act" data-act="allena"><span><b>Esercizi</b><small id="mex">Riscaldamento, scale, percorso</small></span></button>
+    <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase e vedi dove cambia</small></span></button>
+    <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
+    <button class="act" data-act="prog"><span><b>I miei progressi</b><small>Storico e registrazioni</small></span></button>
+  </div>
+  <div id="m-in" hidden>
+    <div id="lstud" class="acts"></div>
+    <details id="ladd"><summary>Aggiungi un allievo</summary>
+      <label>Nome o soprannome<input type="text" id="lname" maxlength="40" autocomplete="off"></label>
+      <label class="chk"><input type="checkbox" id="lcons"> Ho il consenso a registrare la sua voce (dei genitori, se è minorenne)</label>
+      <div class="teach"><button id="lsave">Aggiungi</button></div>
+    </details>
+    <p class="h">I dati degli allievi restano in questo browser, separati dai tuoi progressi e dalle tue tarature.</p>
+    <select id="lsel" hidden aria-hidden="true"></select>
+  </div>
+  <div id="m-st" hidden>
+    <button id="lgo" class="go">Inizia lezione</button>
+    <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
+    <div id="lpast"></div>
+  </div>
+</div>
 <div class="hero">
-  <div class="top"><h1>Voice Loud</h1><span class="chip" id="st">In attesa</span><select id="notaz" aria-label="Notazione delle note"><option value="it">Do Re Mi (La3 = 440)</option><option value="en">C D E (A4 = 440)</option></select></div>
-  <div class="areas" id="areas" role="group" aria-label="Area dell'app"><button id="ar-studio" data-ar="studio" aria-pressed="true">Studio</button><button id="ar-lezioni" data-ar="lezioni" aria-pressed="false">Lezioni</button></div>
+  <div class="top"><button class="bk" id="back" data-up aria-label="Torna indietro">‹</button><div class="who"><b id="atit"></b><small id="asub"></small></div><span class="chip" id="st">In attesa</span></div>
   <div class="note"><div id="nn" class="off">–</div><div class="nsub"><b id="nit">Canta una nota</b><span id="hz">— Hz</span></div></div>
   <p id="xhud" class="xh" hidden></p>
   <div class="meter" aria-label="Intonazione in cents"><span style="left:6px">−50 calante</span><span style="right:6px">crescente +50</span><i id="needle"></i></div>
@@ -250,36 +303,24 @@ html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14
   <p id="phud" class="xh" hidden></p>
   <p id="msg"></p>
 </div>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Sezioni dell'app">
+<nav class="tabs" id="tabs" aria-label="Cosa vuoi vedere"><button id="lend" hidden>Termina lezione</button><button id="ltools" aria-expanded="false" hidden>Altri strumenti</button><div class="tl" role="tablist">
   <button role="tab" id="tab-lezione" data-t="lezione">Lezione</button>
-  <button role="tab" id="tab-live" data-t="live">Dal vivo</button>
-  <button role="tab" id="tab-test" data-t="test">Voice test</button>
-  <button role="tab" id="tab-conf" data-t="conf">Confronto</button>
-  <button role="tab" id="tab-qualita" data-t="qualita">Voce</button>
+  <button role="tab" id="tab-live" data-t="live">Nota</button>
+  <button role="tab" id="tab-qualita" data-t="qualita">Timbro</button>
   <button role="tab" id="tab-corpo" data-t="corpo">Anatomia</button>
-  <button role="tab" id="tab-allena" data-t="allena">Allenamento</button>
   <button role="tab" id="tab-armo" data-t="armo">Armoniche</button>
-</nav>
+  <button role="tab" id="tab-allena" data-t="allena">Esercizi</button>
+  <button role="tab" id="tab-conf" data-t="conf">Confronto</button>
+  <button role="tab" id="tab-test" data-t="test">Voice test</button>
+</div></nav>
 <main id="main" data-area="studio" data-tab="live">
   <section data-tab="lezione" class="wide" id="les">
-    <h2>Modalità lezione</h2>
-    <p class="h">Tu ascolti e decidi, l'app segna il punto, fa il confronto e prepara i compiti. I dati degli allievi restano in questo browser, separati dai tuoi progressi e dalle tue tarature.</p>
+    <h2 id="ltit"></h2>
     <p class="flag" id="lmsg" aria-live="polite"></p>
-    <div id="lhome">
-      <div class="teach"><select id="lsel" aria-label="Allievo"></select><button id="lgo">Inizia lezione</button></div>
-      <details id="ladd"><summary>Aggiungi un allievo</summary>
-        <label>Nome o soprannome<input type="text" id="lname" maxlength="40" autocomplete="off"></label>
-        <label class="chk"><input type="checkbox" id="lcons"> Ho il consenso a registrare la sua voce (dei genitori, se è minorenne)</label>
-        <div class="teach"><button id="lsave">Aggiungi</button></div>
-      </details>
-      <div id="lpast"></div>
-    </div>
     <div id="lview" hidden>
-      <h3 id="ltit"></h3>
-      <div class="teach"><button id="lend">Termina lezione</button><button id="lback" class="plain">Torna agli allievi</button></div>
       <div id="lcmp"></div>
       <h3>Punti segnati</h3><div id="lmarks"></div>
-      <h3>Compiti</h3>
+      <details id="hwbox"><summary>Compiti</summary>
       <label for="hwg" class="sample">Obiettivo della settimana</label>
       <textarea id="hwg" rows="2" maxlength="300" placeholder="Per esempio: stessa frase con più squillo, senza spingere"></textarea>
       <p class="sample">Fino a tre esercizi, già impostati per l'allievo</p>
@@ -289,6 +330,7 @@ html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14
       <div class="teach"><button id="hwsend">Condividi i compiti</button><button id="hwaud" class="plain">Condividi il modello (audio)</button></div>
       <p class="sample" id="hwmsg" aria-live="polite"></p>
       <textarea id="hwout" rows="6" readonly hidden aria-label="Testo dei compiti"></textarea>
+      </details>
     </div>
   </section>
   <section data-tab="test" class="wide" id="vt">
@@ -622,8 +664,9 @@ const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voic
 const S0={...S},hist=[],ftrail=[],RB=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
 let calib=null;
 let LES=null,HW=null; // LES: lezione in corso con un allievo; HW: compiti ricevuti
-// Area dell'app: Studio (canta il proprietario) o Lezioni (canta un allievo, anche prima di premere Inizia lezione).
-let area='studio';try{const a=localStorage.getItem('vl-area');area=a==='lezioni'||(!a&&localStorage.getItem('vl-tab')==='lezione')?'lezioni':'studio'}catch(e){}
+// Le due porte: studio = "Mi alleno" (canta il proprietario), lezioni = "Insegno" (canta un allievo, anche prima di premere Inizia lezione).
+// areaOk: chi può aprire quale porta (lo decide il ruolo). Vale all'apertura e in setArea, l'unica funzione che cambia porta.
+let areaOk=()=>true;let area='studio';try{const a=localStorage.getItem('vl-area');area=a==='lezioni'||(!a&&localStorage.getItem('vl-tab')==='lezione')?'lezioni':'studio';if(!areaOk(area))area='studio'}catch(e){}
 const altrui=()=>!!LES||area==='lezioni'; // finché è vero, nulla finisce nei dati del proprietario
 const msg=t=>$('msg').textContent=t||'';
 function status(t,on){$('st').textContent=t;$('st').classList.toggle('on',!!on)}
@@ -685,7 +728,7 @@ const p2=n=>String(n).padStart(2,'0'),fdate=d=>p2(d.getDate())+'/'+p2(d.getMonth
 const lesIds=()=>new Set(AL.les.flatMap(l=>l.recs));
 async function myRecs(){const L=await allRecs(),z=lesIds();return LES?L.filter(r=>LES.recs.includes(r.id)):area==='lezioni'?[]:L.filter(r=>!z.has(r.id))}
 async function renderRecs(){cfHook.recs();$('rech').textContent=area==='lezioni'?'Registrazioni della lezione':'Le tue registrazioni';const L=await myRecs();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('replay').hidden=!L.length&&!fbuf;
-  if(!L.length&&area==='lezioni'){$('recs').innerHTML='<p class="empty">Le registrazioni di ogni allievo sono nelle sue lezioni. Le tue sono in Studio.</p>';return}
+  if(!L.length&&area==='lezioni'){$('recs').innerHTML='<p class="empty">Le registrazioni di ogni allievo sono nelle sue lezioni. Le tue sono in Mi alleno.</p>';return}
   if(!L.length){$('recs').innerHTML='<p class="empty">Nessuna registrazione. Premi "● Registra" nella barra in basso mentre canti.</p>';return}
   $('recs').innerHTML=L.map(r=>{const u=URL.createObjectURL(r.blob);urls.push(u);const d=new Date(r.id),ext=(r.blob.type||'').includes('mp4')?'m4a':(r.blob.type||'').includes('ogg')?'ogg':'webm';
     const sm=r.track?tsum(r.track):null;
@@ -696,7 +739,7 @@ $('recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;cons
   if(b.dataset.d){if(b.dataset.sure){const id=+b.dataset.d;if(db)await tx('readwrite',st=>st.delete(id));else mem.splice(mem.findIndex(x=>x.id===id),1);renderRecs()}else{b.dataset.sure=1;b.textContent='Conferma eliminazione'}}};
 const recType=()=>['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
 $('rec').onclick=async()=>{if(mr&&mr.state!=='inactive'){mr.stop();return}
-  if(area==='lezioni'&&!LES){setTab('lezione',true);lmsg('Per registrare scegli l\'allievo e premi "Inizia lezione".');return}
+  if(area==='lezioni'&&!LES){setTab('lezione',true);go('stu');lmsg('Per registrare scegli l\'allievo e premi "Inizia lezione".');return}
   if(!stream){await startMic();if(!stream)return}
   if(!window.MediaRecorder){msg('Questo browser non permette di registrare.');return}
   const type=recType();
@@ -1354,7 +1397,7 @@ function useHud(){const D=today(),bar=(t,b,r,v,l)=>{$(t).textContent=mmss(v)+' d
   bar('uvt','uvb','uvr',D.v,LIM.v);bar('uxt','uxb','uxr',D.x,LIM.x);
   const t=[D.wu?'Riscaldamento di oggi fatto ✓':'Riscaldamento di oggi non ancora fatto',D.cd?'defaticamento fatto ✓':D.x>=60?'hai usato la distorsione: chiudi col defaticamento':'defaticamento non ancora fatto'];
   $('uinfo').textContent=t.join(' · ')+'. Se superi i limiti compare un avviso in alto.';
-  const h=$('wuhint'),show=S.voiced&&S.dist>.5&&!D.wu&&!W&&!altrui();h.hidden=!show;if(show)h.textContent='Stai distorcendo senza riscaldamento: fai prima i 6 minuti di riscaldamento qui sotto.'}
+  const h=$('wuhint'),show=S.voiced&&S.dist>.5&&!D.wu&&!W&&!altrui();h.hidden=!show;if(show)h.textContent='Stai distorcendo senza riscaldamento: fai prima i 6 minuti di riscaldamento, in Esercizi.'}
 $('ulimv').innerHTML=[20,30,45,60,90].map(v=>`<option value="${v}">Voce: massimo ${v} min al giorno</option>`).join('');
 $('ulimx').innerHTML=[5,10,15,20,30].map(v=>`<option value="${v}">Distorsione: massimo ${v} min al giorno</option>`).join('');
 $('ulimv').value=LIM.v;$('ulimx').value=LIM.x;
@@ -1396,7 +1439,7 @@ function vtSet(){const p=vtProf();p.sex=$('vtsex').value;p.young=$('vtyoung').ch
 $('vtsex').onchange=$('vtyoung').onchange=vtSet;
 // Tutto quello che dipende dall'estensione di chi canta si ridisegna qui.
 function vtApply(){xinfo();pRender();hDraw();if(W)wRender(performance.now())}
-async function vtStart(q){if(!vtWid()){vtMsg('Prima aggiungi o scegli un allievo nella tab Lezione.');return}if(!$('vtsex').value){vtMsg('Prima scegli il sesso: serve per confrontare la voce con i tipi giusti. Puoi anche preferire non dirlo.');$('vtsex').focus();return}
+async function vtStart(q){if(!vtWid()){vtMsg('Prima aggiungi o scegli un allievo dall\'elenco di Insegno.');return}if(!$('vtsex').value){vtMsg('Prima scegli il sesso: serve per confrontare la voce con i tipi giusti. Puoi anche preferire non dirlo.');$('vtsex').focus();return}
   if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');if(W)$('wstop').onclick();if(guide)$('gstop').onclick();
   const p=vtProf(),r=vRange(p);if(q.length>1&&r){p.old=(p.old||[]).concat({d:Math.max(p.R.bassa.d,p.R.alta.d),lo:p.R.bassa.n,hi:p.R.alta.n}).slice(-10);vtSave(p)}
   vtMsg('');vtr={q,i:0,ph:'leggi',who:vtWid(),s:[],out:''};vtShow();vtDraw();const e=$('vtrun');if(e.scrollIntoView)e.scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -1473,7 +1516,7 @@ function vtSay(k,r,p){
 function vtTips(R){const L=[];if(R.eco&&R.eco.c>25)L.push('Orecchio: esercizio "Intonazione: ascolta e ripeti".');if(R.fiato&&R.fiato.t<12)L.push('Fiato: il passo "Respirazione" del riscaldamento, ogni giorno.');if(R.fiato&&R.fiato.st>35)L.push('Nota ferma: note lunghe guardando l\'ago in alto.');
   if(R.pas&&R.pas.n)L.push('Passaggio: "Sirena d\'ottava" lenta attraverso '+nname(R.pas.n)+'.');if(R.col&&!R.col.sq)L.push('Squillo: "Twang leggero" del riscaldamento.');if(R.onda&&R.onda.db<10)L.push('Dinamica: ripeti "L\'onda" piano, senza spingere.');return L.slice(0,3)}
 const vtTrait=f=>{const t=cl((f.sf+26)/16,0,1);return[f.h<4?'piena':f.h>9?'leggera':'equilibrata',ringLv(t)==='presente'?'con un po\' di squillo':ringLv(t),f.cl<.8?'con aria':'pulita'].join(', ')};
-function vtShow(){const p=vp(),a=altrui(),id=vtWid(),run=!!vtr;$('vtwho').textContent=a?(id?'Canta: '+vtStu().n+'. Il risultato resta nella sua scheda, separato dal tuo.':'Scegli prima un allievo nella tab Lezione.'):'Il risultato resta in questo browser e adatta l\'app alla tua voce.';
+function vtShow(){const p=vp(),a=altrui(),id=vtWid(),run=!!vtr;$('vtwho').textContent=a?(id?'Canta: '+vtStu().n+'. Il risultato resta nella sua scheda, separato dal tuo.':'Scegli prima un allievo dall\'elenco di Insegno.'):'Il risultato resta in questo browser e adatta l\'app alla tua voce.';
   $('vtsex').value=p?p.sex:'';$('vtyoung').checked=!!(p&&p.young);['vtsex','vtyoung','vtall','vtest'].forEach(i=>$(i).disabled=run||!id);
   if(!p||!Object.keys(p.R).length){$('vtres').innerHTML='';return}
   const R=p.R,r=vRange(p),T=vType(p),nm=k=>VTY[k][0];let h='';
@@ -1508,22 +1551,59 @@ const TKEY={studio:'vl-tab',lezioni:'vl-tab-lez'},THOME={studio:'live',lezioni:'
 // Ogni area ha le sue tab: Lezione esiste solo in Lezioni; le altre servono in tutte e due.
 function tabHas(t){return(t!=='lezione'||area==='lezioni')&&!!document.querySelector('main>section[data-tab~="'+t+'"]')}
 function tabSaved(){try{return localStorage.getItem(TKEY[area])}catch(e){return null}}
+const CANTA=['live','qualita','corpo','armo'],ANOM={allena:'Esercizi',conf:'Confronto',test:'Voice test'};
+let scr='home',ltools=false,fromProg=false,canta='live';
+// In Mi alleno si scelgono solo le quattro viste di Canta; in lezione gli altri strumenti compaiono a richiesta.
+const tabVis=t=>area==='studio'?CANTA.includes(curTab)&&CANTA.includes(t):!!LES&&ltools&&tabHas(t);
+function head(){const n=LES?lname(LES):(vtStu()||{}).n||'',D=document.documentElement.dataset,on=(k,v)=>{if(v)D[k]='';else delete D[k]};
+  D.area=area;D.scr=scr==='act'||scr==='home'?scr:'menu';on('les',LES);on('past',area==='lezioni'&&!LES&&curTab==='lezione');if(LES)$('main').dataset.les='';else delete $('main').dataset.les;
+  $('atit').textContent=area==='studio'?fromProg?'I miei progressi':ANOM[curTab]||'Canta':LES?'Lezione con '+n:ANOM[curTab]||'Lezione di '+n;$('asub').textContent=area==='studio'?'Canto io':'Canta '+n;
+  $('mtit').textContent=area==='studio'?'Mi alleno':scr==='stu'?n:'Insegno';$('msub').textContent=area==='studio'?'Canto io':scr==='stu'?'Scheda dell\'allievo':'Scegli chi canta';
+  $('back').hidden=!!LES;document.documentElement.classList.toggle('ltools',ltools);$('tabs').classList.toggle('open',ltools);
+  $('ltools').hidden=!LES;$('ltools').setAttribute('aria-expanded',ltools);$('ltools').textContent=ltools?'Chiudi strumenti':'Altri strumenti';
+  for(const t of TABS){const b=$('tab-'+t),s=t===curTab;b.hidden=!tabVis(t);b.setAttribute('aria-selected',s);b.tabIndex=s?0:-1}$('tabs').hidden=!LES&&!(area==='studio'&&CANTA.includes(curTab))}
 function setTab(t,save){if(t==='lezione'&&area!=='lezioni'){setArea('lezioni',t);return}
-  if(!TABS.includes(t)||!tabHas(t))t=THOME[area];if(vtr&&t!=='test')vtAbort('Test interrotto. Le prove già fatte sono salvate.');curTab=t;$('main').dataset.tab=t;$('main').dataset.area=area;$('tab-allena').textContent=area==='lezioni'?'Esercizi':'Allenamento';
-  TABS.forEach(k=>{const b=$('tab-'+k);b.hidden=!tabHas(k);b.setAttribute('aria-selected',k===t);b.tabIndex=k===t?0:-1});
-  for(const a of['studio','lezioni'])$('ar-'+a).setAttribute('aria-pressed',a===area);
+  if(!TABS.includes(t)||!tabHas(t))t=THOME[area];if(vtr&&t!=='test')vtAbort('Test interrotto. Le prove già fatte sono salvate.');curTab=t;$('main').dataset.tab=t;$('main').dataset.area=area;if(area==='studio'&&CANTA.includes(t))canta=t;ltools=!!LES&&(ltools||t!=='lezione');head();if(save){if(t==='conf'&&cfHook.open)cfHook.open();if(scr==='act')hist0(true)}
   if(save){try{localStorage.setItem(TKEY[area],t)}catch(e){}const y=Math.max(0,$('main').offsetTop-$('tabs').offsetHeight);if(window.scrollY>y)window.scrollTo({top:y})}}
 // Cambiare area cambia chi canta: si ferma tutto quello che è in corso e i conteggi ripartono. Durante una lezione non si può.
-function setArea(a,t){if(a!==area){if(LES){msg('Sei a lezione con '+lname(LES)+'. Termina la lezione per tornare allo Studio.');return false}
+function setArea(a,t){if(!areaOk(a))return false;if(a!==area){if(LES){msg('Sei a lezione con '+lname(LES)+'. Termina la lezione prima di uscire.');return false}
     if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();stop();hFlush();msg('');area=a;try{localStorage.setItem('vl-area',a)}catch(e){}whoChanged()}
   setTab(t||tabSaved(),true);return true}
-$('areas').onclick=e=>{const b=e.target.closest('[data-ar]');if(b){histShow(false);setArea(b.dataset.ar)}};
+// --- schermate: iniziale (home), elenco della porta (menu), scheda dell'allievo (stu), attività (act) ---
+const UP={studio:{act:'menu',menu:'home'},lezioni:{act:'stu',stu:'menu',menu:'home'}};
+// La cronologia del browser segue le schermate, così funziona anche il tasto Indietro del telefono.
+function hist0(rep,from){const o={s:scr,a:area,t:curTab,al:$('lsel').value,from:rep?(history.state||{}).from:from};try{history[rep?'replaceState':'pushState'](o,'')}catch(e){}}
+// Uscendo da un'attività si ferma tutto: nelle altre schermate non c'è la barra per fermare il microfono.
+function quit(){if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();stop();if(P)$('pbclose').onclick();if(cfHook.quit)cfHook.quit();if(VoiceLoud.dx.playing)$('dxplay').onclick()}
+function show(s){if(LES)s='act';if(s==='stu'&&!vtStu())s='menu';if(scr==='act'&&s!=='act'){quit();S.m=null;$('nn').textContent='–';$('nn').className='off';$('nit').textContent='Canta una nota';$('hz').textContent='— Hz'}if(s!==scr){msg('');lmsg('')}histShow(false);if(s!=='act'){LV0=null;$('lview').hidden=true}scr=s;if(s==='stu')lPast();menus();head();window.scrollTo(0,0)}
+function go(s){if(s===scr){show(s);hist0(true);return}const from=scr;show(s);hist0(false,from)}
+function up(){if(LES){lmsg('Termina la lezione prima di uscire.');return}const p=UP[area][scr],b=(history.state||{}).from===p;if(!p)return;show(p);if(b)history.back();else hist0(true)}
+const act=t=>{setTab(t,true);go('act')};
+function prog(){setTab(canta,true);go('act');histShow(true);fromProg=true;head()}
+window.addEventListener('popstate',e=>{const o=e.state;if(!o||!o.s)return;if(LES){hist0(false,'stu');lmsg('Termina la lezione prima di uscire.');return}
+  if(o.a!==area&&!setArea(o.a)){show('home');return}if(o.a==='lezioni'&&AL.al.some(a=>a.id==o.al)&&$('lsel').value!=o.al){$('lsel').value=o.al;$('lsel').onchange()}
+  if(o.s==='act'&&o.a==='lezioni'&&o.t==='lezione'&&!LV0)o.s='stu';if(o.s==='act')setTab(o.t);show(o.s);hist0(true)});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-up]'))up()});
+$('areas').onclick=e=>{const b=e.target.closest('[data-ar]');if(b&&setArea(b.dataset.ar))go('menu')};
+$('m-al').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;k==='prog'?prog():act(k==='canta'?canta:k)};
+$('hcomp').onclick=()=>{setArea('studio');act('allena')};$('hbk').onclick=()=>{setArea('studio');go('menu');prog();const b=$('bksec');b.scrollIntoView&&b.scrollIntoView()};
+$('ltools').onclick=()=>{ltools=!ltools;if(!ltools&&curTab!=='lezione')setTab('lezione',true);else head()};
+$('lstud').onclick=e=>{const b=e.target.closest('[data-al]');if(!b)return;$('lsel').value=b.dataset.al;$('lsel').onchange();go('stu')};
+$('svt').onclick=()=>act('test');$('shw').onclick=()=>{const l=lLast(l=>l.hw.g||l.hw.x.length)||lLast();if(l){lOpen(l);act('lezione')}};
+const vtn=k=>VTY[k][0],vtLine=p=>{const R=vRange(p),T=R&&vType(p);return p&&R?(p.young?'Voce in crescita':T?(T[0][1]<.65?'Tra '+vtn(T[0][0])+' e '+vtn(T[1][0]):vtn(T[0][0])):'Estensione')+', da '+nname(Math.round(R[0]))+' a '+nname(Math.round(R[1])):'Estensione e tipo di voce, da fare'};
+const lLast=f=>AL.les.filter(l=>l.al==$('lsel').value&&(!f||f(l))).sort((a,b)=>b.id-a.id)[0];
+function menus(){$('m-al').hidden=area!=='studio';$('m-in').hidden=area!=='lezioni'||scr==='stu';$('m-st').hidden=area!=='lezioni'||scr!=='stu';
+  $('hcomp').hidden=!HW;if(HW)$('hcg').textContent=HW.g||HW.x.length+(HW.x.length===1?' esercizio':' esercizi');$('mex').textContent=(HW?'I tuoi compiti, r':'R')+'iscaldamento, scale, percorso';$('mvt').textContent=vtLine(VPR);
+  $('lstud').innerHTML=AL.al.map(a=>{const L=AL.les.filter(l=>l.al===a.id).map(l=>l.id);return`<button class="act" data-al="${a.id}"><span><b>${esc(a.n)}</b><small>${L.length?'Ultima lezione '+fdate(new Date(Math.max(...L))):'Ancora nessuna lezione'}</small></span></button>`}).join('')||'<p class="empty">Aggiungi il primo allievo per cominciare.</p>';
+  const a=vtStu();if(!a)return;const l=lLast(l=>l.hw.g||l.hw.x.length),n=l?l.hw.x.length:0;$('svtx').textContent=vtLine(a.vt);$('shw').hidden=!lLast();
+  $('shwx').textContent=l?[l.hw.g,n?n+(n===1?' esercizio':' esercizi'):''].filter(Boolean).join(' · '):'Ancora nessuno: preparali dall\'ultima lezione'}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){setTab(b.dataset.t,true);histShow(false)}};
-$('tabs').onkeydown=e=>{const v=TABS.filter(tabHas),i=v.indexOf(curTab),d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();setTab(v[(i+d+v.length)%v.length],true);$('tab-'+curTab).focus()};
+$('tabs').onkeydown=e=>{const v=TABS.filter(tabVis),i=v.indexOf(curTab),d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();setTab(v[(i+d+v.length)%v.length],true);$('tab-'+curTab).focus()};
 setTab(tabSaved());
-function histShow(on){$('histp').hidden=!on;$('hbtn').classList.toggle('on',on);$('hbtn').setAttribute('aria-expanded',on);if(on)$('hclose').focus()}
-$('hbtn').onclick=()=>histShow($('histp').hidden);$('hclose').onclick=()=>{histShow(false);$('hbtn').focus()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('histp').hidden){histShow(false);$('hbtn').focus()}});
+function histShow(on){if(!on&&fromProg){fromProg=false;head()}$('histp').hidden=!on;$('hbtn').classList.toggle('on',on);$('hbtn').setAttribute('aria-expanded',on);if(on)$('hclose').focus()}
+function histClose(){if(fromProg){up();return}histShow(false);$('hbtn').focus()}
+$('hbtn').onclick=()=>$('histp').hidden?histShow(true):histClose();$('hclose').onclick=histClose;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('histp').hidden)histClose()});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--dockh',Math.ceil($('dock').getBoundingClientRect().height)+'px')).observe($('dock'));
 let heroOn=true;if(window.IntersectionObserver)new IntersectionObserver(es=>{heroOn=es[es.length-1].isIntersecting}).observe(document.querySelector('.note'));
 function miniHud(){const on=running&&(!heroOn||!$('histp').hidden);$('mini').hidden=!on;if(!on)return;$('mnn').textContent=$('nn').textContent;$('mhz').textContent=S.voiced?$('nit').textContent:'';$('mdb').textContent=$('dbv').textContent}
@@ -1548,41 +1628,40 @@ function diff(A,B){const L=[],add=(k,x,y,step,up,dn,u)=>{const r=Math.abs(y-x)/s
   add('s',A.s,B.s,12,'Più squillo','Meno squillo','%');add('p',A.p,B.p,15,'Più sforzo','Meno sforzo','%');add('d',A.d,B.d,20,'Più distorsione','Meno distorsione','%');
   add('db',A.db,B.db,4,'Più forte','Più piano',' dBFS');add('t',A.t,B.t,2,'Frase più lunga','Frase più corta',' s');
   return{L:L.sort((x,y)=>y.r-x.r),note:Math.abs(A.n-B.n)>=.8?`Le note sono diverse (${nname(Math.round(A.n))} e ${nname(Math.round(B.n))}): il confronto del timbro vale meno.`:''}}
-const lname=l=>(AL.al.find(a=>a.id===l.al)||{n:'Allievo'}).n,lmsg=t=>$('lmsg').textContent=t||'';
+const lname=l=>(AL.al.find(a=>a.id===l.al)||{n:'Allievo'}).n,lmsg=t=>{$('lmsg').textContent=$('mmsg').textContent=t||''};
 const recOn=()=>!!(mr&&mr.state==='recording'&&trk&&LES);
 function lSel(){const v=$('lsel').value;$('lsel').innerHTML=AL.al.length?AL.al.map(a=>`<option value="${a.id}">${esc(a.n)}</option>`).join(''):'<option value="">Nessun allievo</option>';
-  if(AL.al.some(a=>a.id==v))$('lsel').value=v;$('lgo').disabled=!AL.al.length;if(!AL.al.length)$('ladd').open=true;lPast()}
-function lPast(){const a=AL.al.find(x=>x.id==$('lsel').value);if(!a){$('lpast').innerHTML='<p class="empty">Aggiungi il primo allievo per cominciare.</p>';return}
+  if(AL.al.some(a=>a.id==v))$('lsel').value=v;$('lgo').disabled=!AL.al.length;if(!AL.al.length)$('ladd').open=true;lPast();menus()}
+function lPast(){const a=AL.al.find(x=>x.id==$('lsel').value);if(!a){$('lpast').innerHTML='';return}
   const L=AL.les.filter(l=>l.al===a.id).sort((x,y)=>y.id-x.id);
-  $('lpast').innerHTML=`<h3>Lezioni di ${esc(a.n)}</h3>`+(L.length?L.map(l=>`<div class="rrow"><span>${fdate(new Date(l.id))} <small>${l.marks.length} punti segnati${l.hw.g?' · '+esc(l.hw.g):''}</small></span><button data-l="${l.id}">Apri</button></div>`).join(''):'<p class="empty">Ancora nessuna lezione.</p>')+
+  $('lpast').innerHTML=`<h3>Lezioni di ${esc(a.n)}</h3>`+(L.length?L.map(l=>`<div class="rrow"><span>${fdate(new Date(l.id))} <small>${l.marks.length} ${l.marks.length===1?'punto segnato':'punti segnati'}${l.hw.g?' · '+esc(l.hw.g):''}</small></span><button data-l="${l.id}">Apri</button></div>`).join(''):'<p class="empty">Ancora nessuna lezione.</p>')+
     `<p class="sample">Consenso segnato il ${new Date(a.c).toLocaleDateString('it-IT')}.</p><button class="plain" id="ldel">Elimina allievo e tutti i suoi dati</button>`}
 $('lsel').onchange=()=>{vtAbort('Test interrotto: è cambiato chi canta.');lPast();vtShow();xinfo()};
 $('lsave').onclick=()=>{const n=$('lname').value.trim();if(!n){lmsg('Scrivi un nome o un soprannome.');return}if(!$('lcons').checked){lmsg('Per registrare la voce serve il consenso dell\'allievo, o dei genitori se è minorenne.');return}
-  const a={id:Date.now(),n,c:Date.now()};AL.al.push(a);lSave();$('lname').value='';$('lcons').checked=false;$('ladd').open=false;lmsg('');lSel();$('lsel').value=a.id;lPast();vtShow();xinfo();
+  const a={id:Date.now(),n,c:Date.now()};AL.al.push(a);lSave();$('lname').value='';$('lcons').checked=false;$('ladd').open=false;lmsg('');lSel();$('lsel').value=a.id;lPast();vtShow();xinfo();if(scr==='menu')go('stu');
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}};
-$('lpast').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){lOpen(AL.les.find(l=>l.id==b.dataset.l));return}
+$('lpast').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){lOpen(AL.les.find(l=>l.id==b.dataset.l));act('lezione');return}
   if(b.id==='ldel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: elimina lezioni e registrazioni';return}
     const id=+$('lsel').value,ids=AL.les.filter(l=>l.al===id).flatMap(l=>l.recs);if(P&&ids.includes(P.rec)){$('pbclose').onclick()}
     for(const r of ids){if(db)await tx('readwrite',st=>st.delete(r));else{const i=mem.findIndex(x=>x.id===r);if(i>=0)mem.splice(i,1)}}
-    AL.les=AL.les.filter(l=>l.al!==id);AL.al=AL.al.filter(a=>a.id!==id);fbuf=null;lSave();lSel();vtShow();xinfo();renderRecs();lmsg('Allievo eliminato con tutte le sue registrazioni.')}};
+    AL.les=AL.les.filter(l=>l.al!==id);AL.al=AL.al.filter(a=>a.id!==id);fbuf=null;lSave();lSel();vtShow();xinfo();renderRecs();if(scr==='stu')up();lmsg('Allievo eliminato con tutte le sue registrazioni.')}};
 // Avvisi e carico ripartono da zero quando cambia chi canta.
 function whoChanged(){hist.length=0;if(P)$('pbclose').onclick();fbuf=null;Object.keys(SES).forEach(k=>SES[k]=0);spOn=false;REST=null;$('spbox').hidden=$('rest').hidden=true;TW.length=0;buildTypes();cfHook.who();renderRecs();vtShow();xinfo()}
 function haltOwn(){vtAbort('Test interrotto.');if(W)$('wstop').onclick();if(guide)$('gstop').onclick();teach=null;RM=null}
 $('lgo').onclick=async()=>{const al=+$('lsel').value;if(!al||LES)return;if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');
   haltOwn();stop();if(recDone)await recDone;hFlush();
-  LES={id:Date.now(),al,recs:[],marks:[],hw:{g:'',x:[],m:null}};AL.les.push(LES);lSave();whoChanged();lOpen(LES);await $('rec').onclick();lBar();
+  LES={id:Date.now(),al,recs:[],marks:[],hw:{g:'',x:[],m:null}};AL.les.push(LES);lSave();whoChanged();ltools=false;lOpen(LES);act('lezione');await $('rec').onclick();lBar();
   if(!recOn())lmsg('La registrazione non è partita: controlla il microfono e premi "● Registra".')};
 $('lend').onclick=async()=>{if(!LES)return;const l=LES;stop();if(recDone)await recDone;LES=null;
   if(!l.recs.length||!(await allRecs()).some(r=>l.recs.includes(r.id))){l.recs=[]}
-  lSave();whoChanged();lBar();lOpen(l);lmsg('Lezione salvata. Completa i compiti e condividili.')};
-$('lback').onclick=()=>{LV0=null;$('lview').hidden=true;$('lhome').hidden=false;lmsg('');lSel()};
-function lOpen(l){LV0=l;$('lhome').hidden=true;$('lview').hidden=false;lmsg('');$('hwmsg').textContent='';$('hwout').hidden=true;
+  lSave();whoChanged();lBar();lOpen(l);setTab('lezione',true);window.scrollTo(0,0);lmsg('Lezione salvata. Completa i compiti e condividili.')};
+function lOpen(l){LV0=l;$('lview').hidden=false;$('hwbox').open=l!==LES;lmsg('');$('hwmsg').textContent='';$('hwout').hidden=true;
   $('hwx').innerHTML=[0,1,2].map(i=>{const x=l.hw.x[i]||{k:'',st:vStart((AL.al.find(a=>a.id===l.al)||{}).vt)??48,spd:'lento'};let o='';for(let m=40;m<=72;m++)o+=`<option value="${m}"${m===x.st?' selected':''}>Parti da ${nname(m)}</option>`;
     return`<div class="hwx"><select data-f="k" aria-label="Esercizio ${i+1}"><option value="">Nessun esercizio</option>${Object.entries(EXS).map(([k,v])=>`<option value="${k}"${k===x.k?' selected':''}>${v[0]}</option>`).join('')}</select><select data-f="st" aria-label="Nota di partenza ${i+1}">${o}</select><select data-f="spd" aria-label="Velocità ${i+1}">${Object.entries(SPD).map(([k,v])=>`<option value="${k}"${k===x.spd?' selected':''}>${v[0]}</option>`).join('')}</select></div>`}).join('');
   $('hwg').value=l.hw.g;hwVis();lDraw()}
 // Nota e velocità compaiono solo dopo aver scelto l'esercizio.
 function hwVis(){for(const r of $('hwx').children){const on=!!r.querySelector('[data-f=k]').value;r.querySelector('[data-f=st]').hidden=r.querySelector('[data-f=spd]').hidden=!on}}
-function lDraw(){const l=LV0;if(!l)return;const on=l===LES;$('ltit').textContent=lname(l)+' · '+fdate(new Date(l.id))+(on?' · in corso':'');$('lend').hidden=!on;$('lback').hidden=on;
+function lDraw(){const l=LV0;if(!l)return;const on=l===LES;$('ltit').textContent=(on?'Lezione in corso, ':'Lezione del ')+fdate(new Date(l.id));$('lend').hidden=!on;
   $('lmarks').innerHTML=l.marks.length?l.marks.map((m,i)=>`<div class="mk"><div class="rrow"><span><b class="tag ${m.k}">${LK[m.k]}</b> ${nname(Math.round(m.q.n))} <small>${D1(m.q.t)} s</small></span><button data-p="${i}">Ascolta</button><button data-x="${i}">Togli</button></div><input type="text" data-n="${i}" maxlength="120" placeholder="Nota" aria-label="Nota sul punto ${i+1}" value="${esc(m.n||'')}"></div>`).reverse().join(''):
     '<p class="empty">Quando l\'allievo finisce una frase tocca Buono, Da rivedere o Prima/Dopo nella barra in basso.</p>';
   const c=l.marks.map((m,i)=>[m,i]).filter(([m])=>m.k==='ok'||m.k==='dop');if(!c.some(([,i])=>i===l.hw.m))l.hw.m=c.length?c[c.length-1][1]:null;
@@ -1626,20 +1705,20 @@ $('hwaud').onclick=async()=>{const m=LV0.marks[LV0.hw.m];if(!m)return;$('hwmsg')
     const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('hwmsg').textContent='Audio scaricato: mandalo all\'allievo insieme ai compiti.'}
   catch(e){$('hwmsg').textContent='Non riesco a preparare l\'audio.'}};
 // In lezione non si tara e non si segna nulla di personale: canterebbe l'allievo.
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tgo,#tclr,#ggo,#rgo,#rclr,#cal,#fdone,#wgo,#sgo,#cgo,#pclr,#hclr,#bkx,#bki');if(b&&(LES||area==='lezioni'&&!b.matches('#hclr,#bkx,#bki'))){e.preventDefault();e.stopImmediatePropagation();msg(LES?'Durante una lezione questa funzione è ferma, perché riguarda la tua voce. Termina prima la lezione.':'Questa funzione riguarda la tua voce: la trovi in Studio.');window.scrollTo({top:0})}},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tgo,#tclr,#ggo,#rgo,#rclr,#cal,#fdone,#wgo,#sgo,#cgo,#pclr,#hclr,#bkx,#bki');if(b&&(LES||area==='lezioni'&&!b.matches('#hclr,#bkx,#bki'))){e.preventDefault();e.stopImmediatePropagation();msg(LES?'Durante una lezione questa funzione è ferma, perché riguarda la tua voce. Termina prima la lezione.':'Questa funzione riguarda la tua voce: la trovi in Mi alleno.');window.scrollTo({top:0})}},true);
 // Compiti ricevuti (telefono dell'allievo)
 try{const o=localStorage.getItem('vl-comp');if(o)HW=hwParse(o)}catch(e){}
 function hwShow(){$('comp').hidden=!HW;if(!HW)return;$('cgoal').textContent=HW.g?'Obiettivo: '+HW.g:'';$('cxs').innerHTML=HW.x.map((x,i)=>`<div class="rrow"><span>${hwLine(x)}</span><button data-c="${i}">Inizia</button></div>`).join('')}
 function hwHash(){const m=/^#compiti=([\w-]+)$/.exec(location.hash);if(!m)return;const h=hwParse(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  if(!h){msg('Questo link dei compiti non è valido o è incompleto. Fattelo rimandare.');return}HW=h;try{localStorage.setItem('vl-comp',m[1])}catch(e){}hwShow();xinfo();setArea('studio','allena')}
+  if(!h){msg('Questo link dei compiti non è valido o è incompleto. Fattelo rimandare.');if(!LES){setArea('studio');show('act');msg('Questo link dei compiti non è valido o è incompleto. Fattelo rimandare.')}return}HW=h;try{localStorage.setItem('vl-comp',m[1])}catch(e){}hwShow();xinfo();if(setArea('studio','allena'))go('act')}
 $('cxs').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const x=HW.x[b.dataset.c];if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');Object.assign(xo,x,{up:false,ref:true,drone:false});xsave();xopts();$('xgo').onclick();window.scrollTo({top:0})};
 $('ccf').onclick=()=>setTab('conf',true);
-$('cdel').onclick=()=>{HW=null;try{localStorage.removeItem('vl-comp')}catch(e){}hwShow();xinfo()};
+$('cdel').onclick=()=>{HW=null;try{localStorage.removeItem('vl-comp')}catch(e){}hwShow();menus();xinfo()};
 $('notaz').addEventListener('change',()=>{lSel();if(LV0)lOpen(LV0);hwShow()});
 window.addEventListener('hashchange',hwHash);setInterval(()=>{if(LES)lBar()},300);
-lSel();vtShow();hwShow();hwHash();
+lSel();vtShow();hwShow();show('home');hist0(true);hwHash();
 requestAnimationFrame(loop);
-window.VoiceLoud={vt:{CFG:CFGV,STEPS:VTS,type:vType,brk:vtBreak,calc:vtCalc,start:vStart,note:vNote,base:baseV,get run(){return vtr},get prof(){return vp()},get own(){return VPR}},S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,setArea,get area(){return area},get tab(){return curTab},histShow,lez:{phrase,meas,diff,hwText,hwParse,wavOf,get les(){return LES},get al(){return AL},get hw(){return HW}}};
+window.VoiceLoud={vt:{CFG:CFGV,STEPS:VTS,type:vType,brk:vtBreak,calc:vtCalc,start:vStart,note:vNote,base:baseV,get run(){return vtr},get prof(){return vp()},get own(){return VPR}},S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,setArea,get area(){return area},get tab(){return curTab},histShow,go,up,set areaOk(f){areaOk=f;if(!f(area)&&!LES){setArea('studio');show('home')}},get scr(){return scr},lez:{phrase,meas,diff,hwText,hwParse,wavOf,get les(){return LES},get al(){return AL},get hw(){return HW}}};
 // --- scomposizione: armoniche e formanti di un tratto della registrazione, da ascoltare da sole o insieme ---
 (()=>{
 const KMAX=40,FMAX=5000,SEG=20,mel=f=>Math.log(1+f/250),imel=m=>250*(Math.exp(m)-1);
@@ -1908,7 +1987,7 @@ function exList(){if(!EX)return;const v=$('cfexs').value;$('cfexs').innerHTML='<
 $('cfexs').onchange=async()=>{const v=$('cfexs').value;if(v==='')return;const x=EX[v],my=++tok;say('Carico l\'esempio…');try{const r=await fetch('esempi/'+x.file);if(!r.ok)throw 0;const b=await decode(await r.blob());if(my!==tok)return;$('cfref').value='';setRef(b,x.titolo+(x.cantante?' · cantante '+x.cantante:''),{ex:x})}
   catch(e){if(my===tok){$('cfexs').value='';say('Non riesco a caricare l\'esempio: controlla la connessione.')}}};
 function cred(){const x=R&&R.ex,e=$('cfcred');e.hidden=!x;if(x)e.innerHTML=`${esc(cap1('voce '+x.voce))}${exR(x)}<br>Registrazione: ${esc(x.autore)} · licenza <a href="${esc(x.licenzaUrl)}" target="_blank" rel="noopener">${esc(x.licenza)}</a> · <a href="${esc(x.fonte)}" target="_blank" rel="noopener">fonte</a>${x.nota?'<br>'+esc(x.nota):''}`;if(!x)$('cfexs').value=''}
-for(const i of['tabs','areas'])$(i).addEventListener('click',()=>{if(curTab==='conf')examples()});$('ccf').addEventListener('click',examples);if(curTab==='conf')setTimeout(examples);
+cfHook.open=examples;
 // --- ascolto: una coda di tratti [chi, inizio, durata] ---
 function stopPlay(){if(play){const p=play;play=null;clearTimeout(p.t);if(p.s){p.s.onended=null;try{p.s.stop()}catch(e){}}}$('cfstop').hidden=true;$('cfpa').textContent='Ascolta il riferimento';dirty=true}
 function halt(){stopPlay();if(st==='pre'){st='';say('');ui()}}
@@ -1965,7 +2044,7 @@ function drawG(){const o=fits.get($('ccfg'));if(!o||!C)return;const{g,W,H}=o,n=C
 ['ccfe','ccfg'].forEach(id=>{ro.observe($(id));new ResizeObserver(()=>{dirty=true}).observe($(id))});
 (function tick(){requestAnimationFrame(tick);if(play&&st!=='pre'&&running&&fsrc)stopPlay();if(curTab!=='conf'||!(dirty||play))return;dirty=false;drawE();drawG()})();
 // Cambia chi canta (inizia o finisce una lezione): la versione cantata e i riferimenti presi dalla lezione si buttano.
-cfHook.recs=list;cfHook.who=()=>{tok++;const c=cap;cap=null;st='';stopPlay();if(c&&c.r){clearInterval(c.t);if(c.r.state!=='inactive')c.r.stop()}if(R&&R.les)R=null;clearB();say('');ui()};
+cfHook.quit=()=>{halt();if(cap&&!cap.r){tok++;cap=null;st='';say('');ui()}stopRec()};cfHook.recs=list;cfHook.who=()=>{tok++;const c=cap;cap=null;st='';stopPlay();if(c&&c.r){clearInterval(c.t);if(c.r.state!=='inactive')c.r.stop()}if(R&&R.les)R=null;clearB();say('');ui()};
 list();ui();
 window.VoiceLoud.cf={compare,ana,level,guess,envOf,get ref(){return R},get mine(){return B},get res(){return C},get state(){return st}};
 })();
