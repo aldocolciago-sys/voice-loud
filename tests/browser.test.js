@@ -246,7 +246,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test'];
+  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp'];
   assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t)),CANTA,'viste di Canta');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
@@ -336,3 +336,9 @@ test('voice test: sul telefono e sul computer, con il microfono vero, le prove p
     assert.equal(await pg.textContent('#vttype'),'Baritono');assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w,'larghezza');
     assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#vt button,#vt select')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.textContent)),[]);
     await pg.locator('#vt').screenshot({path:path.join(ROOT,'test-results',`voice-test-${w}.png`)});assert.deepEqual(errs,[]);await ctx.close()}});
+
+test('respiro: su telefono e computer il disegno, il conto e Interrompi stanno in una schermata mentre respiri',async()=>{
+  for(const [w,h,m] of [[360,740,true],[1366,768,false]]){const {pg,ctx,errs}=await page(w,h,m);await tab(pg,'resp');await pg.click('#rsres [data-r=basso]');await pg.click('#rsgo');await pg.waitForFunction(()=>document.getElementById('rsph').textContent==='Inspira',null,{timeout:8000});
+    const d0=await pg.getAttribute('#rsdia','d');await pg.waitForTimeout(1200);assert.notEqual(await pg.getAttribute('#rsdia','d'),d0,'il diaframma si muove');
+    const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top);for(const id of ['rsv','rsct','rsstop']){const b=await pg.locator('#'+id).boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=top,w+': #'+id+' '+JSON.stringify(b)+' barra a '+top)}
+    assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w);await pg.screenshot({path:path.join(ROOT,'test-results',`respiro-${w}.png`)});await pg.click('#rsstop');assert.equal(await pg.isVisible('#rsres'),true);assert.deepEqual(errs,[]);await ctx.close()}});

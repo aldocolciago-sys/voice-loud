@@ -145,7 +145,7 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button{flex:1 0 auto;justify-content:center;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--mut);border:1px solid transparent;border-radius:22px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 main>section[data-tab]:not([data-tab~=all]){display:none}
-main[data-tab=live]>section[data-tab~=live],main[data-tab=test]>section[data-tab~=test],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione],main[data-tab=conf]>section[data-tab~=conf]{display:block}
+main[data-tab=live]>section[data-tab~=live],main[data-tab=test]>section[data-tab~=test],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione],main[data-tab=conf]>section[data-tab~=conf],main[data-tab=resp]>section[data-tab~=resp]{display:block}
 main[data-area=lezioni]>:is(#comp,#wu,#path),main[data-area=lezioni] .own{display:none!important}
 /* due porte: schermata iniziale, elenco di ogni porta, attività. Ciano = canto io, corallo = canta un allievo */
 html[data-area=studio]{--ac:light-dark(#0b7d99,#35c6e6);--tint:#0d3a46}html[data-area=lezioni]{--ac:light-dark(#c2411f,#ff7a5c);--tint:#5a2519}
@@ -192,7 +192,7 @@ html:not(.vl-lock) body{display:grid;grid-template-columns:320px minmax(0,1fr);g
 #home,#menu{grid-column:1/-1}#home{padding-top:8vh}.doors{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.doors .door{min-height:240px}
 .hero>.top{margin:-16px -18px 0;padding:10px 18px}
 .hero{grid-row:1/-1;grid-column:1;position:sticky;top:0;align-self:start;height:var(--vh);overflow-y:auto;padding:16px 18px}
-.tabs{grid-column:2;padding:8px 18px}.tabs button{flex:0 0 auto;padding:0 18px}
+.tabs{grid-column:2;padding:8px 18px}.tabs button{flex:0 0 auto;padding:0 18px}html[data-les] .tabs button{padding:0 8px}html[data-les] .tabs{padding-left:12px;padding-right:12px}
 #dock>*{max-width:1100px}#histp{left:320px}
 main{grid-column:2;grid-row:2;padding:14px 18px 24px;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;align-items:start;align-content:start}
 main>section{border:1px solid var(--line);border-radius:12px;padding:12px 14px}main>section>h2{margin-top:0}
@@ -243,6 +243,16 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 @media(min-width:900px){.vtg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.vtq{align-content:start}}
 #vtres ul{margin:4px 0;padding-left:20px;font-size:15px}
 
+/* Respiro */
+@media(max-width:1199px){html:has(main[data-tab=resp]) .hero>:is(.note,.meter,.volr,.mode){display:none}html:has(main[data-tab=resp]) .hero{padding-bottom:0}}
+#respsec:has(#rsrun:not([hidden]))>:not(h2,#rsrun,#rsmsg){display:none}#rsrun{margin-top:12px;padding:14px;border-radius:12px;background:var(--card)}#rsrun h3{font-size:20px;margin:2px 0 4px}#rsrun p{margin:0}#rsrun .plain{background:var(--bg)!important}#rsd{font-size:16px}
+.rsv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;max-width:560px;margin:10px 0}.rsv svg{width:100%;height:auto;display:block}
+#rsph{font-size:22px;font-weight:800;line-height:1.2}#rsct{display:block;font-size:72px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}#rscue{font-size:15px;color:var(--mut);min-height:7em}
+#rsrun[data-p=in] #rsct{color:light-dark(#0b7d99,#35c6e6)}#rsrun[data-p=su] #rsct{color:light-dark(#8a6400,#ffd23f)}#rsrun[data-p=out] #rsct{color:light-dark(#c2411f,#ff7a5c)}
+#rsbar{margin-top:10px}#rsbar b{background:var(--cyan)}.rsf{height:130px;margin-top:10px}#rsm{font-size:34px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+#respsec h3{font-size:16px;margin:18px 0 6px}#rsrun h3{font-size:20px;margin:2px 0 4px}
+@media(min-width:900px){.rsg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.rsg .vtq{align-content:start}}
+
 #gate{display:none}
 html.vl-lock body>*:not(#gate){display:none!important}
 html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14px;min-height:100vh;min-height:100dvh;padding:24px;text-align:center;background:var(--bg)}
@@ -289,6 +299,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <div id="m-al" class="acts">
     <button class="act" data-act="canta"><span><b>Canta</b><small>Nota, timbro, anatomia, armoniche</small></span></button>
     <button class="act" data-act="allena"><span><b>Esercizi</b><small id="mex">Riscaldamento, scale, percorso</small></span></button>
+    <button class="act" data-act="resp"><span><b>Respiro</b><small id="mrs"></small></span></button>
     <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase e vedi dove cambia</small></span></button>
     <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
     <button class="act" data-act="prog"><span><b>I miei progressi</b><small>Storico e registrazioni</small></span></button>
@@ -306,7 +317,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   </div>
   <div id="m-st" hidden>
     <button id="lgo" class="go">Inizia lezione</button>
-    <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
+    <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="srs"><span><b>Respiro</b><small id="srsx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
     <div id="lpast"></div>
   </div>
 </div>
@@ -333,6 +344,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <button role="tab" id="tab-allena" data-t="allena">Esercizi</button>
   <button role="tab" id="tab-conf" data-t="conf">Confronto</button>
   <button role="tab" id="tab-test" data-t="test">Voice test</button>
+  <button role="tab" id="tab-resp" data-t="resp">Respiro</button>
 </div></nav>
 <main id="main" data-area="studio" data-tab="live">
   <section data-tab="lezione" class="wide" id="les">
@@ -369,6 +381,32 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
       <div class="teach"><button id="vtgo">Inizia</button><button id="vtdone">Ho finito</button><button id="vtskip" class="plain">Salta</button><button id="vtstop" class="plain">Interrompi</button></div>
     </div>
     <div id="vtres"></div>
+  </section>
+  <section data-tab="resp" class="wide" id="respsec">
+    <h2>Respiro</h2>
+    <p class="h">Per cantare non serve tanta aria: serve prenderla in basso e lasciarla uscire piano e costante. Segui il disegno e il conto, in piedi o seduto dritto, con le spalle ferme. Se ti gira la testa fermati e respira normalmente. Se sei incinta o hai problemi di cuore, pressione o polmoni, chiedi prima al medico.</p>
+    <p class="sample" id="rswho"></p>
+    <div class="teach"><select id="rslv" aria-label="Durata dei respiri"><option value="0">Respiri corti (per iniziare)</option><option value="1">Respiri medi</option><option value="2">Respiri lunghi</option></select>
+      <label class="chk"><input type="checkbox" id="rssnd" checked> Suono a ogni cambio</label></div>
+    <div class="teach"><button id="rsall">Sessione completa</button></div>
+    <p class="flag" id="rsmsg" aria-live="polite"></p>
+    <div id="rsrun" hidden>
+      <p class="sample" id="rsst"></p><h3 id="rst"></h3><p id="rsd" aria-live="polite"></p>
+      <div class="rsv" id="rsv" hidden>
+        <svg viewBox="0 0 240 250" role="img" aria-label="Busto visto di fronte: inspirando il diaframma scende e le costole basse si aprono, le spalle restano ferme">
+          <path id="rsbody" fill="none" stroke="var(--mut)" stroke-width="3" stroke-linejoin="round"/>
+          <path id="rslung" fill="#ff8f80" fill-opacity=".75" stroke="#c2513f" stroke-width="1.5"/>
+          <path id="rsribs" fill="none" stroke="var(--bone)" stroke-width="5" stroke-linecap="round"/>
+          <path id="rsdia" fill="none" stroke="var(--coral)" stroke-width="7" stroke-linecap="round"/>
+          <text x="120" y="204" text-anchor="middle" font-size="13" fill="var(--mut)">diaframma</text>
+        </svg>
+        <div><span id="rsph"></span><b id="rsct"></b><p id="rscue"></p></div>
+      </div>
+      <div id="rsmis" hidden><b id="rsm"></b><p class="sample" id="rsml"></p><div class="fig rsf"><canvas id="crs" aria-label="Forza del soffio nel tempo: più la linea è dritta, più il fiato è costante"></canvas></div></div>
+      <div class="rbar" id="rsbar" aria-label="Avanzamento"><b id="rsb"></b></div>
+      <div class="teach"><button id="rsgo">Inizia</button><button id="rsskip" class="plain">Salta</button><button id="rsstop" class="plain">Interrompi</button></div>
+    </div>
+    <div id="rsres"></div>
   </section>
   <section data-tab="conf" class="wide" id="cfsec">
     <h2>Confronto con un riferimento</h2>
@@ -588,6 +626,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
       <ul>
         <li><b>Modalità lezione</b>: ogni pulsante segna l'ultima frase cantata, cioè il suono fino a una pausa di almeno 0,8 secondi (al massimo 20 secondi). Anche la voce parlata conta come suono: tocca il pulsante prima di commentare. Prima/Dopo confronta le due frasi e mette in evidenza la differenza più grande tra intonazione, squillo, sforzo, distorsione, volume e durata; dice cosa è cambiato, non se è meglio. Durante la lezione l'app usa le regole generiche, non la tua taratura, e non aggiunge nulla al tuo storico, al percorso e ai limiti di oggi.</li>
         <li><b>Voice test</b>: una nota conta se la tieni almeno 0,6 secondi con voce chiara, vicino alla nota suonata o arrivandoci per gradi. Il tipo di voce confronta la nota più bassa, la più alta e, per le voci maschili, lo stacco tra i registri con valori attesi per ogni tipo. I valori attesi li ho ricavati dalle estensioni di repertorio (Wikipedia, "Voice type") e dai passaggi indicati da Richard Miller, allargati a mano per chi non ha la voce formata: sono una stima, non una taratura su voci classificate. Una nota alta che manca pesa poco, perché con l'allenamento arriva. La voce parlata non la uso per il tipo: in uno studio coreano non distingueva tenori e baritoni. Timbro e zona comoda, che un insegnante considera più importanti, l'app non sa giudicarli. Fiato: gli adulti tengono di solito 15–20 secondi (Goy et al., 2013). Dinamica: se il telefono regola il volume da solo esce più stretta del vero. Soglie di fermezza, dinamica e colori sono provvisorie.</li>
+        <li><b>Respiro</b>: il disegno segue il conto, non il tuo corpo: dal microfono non posso vedere come respiri. Nelle prove misuro quanto dura il soffio (energia tra 3 e 9 kHz almeno 12 dB sopra il silenzio della stanza) e quanto cambia il suo volume; le soglie di "costante" le ho scelte a mano. Per il rapporto S/Z gli adulti stanno di solito tra 0,99 e 1,40 (van der Meer 2010, citato dal Sydney Voice Lab): è un'indicazione, non una diagnosi. Gli esercizi vengono dalla didattica del canto (respiro 4-2-4 con espirazioni sempre più lunghe: Vocal Techniques, Kansas State University; inspira, sospendi, espira in parti uguali: tradizione italiana dell'appoggio). Cosa dicono gli studi: in 37 cantanti il respiro diaframmatico ha migliorato la funzione respiratoria e il tempo di fonazione (Chukwu, Journal of Voice 2022), ma secondo una revisione respirare meglio non sempre migliora anche la voce (Desjardins e Bonilha 2019). Il respiro calmo a circa 6–10 respiri al minuto è quello con più effetto rilassante (Russo, Breathe 2017).</li>
         <li><b>Confronto con un riferimento</b>: riporto i due audio allo stesso volume medio e li analizzo nello stesso modo. Allineo le due melodie nel tempo (allungando o accorciando dove serve), così cantare più lento o più veloce non conta come errore. Se canti in un'altra tonalità lo dico e confronto la melodia; un'ottava sopra o sotto non è un errore. Anche uno scarto uguale in tutta la frase lo scrivo a parte. Prima del confronto tolgo il vibrato (media su un quarto di secondo). Una nota è giusta entro ±50 cents dal riferimento; un punto da riprovare dura almeno 0,2 secondi. Con una base musicale sotto la voce la nota del riferimento non è affidabile. Squillo e distorsione dipendono anche da microfono, stanza e mixaggio: con un disco guarda la differenza come indicazione. Il volume assoluto non lo confronto, solo la dinamica (differenza tra le parti forti e quelle piano). I numeri dicono cosa è diverso, non chi canta meglio.</li>
         <li><b>Nota e intonazione</b> (algoritmo YIN): affidabili su voce pulita, meno su suoni molto soffiati.</li>
         <li><b>Vibrato</b>: guardo l'ultimo mezzo secondo di canto senza interruzioni (serve almeno 0,4 s sulla stessa parola). Tolgo la linea della nota e cerco un'oscillazione regolare tra 4 e 8,5 volte al secondo, ampia almeno ±25 cents. Una salita o discesa di nota (glissando) o un tremolio irregolare non contano. Tarato su GTSinger (Zhang et al., NeurIPS 2024, CC BY-NC-SA 4.0) con cantanti diversi per la scelta e la verifica: sui 6 cantanti di verifica riconosco il vibrato nel 52% delle parole che lo hanno (prima 27%), con falsi allarmi sul 12% delle parole senza (prima 13%). Le parole brevi o con vibrato appena accennato spesso sfuggono.</li>
@@ -707,6 +746,7 @@ let rid=null,recDone=null,recOk=()=>{}; // rid: registrazione di una lezione
 let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
 function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
 function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}})}
+const rsHook={halt(){},draw(){}}; // Respiro: halt ferma l'esercizio in corso, draw ridisegna i progressi di chi canta adesso
 const mem=[],cfHook={recs(){},who(){}}; // cfHook: avvisa il confronto quando cambiano le registrazioni o chi canta
 let AL={v:1,al:[],les:[]};try{const o=JSON.parse(localStorage.getItem('vl-allievi')||'null');if(o&&Array.isArray(o.al)&&Array.isArray(o.les))AL=o}catch(e){}
 function lSave(){try{localStorage.setItem('vl-allievi',JSON.stringify(AL))}catch(e){}}
@@ -1534,10 +1574,10 @@ function vtSay(k,r,p){
   if(k==='onda')return[r.db+' dB tra piano e forte',(r.db>=18?'Dinamica ampia.':r.db>=10?'Dinamica media.':'Dinamica stretta: cerca un piano più piano, senza spingere sul forte.')+(Math.abs(r.dr)>=25?' Nel forte la nota '+(r.dr>0?'cresce':'cala')+' di '+Math.abs(r.dr)+' cents.':' La nota resta al suo posto quando cambi volume.')];
   if(k==='eco')return[r.ok+' note su 5 intonate','Scarto medio '+r.c+' cents'+(Math.abs(r.b)>=15?', tendi a '+(r.b>0?'crescere':'calare'):'')+'. Conto intonata una nota entro ±25 cents.'];
   return[(1+r.ar+r.sq)+' colori su 3 ben distinti',r.ar&&r.sq?'Sai cambiare suono sulla stessa nota.':!r.ar&&!r.sq?'I tre suoni si somigliano: esagera, anche se sembra buffo.':r.ar?'L\'aria si sente, lo squillo ancora poco.':'Lo squillo si sente, la voce con aria è ancora simile a quella normale.']}
-function vtTips(R){const L=[];if(R.eco&&R.eco.c>25)L.push('Orecchio: esercizio "Intonazione: ascolta e ripeti".');if(R.fiato&&R.fiato.t<12)L.push('Fiato: il passo "Respirazione" del riscaldamento, ogni giorno.');if(R.fiato&&R.fiato.st>35)L.push('Nota ferma: note lunghe guardando l\'ago in alto.');
+function vtTips(R){const L=[];if(R.eco&&R.eco.c>25)L.push('Orecchio: esercizio "Intonazione: ascolta e ripeti".');if(R.fiato&&R.fiato.t<12)L.push('Fiato: "L\'espirazione lunga" e "La S lunga", in Respiro.');if(R.fiato&&R.fiato.st>35)L.push('Nota ferma: note lunghe guardando l\'ago in alto.');
   if(R.pas&&R.pas.n)L.push('Passaggio: "Sirena d\'ottava" lenta attraverso '+nname(R.pas.n)+'.');if(R.col&&!R.col.sq)L.push('Squillo: "Twang leggero" del riscaldamento.');if(R.onda&&R.onda.db<10)L.push('Dinamica: ripeti "L\'onda" piano, senza spingere.');return L.slice(0,3)}
 const vtTrait=f=>{const t=cl((f.sf+26)/16,0,1);return[f.h<4?'piena':f.h>9?'leggera':'equilibrata',ringLv(t)==='presente'?'con un po\' di squillo':ringLv(t),f.cl<.8?'con aria':'pulita'].join(', ')};
-function vtShow(){const p=vp(),a=altrui(),id=vtWid(),run=!!vtr;$('vtwho').textContent=a?(id?'Canta: '+vtStu().n+'. Il risultato resta nella sua scheda, separato dal tuo.':'Scegli prima un allievo dall\'elenco di Insegno.'):'Il risultato resta in questo browser e adatta l\'app alla tua voce.';
+function vtShow(){rsHook.draw();const p=vp(),a=altrui(),id=vtWid(),run=!!vtr;$('vtwho').textContent=a?(id?'Canta: '+vtStu().n+'. Il risultato resta nella sua scheda, separato dal tuo.':'Scegli prima un allievo dall\'elenco di Insegno.'):'Il risultato resta in questo browser e adatta l\'app alla tua voce.';
   $('vtsex').value=p?p.sex:'';$('vtyoung').checked=!!(p&&p.young);['vtsex','vtyoung','vtall','vtest'].forEach(i=>$(i).disabled=run||!id);
   if(!p||!Object.keys(p.R).length){$('vtres').innerHTML='';return}
   const R=p.R,r=vRange(p),T=vType(p),nm=k=>VTY[k][0];let h='';
@@ -1572,7 +1612,7 @@ const TKEY={studio:'vl-tab',lezioni:'vl-tab-lez'},THOME={studio:'live',lezioni:'
 // Ogni area ha le sue tab: Lezione esiste solo in Lezioni; le altre servono in tutte e due.
 function tabHas(t){return(t!=='lezione'||area==='lezioni')&&!!document.querySelector('main>section[data-tab~="'+t+'"]')}
 function tabSaved(){try{return localStorage.getItem(TKEY[area])}catch(e){return null}}
-const CANTA=['live','qualita','corpo','armo'],ANOM={allena:'Esercizi',conf:'Confronto',test:'Voice test'};
+const CANTA=['live','qualita','corpo','armo'],ANOM={allena:'Esercizi',conf:'Confronto',test:'Voice test',resp:'Respiro'};
 let scr='home',ltools=false,fromProg=false,canta='live';
 // In Mi alleno si scelgono solo le quattro viste di Canta; in lezione gli altri strumenti compaiono a richiesta.
 const tabVis=t=>area==='studio'?CANTA.includes(curTab)&&CANTA.includes(t):!!LES&&ltools&&tabHas(t);
@@ -1584,7 +1624,7 @@ function head(){const n=LES?lname(LES):(vtStu()||{}).n||'',D=document.documentEl
   $('ltools').hidden=!LES;$('ltools').setAttribute('aria-expanded',ltools);$('ltools').textContent=ltools?'Chiudi strumenti':'Altri strumenti';
   for(const t of TABS){const b=$('tab-'+t),s=t===curTab;b.hidden=!tabVis(t);b.setAttribute('aria-selected',s);b.tabIndex=s?0:-1}$('tabs').hidden=!LES&&!(area==='studio'&&CANTA.includes(curTab))}
 function setTab(t,save){if(t==='lezione'&&area!=='lezioni'){setArea('lezioni',t);return}
-  if(!TABS.includes(t)||!tabHas(t))t=THOME[area];if(vtr&&t!=='test')vtAbort('Test interrotto. Le prove già fatte sono salvate.');curTab=t;$('main').dataset.tab=t;$('main').dataset.area=area;if(area==='studio'&&CANTA.includes(t))canta=t;ltools=!!LES&&(ltools||t!=='lezione');head();if(save){if(t==='conf'&&cfHook.open)cfHook.open();if(scr==='act')hist0(true)}
+  if(!TABS.includes(t)||!tabHas(t))t=THOME[area];if(vtr&&t!=='test')vtAbort('Test interrotto. Le prove già fatte sono salvate.');if(t!=='resp')rsHook.halt();curTab=t;$('main').dataset.tab=t;$('main').dataset.area=area;if(area==='studio'&&CANTA.includes(t))canta=t;ltools=!!LES&&(ltools||t!=='lezione');head();if(save){if(t==='conf'&&cfHook.open)cfHook.open();if(scr==='act')hist0(true)}
   if(save){try{localStorage.setItem(TKEY[area],t)}catch(e){}const y=Math.max(0,$('main').offsetTop-$('tabs').offsetHeight);if(window.scrollY>y)window.scrollTo({top:y})}}
 // Cambiare area cambia chi canta: si ferma tutto quello che è in corso e i conteggi ripartono. Durante una lezione non si può.
 function setArea(a,t){if(!areaOk(a))return false;if(a!==area){if(LES){msg('Sei a lezione con '+lname(LES)+'. Termina la lezione prima di uscire.');return false}
@@ -1610,10 +1650,10 @@ $('m-al').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const 
 $('hcomp').onclick=()=>{setArea('studio');act('allena')};$('hbk').onclick=()=>{setArea('studio');go('menu');prog();const b=$('bksec');b.scrollIntoView&&b.scrollIntoView()};
 $('ltools').onclick=()=>{ltools=!ltools;if(!ltools&&curTab!=='lezione')setTab('lezione',true);else head()};
 $('lstud').onclick=e=>{const b=e.target.closest('[data-al]');if(!b)return;$('lsel').value=b.dataset.al;$('lsel').onchange();go('stu')};
-$('svt').onclick=()=>act('test');$('shw').onclick=()=>{const l=lLast(l=>l.hw.g||l.hw.x.length)||lLast();if(l){lOpen(l);act('lezione')}};
+$('svt').onclick=()=>act('test');$('srs').onclick=()=>act('resp');$('shw').onclick=()=>{const l=lLast(l=>l.hw.g||l.hw.x.length)||lLast();if(l){lOpen(l);act('lezione')}};
 const vtn=k=>VTY[k][0],vtLine=p=>{const R=vRange(p),T=R&&vType(p);return p&&R?(p.young?'Voce in crescita':T?(T[0][1]<.65?'Tra '+vtn(T[0][0])+' e '+vtn(T[1][0]):vtn(T[0][0])):'Estensione')+', da '+nname(Math.round(R[0]))+' a '+nname(Math.round(R[1])):'Estensione e tipo di voce, da fare'};
 const lLast=f=>AL.les.filter(l=>l.al==$('lsel').value&&(!f||f(l))).sort((a,b)=>b.id-a.id)[0];
-function menus(){$('m-al').hidden=area!=='studio';$('m-in').hidden=area!=='lezioni'||scr==='stu';$('m-st').hidden=area!=='lezioni'||scr!=='stu';
+function menus(){rsHook.draw();$('m-al').hidden=area!=='studio';$('m-in').hidden=area!=='lezioni'||scr==='stu';$('m-st').hidden=area!=='lezioni'||scr!=='stu';
   $('hcomp').hidden=!HW;if(HW)$('hcg').textContent=HW.g||HW.x.length+(HW.x.length===1?' esercizio':' esercizi');$('mex').textContent=(HW?'I tuoi compiti, r':'R')+'iscaldamento, scale, percorso';$('mvt').textContent=vtLine(VPR);
   $('lstud').innerHTML=AL.al.map(a=>{const L=AL.les.filter(l=>l.al===a.id).map(l=>l.id);return`<button class="act" data-al="${a.id}"><span><b>${esc(a.n)}</b><small>${L.length?'Ultima lezione '+fdate(new Date(Math.max(...L))):'Ancora nessuna lezione'}</small></span></button>`}).join('')||'<p class="empty">Aggiungi il primo allievo per cominciare.</p>';
   const a=vtStu();if(!a)return;const l=lLast(l=>l.hw.g||l.hw.x.length),n=l?l.hw.x.length:0;$('svtx').textContent=vtLine(a.vt);$('shw').hidden=!lLast();
@@ -1674,7 +1714,7 @@ $('lpast').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(
     AL.les=AL.les.filter(l=>l.al!==id);AL.al=AL.al.filter(a=>a.id!==id);fbuf=null;lSave();window.dispatchEvent(new Event('vl-allievi'));lSel();vtShow();xinfo();renderRecs();if(scr==='stu')up();lmsg('Allievo eliminato con tutte le sue registrazioni.')}};
 // Avvisi e carico ripartono da zero quando cambia chi canta.
 function whoChanged(){hist.length=0;if(P)$('pbclose').onclick();fbuf=null;Object.keys(SES).forEach(k=>SES[k]=0);spOn=false;REST=null;$('spbox').hidden=$('rest').hidden=true;TW.length=0;buildTypes();cfHook.who();renderRecs();vtShow();xinfo()}
-function haltOwn(){vtAbort('Test interrotto.');if(W)$('wstop').onclick();if(guide)$('gstop').onclick();teach=null;RM=null}
+function haltOwn(){vtAbort('Test interrotto.');rsHook.halt();if(W)$('wstop').onclick();if(guide)$('gstop').onclick();teach=null;RM=null}
 $('lgo').onclick=async()=>{const al=+$('lsel').value;if(!al||LES)return;if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');
   haltOwn();stop();if(recDone)await recDone;hFlush();
   LES={id:Date.now(),al,recs:[],marks:[],hw:{g:'',x:[],m:null}};AL.les.push(LES);lSave();whoChanged();ltools=false;lOpen(LES);act('lezione');await $('rec').onclick();lBar();
@@ -2074,6 +2114,100 @@ function drawG(){const o=fits.get($('ccfg'));if(!o||!C)return;const{g,W,H}=o,n=C
 cfHook.quit=()=>{halt();if(cap&&!cap.r){tok++;cap=null;st='';say('');ui()}stopRec()};cfHook.recs=list;cfHook.who=()=>{tok++;const c=cap;cap=null;st='';stopPlay();if(c&&c.r){clearInterval(c.t);if(c.r.state!=='inactive')c.r.stop()}if(R&&R.les)R=null;clearB();say('');ui()};
 list();ui();
 window.VoiceLoud.cf={compare,ana,level,guess,envOf,get ref(){return R},get mine(){return B},get res(){return C},get state(){return st}};
+})();
+
+// --- Respiro: esercizi guidati (senza microfono) e prove del fiato (col microfono) ---
+// Progressi: 'vl-resp' per il proprietario, campo rs dell'allievo in 'vl-allievi'. log: [{d: giorno, k: esercizio, t: secondi, ...}]
+(function(){
+const CFGR={beat:1,prep:3,quiet:1,on:12,off:8,min:2,wait:15,max:60};
+const seq=(...a)=>a.map(([p,n])=>({p,n})),rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).flat();
+// plan(l): fasi per livello (0 corti, 1 medi, 2 lunghi), in tempi da un secondo. in = inspira, su = sospendi, out = espira, free = respiro libero
+const RSX=[
+  {k:'basso',g:'g',n:'Respiro basso',w:'Per sentire dove va l\'aria e calmare il corpo prima di cantare.',d:'Una mano sulla pancia, l\'altra sulle costole basse. Inspira dal naso: si muovono le mani, non le spalle. Espira dalla bocca, senza spingere.',plan:l=>rep([9,7,6][l],()=>seq(['in',[3,4,4][l]],['out',[4,6,8][l]]))},
+  {k:'sospeso',g:'g',n:'Inspira, sospendi, espira',w:'Per l\'appoggio: restare aperti senza irrigidirsi.',d:'Tre parti uguali, un po\' più lunghe a ogni giro. Quando sospendi non chiudere la gola: resta aperto, come se stessi per parlare. Se il giro è troppo lungo, riprendi fiato prima.',plan:l=>[[3,3,4,4],[3,4,5,5],[4,5,6,7]][l].flatMap((n,i,a)=>seq(['in',n],['su',n],['out',n],...(i<a.length-1?[['free',5]]:[])))},
+  {k:'lunga',g:'g',n:'L\'espirazione lunga',w:'Per le frasi lunghe: far bastare la stessa aria.',d:'Inspira comodo, senza riempirti al massimo, poi lascia uscire l\'aria su una "s" sottile e sempre uguale. Le costole restano larghe più a lungo che puoi.',plan:l=>[[6,8,10],[8,12,14],[8,12,16,20]][l].flatMap((n,i,a)=>seq(['in',4],['out',n],...(i<a.length-1?[['free',6]]:[])))},
+  {k:'rapido',g:'g',n:'Il respiro rapido',w:'Per riprendere fiato tra una frase e l\'altra.',d:'Alla fine della "s" lascia andare la pancia: l\'aria rientra da sola in un attimo, in silenzio e senza alzare le spalle.',plan:l=>seq(['in',3]).concat(rep(6,i=>seq(['out',[4,6,8][l]],...(i<5?[['in',1]]:[]))))},
+  {k:'s',g:'m',n:'La S lunga',w:'Misura quanto dura il fiato e quanto è costante.',d:'Telefono a circa 30 cm. Resta in silenzio un secondo, poi inspira comodo e fai una "s" sottile, sempre uguale, finché esce senza sforzo. Mi fermo da solo.',mis:['s']},
+  {k:'sz',g:'m',n:'S e Z',w:'Confronta il fiato da solo con il fiato che fa vibrare le corde vocali.',d:'Quattro prove alternate: "s", poi "z" sonora (come in "rosa"), due volte. Ogni volta inspira comodo e tieni il suono finché esce senza sforzo.',mis:['s','z','s','z']}];
+const RSG={g:'Esercizi guidati',m:'Prove col microfono'};
+const PH={in:['Inspira','Il diaframma scende e le costole basse si aprono. Spalle ferme.'],su:['Sospendi','Resta aperto, gola libera: non trattenere stringendo.'],out:['Espira','Aria sottile e costante. Le costole restano larghe più a lungo che puoi.'],free:['Respira libero','Un respiro normale, come viene.'],prep:['Preparati','Lascia uscire l\'aria e rilassa le spalle.']};
+let OWN={v:1,log:[]},run=null;try{const o=JSON.parse(localStorage.getItem('vl-resp')||'null');if(o&&Array.isArray(o.log))OWN=o}catch(e){}
+let opt={lv:0,snd:true};try{const o=JSON.parse(localStorage.getItem('vl-ropt')||'null');if(o)opt={lv:[0,1,2].includes(o.lv)?o.lv:0,snd:o.snd!==false}}catch(e){}
+$('rslv').value=opt.lv;$('rssnd').checked=opt.snd;
+$('rslv').onchange=$('rssnd').onchange=()=>{opt={lv:+$('rslv').value,snd:$('rssnd').checked};try{localStorage.setItem('vl-ropt',JSON.stringify(opt))}catch(e){}draw()};
+const prof=()=>altrui()?(vtStu()||{}).rs||null:OWN,logs=()=>(prof()||{log:[]}).log,say=t=>$('rsmsg').textContent=t||'';
+function add(x){const p=prof()||{v:1,log:[]};p.log.push({d:dkey(clock()),...x});if(p.log.length>400)p.log=p.log.slice(-400);
+  if(altrui()){const a=vtStu();if(!a)return;a.rs=p;lSave()}else try{localStorage.setItem('vl-resp',JSON.stringify(p))}catch(e){}}
+const secs=x=>x.plan(opt.lv).reduce((a,f)=>a+f.n,0),mmss=t=>t<55?Math.round(t/5)*5+' secondi':c1(Math.round(t/30)/2)+(Math.round(t/30)===2?' minuto':' minuti');
+// Soffio: s = [secondi, dB tra 3 e 9 kHz, voce]. Tolgo l'attacco e l'ultimo mezzo secondo, dove il soffio cala comunque.
+function calc(s){const t=s[s.length-1][0]-s[0][0],b=s.filter(x=>x[0]-s[0][0]>=.5&&s[s.length-1][0]-x[0]>=.5);
+  const r={t:Math.round(t*10)/10,vo:s.filter(x=>x[2]).length/s.length};if(b.length<8)return{...r,sd:null,dr:null};
+  const m=a=>a.reduce((x,y)=>x+y[1],0)/a.length,n=b.length,c=m(b);r.sd=Math.round(Math.sqrt(b.reduce((a,x)=>a+(x[1]-c)**2,0)/n)*10)/10;r.dr=Math.round((m(b.slice(-Math.ceil(n/3)))-m(b.slice(0,Math.ceil(n/3))))*10)/10;return r}
+const lvl=sd=>sd<=1.5?'molto costante':sd<=3?'abbastanza costante':'che va e viene';
+function sayS(r){return c1(r.t)+' secondi'+(r.sd==null?'.':', soffio '+lvl(r.sd)+'. '+(r.dr<=-3?'All\'inizio esce più aria che alla fine: parti con meno e tieni le costole larghe.':r.dr>=3?'Verso la fine spingi di più: fermati un attimo prima, quando è ancora facile.':r.sd>3?'Prova con una "s" più sottile.':'La forza resta la stessa dall\'inizio alla fine.'))}
+function saySZ(r){return'S '+c1(r.s)+' secondi, Z '+c1(r.z)+' secondi: rapporto '+String(r.r.toFixed(2)).replace('.',',')+'. '+(r.r>1.4?'La Z è molto più corta della S. Una prova sola dice poco: rifalla un altro giorno. Se resta così e la voce è spesso rauca, parlane con un foniatra o un logopedista.':r.r<.99?'La Z dura più della S: probabilmente nella S esce troppa aria. Falla più sottile.':'È nella zona abituale degli adulti (tra 0,99 e 1,40).')}
+function start(q){if(altrui()&&!vtStu()){say('Prima scegli un allievo dall\'elenco di Insegno.');return}
+  if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();say('');run={q,i:0,ph:'leggi',out:'',who:vtWid()};draw();paint();const e=$('rsrun');if(e.scrollIntoView)e.scrollIntoView({block:'start',behavior:'smooth'})}
+function halt(m){if(!run)return;const w=run;run=null;if(w.ph==='va'&&!running)wake(false);$('rsrun').hidden=true;say(typeof m==='string'?m:'Esercizio interrotto. Quello che hai già finito è salvato.');draw()}
+function next(){run.i++;run.out='';if(run.i<run.q.length){run.ph='leggi';paint();return}const n=run.q.length;run=null;$('rsrun').hidden=true;say(n>1?'Sessione finita. Bevi un sorso d\'acqua e canta qualcosa di comodo.':'');draw()}
+$('rsall').onclick=()=>start(RSX.filter(x=>x.k!=='sz'));$('rsskip').onclick=()=>{if(!run)return;if(run.ph==='va'&&!running)wake(false);next()};$('rsstop').onclick=()=>halt();
+$('rsres').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){start(RSX.filter(x=>x.k===b.dataset.r));return}
+  if(b.id==='rsclr'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella i progressi';return}if(altrui()){delete vtStu().rs;lSave()}else{OWN={v:1,log:[]};try{localStorage.removeItem('vl-resp')}catch(x){}}draw()}};
+$('rsgo').onclick=async()=>{const v=run;if(!v||v.ph==='va')return;if(v.ph==='fatto'){next();return}const x=v.q[v.i];say('');ensureCtx();
+  if(x.mis){if(!stream||!running)await startMic();if(run!==v||v.ph==='va')return;if(!stream){say('Per questa prova serve il microfono. Gli esercizi guidati funzionano anche senza.');return}Object.assign(v,{j:0,res:[]});take()}
+  else{v.plan=[{p:'prep',n:CFGR.prep},...x.plan(opt.lv)];v.f=-1;v.tot=v.plan.reduce((a,f)=>a+f.n,0);wake(true)}
+  v.t0=v.last=performance.now();v.ph='va';paint()};
+function take(){Object.assign(run,{m:'zitto',mt:performance.now(),fl:[],s:[],on:null,off:null})}
+function done(r,out){add(r);run.ph='fatto';run.out=out;if(!running)wake(false);draw();paint()}
+// a = quanta aria c'è nel disegno, da 0 (espirato) a 1 (inspirato)
+function body(a){const w=56+11*a,d=140+27*a,L=120-w,R=120+w,b=59+10*a;
+  $('rsbody').setAttribute('d',`M104 6 V30 Q102 42 62 48 Q30 54 26 96 M136 6 V30 Q138 42 178 48 Q210 54 214 96 M${L-9} 92 Q${L-14} 150 ${120-b-4} 196 Q${120-b} 224 ${116-b} 246 M${R+9} 92 Q${R+14} 150 ${124+b} 196 Q${120+b} 224 ${124+b} 246`);
+  $('rslung').setAttribute('d',`M112 62 Q96 44 ${L+20} 84 Q${L+4} 120 ${L+5} 168 Q${L+22} ${d-6} 112 ${d-4} Z M128 62 Q144 44 ${R-20} 84 Q${R-4} 120 ${R-5} 168 Q${R-22} ${d-6} 128 ${d-4} Z`);
+  $('rsdia').setAttribute('d',`M${L} 178 Q${L+18} ${d} 120 ${d} Q${R-18} ${d} ${R} 178`);
+  let r='';[70,92,114,136,158].forEach((y,i)=>{const q=(i<4?[.62,.8,.92,1][i]:1.03)*w,z=y-3*a;r+=`M114 ${z-6} Q${120-q*.7} ${z-10} ${120-q} ${z+8}M126 ${z-6} Q${120+q*.7} ${z-10} ${120+q} ${z+8}`});$('rsribs').setAttribute('d',r)}
+function guided(t){const v=run;if(t-v.last>1500)v.t0+=t-v.last;v.last=t; // schermo spento o app in secondo piano: il conto si ferma
+  let e=(t-v.t0)/1000/CFGR.beat,i=0;while(i<v.plan.length&&e>=v.plan[i].n){e-=v.plan[i].n;i++}
+  if(i>=v.plan.length){const x=v.q[v.i],s=v.tot-CFGR.prep;done({k:x.k,t:s},'Fatto. '+(v.i<v.q.length-1?'Un respiro normale, poi andiamo avanti.':'Come ti senti? Se la testa è leggera, la prossima volta scegli respiri più corti.'));return}
+  const f=v.plan[i],r=e/f.n;if(i!==v.f){v.f=i;$('rsrun').dataset.p=f.p;$('rsph').textContent=PH[f.p][0];$('rscue').textContent=PH[f.p][1];if(opt.snd&&f.p!=='prep')tone({in:67,su:64,out:60,free:55}[f.p],.3)}
+  $('rsct').textContent=f.p==='prep'?f.n-Math.floor(e):Math.floor(e)+1;v.a=f.p==='in'?r:f.p==='su'?1:f.p==='out'?1-r:f.p==='free'?.35*Math.sin(Math.PI*r):0;body(v.a);
+  $('rsb').style.width=cl((v.plan.slice(0,i).reduce((a,q)=>a+q.n,0)+e)/v.tot*100,0,100)+'%'}
+function mis(t){const v=run,x=v.q[v.i],z=x.mis[v.j]==='z',el=(t-v.mt)/1000;
+  if(!running||!stream){halt('Prova interrotta: il microfono si è fermato.');return}
+  const h=10*Math.log10(band(3000,9000)+1e-12),db=RB.length?RB[RB.length-1][2]:-99;v.h=h;
+  if(v.m==='zitto'){v.fl.push(h);if(el>=CFGR.quiet){v.floor=q50(v.fl);v.m='via';v.mt=t}return}
+  const lim=v.on==null?CFGR.on:CFGR.off,hit=h>v.floor+lim&&db>-75||z&&S.voiced;
+  if(hit){if(v.on==null)v.on=t;v.off=t;v.s.push([t/1000,h,S.voiced?1:0])}
+  if(v.on!=null&&(t-v.off>450||(t-v.on)/1000>CFGR.max)){const s=v.s;v.on=null;v.s=[];if(s[s.length-1][0]-s[0][0]<CFGR.min){v.mt=t;return} // rumore breve o inspirazione rumorosa
+    const r=calc(s);if(z?r.vo<.5:r.vo>.5){v.ph='leggi';v.out=z?'Ho sentito una "s", non una "z": fai vibrare la voce, come in "rosa".':'Ho sentito una nota, non una "s": solo aria, senza voce.';paint();return}
+    v.res.push(r);if(++v.j<x.mis.length){take();return}
+    if(x.k==='s')done({k:'s',t:r.t,sd:r.sd,dr:r.dr},sayS(r));else{const g=k=>Math.max(...v.res.filter((_,i)=>x.mis[i]===k).map(q=>q.t)),a=g('s'),b=g('z'),o={k:'sz',t:Math.round(a+b),s:a,z:b,r:Math.round(a/b*100)/100};done(o,saySZ(o))}return}
+  if(v.on==null&&(t-v.mt)/1000>CFGR.wait){v.ph='leggi';v.out='Non ho sentito il soffio. Avvicinati al microfono, o spostati in un posto più silenzioso.';paint()}}
+function misHud(){const v=run,x=v.q[v.i],k=x.mis[v.j];if(!k)return;const n=x.mis.length>1?` · ${v.j+1} di ${x.mis.length}`:'';
+  $('rsm').textContent=v.on!=null?c1((v.off-v.on)/1000)+' s':v.m==='zitto'?'Silenzio…':k==='s'?'Ora: sss':'Ora: zzz';$('rsml').textContent=(v.m==='zitto'?'Ascolto il rumore della stanza':v.on!=null?'Continua, sempre uguale':'Inspira comodo e parti quando vuoi')+n;
+  const c=$('crs'),b=c.getBoundingClientRect(),q=window.devicePixelRatio||1,W=c.width=Math.round(b.width*q),H=c.height=Math.round(b.height*q),g=c.getContext('2d'),lo=(v.floor??-90),hi=lo+60;g.clearRect(0,0,W,H);if(v.m==='zitto')return;
+  g.strokeStyle='#3a4354';g.lineWidth=q;g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();if(v.s.length<2)return;const t0=v.s[0][0],T=Math.max(10,v.s[v.s.length-1][0]-t0);
+  const y0=v.s.length>25?q50(v.s.slice(10,60).map(p=>p[1])):v.s[v.s.length-1][1]; // la riga in mezzo è la forza dell'inizio; ±12 dB dal centro ai bordi
+  g.strokeStyle='#35c6e6';g.lineWidth=3*q;g.lineJoin='round';g.beginPath();v.s.forEach((p,i)=>{const X=(p[0]-t0)/T*W,Y=cl(H/2-(p[1]-y0)/12*H/2,2,H-2);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();
+  $('rsb').style.width=cl((v.j+(v.on!=null?.5:0))/x.mis.length*100,0,100)+'%'}
+function paint(){const v=run;$('rsrun').hidden=!v;if(!v)return;const x=v.q[v.i],va=v.ph==='va',ok=v.ph==='fatto';delete $('rsrun').dataset.p;
+  $('rsst').textContent=(v.q.length>1?`Passo ${v.i+1} di ${v.q.length} · `:'')+RSG[x.g];$('rst').textContent=x.n;$('rsd').textContent=ok?v.out:va&&!x.mis?'':(v.out&&!va?v.out+' ':'')+x.d;
+  $('rsv').hidden=!!x.mis||ok;$('rsmis').hidden=!x.mis||!va;$('rsbar').hidden=!va;$('rsb').style.width='0%';$('rsgo').hidden=va;$('rsgo').textContent=ok?v.i<v.q.length-1?'Avanti':'Fine':v.out?'Riprova':'Inizia';$('rsskip').hidden=ok||v.q.length<2;$('rsstop').hidden=ok&&v.i===v.q.length-1;
+  if(!va){body(0);$('rsph').textContent=mmssOf(x);$('rsct').textContent='';$('rscue').textContent='Il disegno mostra il movimento da cercare: diaframma giù, costole larghe, spalle ferme.'}}
+const mmssOf=x=>x.mis?'':'Circa '+mmss(secs(x));
+function week(L){const d=new Date(clock());d.setDate(d.getDate()-6);const k=dkey(d),w=L.filter(x=>x.d>=k);return{n:new Set(w.map(x=>x.d)).size,m:Math.round(w.reduce((a,x)=>a+x.t,0)/60)}}
+const line=L=>{if(!L.length)return'';const w=week(L),b=Math.max(0,...L.filter(x=>x.k==='s').map(x=>x.t));return(w.n?w.n+(w.n===1?' giorno':' giorni')+' negli ultimi 7':'Fermo da più di una settimana')+(b?', S più lunga '+c1(b)+' s':'')};
+function draw(){const a=altrui(),st=a?vtStu():null,L=logs(),busy=!!run,no=a&&!st;
+  $('mrs').textContent=line(OWN.log)||'Fiato, appoggio e prove col microfono';if(st)$('srsx').textContent=line((st.rs||{log:[]}).log)||'Esercizi e prove del fiato, da fare';
+  $('rswho').textContent=a?st?'Respira: '+st.n+'. I progressi restano nella sua scheda, separati dai tuoi.':'Scegli prima un allievo dall\'elenco di Insegno.':'Pochi minuti al giorno valgono più di una sessione lunga ogni tanto.';
+  $('rslv').disabled=busy;$('rsall').disabled=busy||no;$('rsall').textContent='Sessione completa (circa '+Math.round((RSX.filter(x=>!x.mis).reduce((s,x)=>s+secs(x),0)+60)/60)+' minuti)';
+  let h='';for(const g in RSG)h+=`<h3>${RSG[g]}</h3><div class="rsg">`+RSX.filter(x=>x.g===g).map(x=>{const o=L.filter(y=>y.k===x.k).at(-1),r=o&&x.mis?x.k==='s'?sayS(o):saySZ(o):'';
+    return`<div class="vtq" data-k="${x.k}"><span><b>${x.n}</b>${x.mis?o?' · '+(x.k==='s'?c1(o.t)+' s':'rapporto '+o.r.toFixed(2).replace('.',',')):'':' · '+mmss(secs(x))}</span><button class="plain" data-r="${x.k}"${busy||no?' disabled':''} aria-label="Inizia: ${esc(x.n)}">${o&&x.mis?'Rifai':'Inizia'}</button><p>${r?'Ultima volta: '+r:x.w}</p></div>`}).join('')+'</div>';
+  if(L.length){const w=week(L),S5=L.filter(x=>x.k==='s').slice(-6);h+=`<h3>Progressi</h3><p id="rsw">Negli ultimi 7 giorni: ${w.n} ${w.n===1?'giorno':'giorni'}, ${w.m<1?'meno di un minuto':w.m+(w.m===1?' minuto':' minuti')} di respiro.</p>`+(S5.length>1?`<p class="sample" id="rsh">S lunga, dalla meno recente: ${S5.map(x=>c1(x.t)+' s').join(', ')}.</p>`:'')+`<div class="teach"><button class="plain" id="rsclr"${busy?' disabled':''}>Cancella i progressi del respiro</button></div>`}
+  $('rsres').innerHTML=h}
+let hud=0;(function tick(){requestAnimationFrame(tick);const v=run;if(!v||v.ph!=='va')return;const t=performance.now();if(v.who!==vtWid()){halt('Esercizio interrotto: è cambiato chi canta.');return}
+  if(!v.q[v.i].mis){guided(t);return}mis(t);if(run===v&&v.ph==='va'&&t-hud>60){hud=t;misHud()}})();
+rsHook.halt=halt;rsHook.draw=draw;body(0);draw();
+window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return logs()}};
 })();
 
 // Copia di sicurezza: localStorage 'vl-*' e registrazioni (audio in base64) in un file JSON, e ripristino.

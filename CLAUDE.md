@@ -19,7 +19,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Scelta di Aldo (29 dic 2026): schermata iniziale "Cosa fai oggi?" con due porte, **Mi alleno** (ciano, canta il proprietario) e **Insegno** (corallo, canta un allievo). Nel codice restano `area` = `studio` | `lezioni` (localStorage `vl-area`). Non rimettere le stesse tab nelle due porte.
 - `setArea` è l'unica funzione che cambia porta; `areaOk` dice chi può aprirla (vale anche per l'area salvata all'apertura). Durante una lezione non si cambia.
 - Schermate (`scr`, attributo `data-scr` su `<html>`): `home` (`#home`), `menu` (`#menu`: `#m-al` attività di Mi alleno, `#m-in` elenco allievi con `#ladd`), `stu` (`#m-st`, scheda dell'allievo), `act` (attività: `.hero`, `#tabs`, `main`, `#dock`). `go` avanza, `up` torna indietro, `show` disegna; la cronologia del browser le segue. Uscendo da `act`, `quit` ferma microfono, esercizi e ascolti: ciò che suona o registra va fermato lì.
-- `curTab` è la vista dentro `act`. In Mi alleno `#tabs` mostra solo le quattro viste di Canta (`CANTA`); Esercizi, Confronto e Voice test sono attività dell'elenco (`data-act`), I miei progressi è il pannello `#histp`. In lezione le altre viste compaiono solo con "Altri strumenti" (`ltools`). `head` aggiorna titoli, colori e viste visibili.
+- `curTab` è la vista dentro `act`. In Mi alleno `#tabs` mostra solo le quattro viste di Canta (`CANTA`); Esercizi, Respiro, Confronto e Voice test sono attività dell'elenco (`data-act`), I miei progressi è il pannello `#histp`. In lezione le altre viste compaiono solo con "Altri strumenti" (`ltools`). `head` aggiorna titoli, colori e viste visibili.
 - `#lsel` è un select nascosto che tiene l'allievo scelto.
 - `altrui()` è vero in Insegno e durante una lezione: ogni funzione che salva o usa dati personali deve controllarlo. In Insegno `#comp`, `#wu`, `#path` e ciò che ha classe `own` sono nascosti.
 - Telefono: una colonna. Da 900px due colonne. Da 1200px nota fissa a sinistra e tre colonne; Canta (Nota) e la lezione in corso devono stare in una schermata senza scorrere (test in `browser.test.js`). Una nuova sezione con classe `wide` occupa tutta la riga se non le si assegna un posto.
@@ -40,6 +40,11 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Vista `test` in tutte e due le porte (`VTS` = prove, `vtr` = prova in corso, `VoiceLoud.vt` per i test). Profilo: `vl-voce` per il proprietario, campo `vt` dell'allievo in `vl-allievi`; `vp()` dà quello di chi canta adesso. Le prove sono salvate una per una.
 - Tutto ciò che dipende dall'estensione passa da qui: `vRange` (zona usabile), `vStart` (partenza degli esercizi), `vShift` (note del riscaldamento), `vNote` (note alte del Percorso), `baseV` (laringe), `xTop` (limite degli esercizi). Senza profilo valgono i valori di partenza. Non aggiungere note fisse altrove.
 - `VTY` (valori attesi per tipo di voce) è una stima scelta a mano da estensioni di repertorio e passaggi di Miller, mai verificata su voci classificate. La voce parlata non entra nel tipo di proposito.
+
+## Respiro
+- Vista `resp` in tutte e due le porte, modulo in fondo a `index.html` (`RSX` = esercizi, `VoiceLoud.rs` per i test). Guidati (`plan`, fasi in secondi, senza microfono) e prove col microfono (`mis`). Il resto dell'app lo chiama solo con `rsHook.halt` (da `haltOwn` e `setTab`) e `rsHook.draw`.
+- Progressi: `vl-resp` per il proprietario, campo `rs` dell'allievo in `vl-allievi`. Opzioni: `vl-ropt`.
+- Il disegno segue il conto, non misura il corpo: non scrivere che l'app "vede" il diaframma. Le soglie di costanza del soffio sono scelte a mano, mai verificate su una persona. Il rapporto S/Z è un'indicazione, non una diagnosi. Nessuna sospensione oltre 7 secondi.
 
 ## Login Google (Firebase)
 - `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene solo l'uid di Aldo, amministratore principale (lo stesso uid sta in `firestore.rules`). Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico.
