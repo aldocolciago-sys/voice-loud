@@ -1110,6 +1110,18 @@ test('ruoli: solo l\'admin vede Utenti, lo studente non vede Insegno',async()=>{
 test('ruoli: uno studente che aveva Lezioni aperta torna in Studio, anche senza rete',async()=>{
   const{p}=await asRole('s1',DOCS(),{'vl-area':'lezioni','vl-tab-lez':'lezione'});assert.equal(p.w.VoiceLoud.area,'studio');assert.equal(p.w.VoiceLoud.scr,'home');done(p);
   const f=fakeFb({fail:true}),q=await open(withFb(f,{'vl-auth':'s1','vl-ruolo':'studente','vl-area':'lezioni'}));await q.wait(50);assert.equal(locked(q),false);assert.equal(q.w.VoiceLoud.area,'studio');done(q)});
+test('ruoli: uno studente non raggiunge Insegno da nessun percorso',async()=>{
+  const st={'vl-auth':'s1','vl-ruolo':'studente','vl-area':'lezioni','vl-tab-lez':'lezione','vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Vecchio',c:1}],les:[]})};
+  const e=Buffer.from(JSON.stringify({g:'Legato',x:[{k:'arp',st:60,spd:'lento'}]})).toString('base64url');
+  for(const f of[fakeFb({user:AS('s1'),docs:DOCS()}),fakeFb({fail:true}),fakeFb({user:AS('s1'),fsFail:true})]){const p=await open(withFb(f,st)),V=p.w.VoiceLoud,no=t=>{assert.equal(V.area,'studio',t);assert.equal(shown(p,'ar-lezioni'),false,t);assert.equal(shown(p,'m-in'),false,t);assert.doesNotMatch(p.text('mtit'),/Insegno/,t)};
+    no('all\'apertura');await p.wait(60);no('dopo il controllo');p.click('ar-lezioni');no('tocco');V.setArea('lezioni');no('setArea');V.setTab('lezione');no('tab');V.go('stu');no('scheda');V.go('menu');no('elenco');
+    p.w.location.hash='#compiti='+e;await p.wait(50);no('link dei compiti');
+    for(const s of['menu','stu','act']){p.w.dispatchEvent(new p.w.PopStateEvent('popstate',{state:{s,a:'lezioni',t:'lezione',al:1}}));no('Indietro '+s)}done(p)}});
+test('ruoli: da insegnante a studente, Insegno sparisce appena l\'app torna in primo piano o finisce la lezione',async()=>{
+  let{f,p}=await asRole('i1');p.w.VL_AUTH.recheck=-1;p.click('ar-lezioni');assert.equal(p.w.VoiceLoud.area,'lezioni');f.docs.i1.ruolo='studente';
+  p.d.dispatchEvent(new p.w.Event('visibilitychange'));await p.wait(40);assert.equal(p.w.VoiceLoud.area,'studio');assert.equal(p.w.VoiceLoud.scr,'home');assert.equal(shown(p,'ar-lezioni'),false);done(p);
+  ({f,p}=await asRole('i1'));p.w.VL_AUTH.recheck=-1;await allievo(p);p.click('lgo');await p.wait(300);p.d.documentElement.dataset.ruolo='studente';p.w.dispatchEvent(new p.w.Event('vl-ruolo'));assert.ok(p.w.VoiceLoud.lez.les,'la lezione in corso non si perde');
+  p.click('lend');await p.wait(100);assert.equal(p.w.VoiceLoud.area,'studio');assert.equal(p.w.VoiceLoud.scr,'home');assert.equal(JSON.parse(p.w.localStorage.getItem('vl-allievi')).les.length,1);done(p)});
 test('ruoli: chi viene rimesso in attesa o rimosso resta fuori alla prossima apertura',async()=>{
   const D=DOCS();D.i1.ruolo='attesa';const{p}=await asRole('i1',D,{'vl-auth':'i1','vl-ruolo':'insegnante'});assert.equal(locked(p),true);assert.equal(p.w.localStorage.getItem('vl-ruolo'),null);done(p);
   const E=DOCS();delete E.i1;const r=await asRole('i1',E,{'vl-auth':'i1','vl-ruolo':'insegnante'});assert.equal(locked(r.p),true);assert.equal(r.f.docs.i1.ruolo,'attesa');done(r.p)});

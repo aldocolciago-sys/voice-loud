@@ -53,6 +53,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Scheda `utenti/{uid}` = `{nome,email,ruolo,ins,insNome,creato}`. La crea l'utente al primo accesso, sempre in attesa; ruolo e insegnante li cambia solo un admin. Nel database ci sono solo questi dati: allievi, lezioni e registrazioni restano nel browser.
 - I permessi veri sono in `firestore.rules`, non nella pagina. Il push non le pubblica: dopo ogni modifica Aldo deve incollarle nella console Firebase. Test nell'emulatore: `npm run test:rules` (Java 25), anche su GitHub Actions.
 - `data-ruolo` su `<html>` (assente col login spento = tutto tranne Utenti). Classi `solo-admin` e `solo-ins` per nascondere; `areaOk` decide le porte. Il ruolo è copiato in `vl-ruolo` per aprire senza rete. L'admin principale entra anche se il database non risponde.
+- Requisito di Aldo (29 dic 2026): uno studente non deve mai vedere né raggiungere Insegno. `fuori()` lo riporta alla schermata iniziale; il ruolo si ricontrolla quando l'app torna in primo piano.
 - Uno studente assegnato compare in Insegno (`#stl`); la scheda locale creata da lì ha il campo `uid`.
 - Nei test il Firebase finto (`fakeFb`) deve avere anche `getFirestore`, altrimenti il login si ferma.
 

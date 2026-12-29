@@ -1661,7 +1661,9 @@ $('lsel').onchange=()=>{vtAbort('Test interrotto: è cambiato chi canta.');lPast
 // Studente assegnato dall'admin (ruoli in Firestore): la scheda ricorda il suo codice utente, così non si crea due volte.
 let lFrom=null;function lezFrom(id,n){lFrom=id;$('ladd').open=true;$('lname').value=n.slice(0,40);$('lcons').checked=false;lmsg('Segna il consenso e premi Aggiungi per creare la scheda di '+n+'.');$('lname').focus()}
 $('ladd').addEventListener('toggle',()=>{if(!$('ladd').open)lFrom=null});
-window.addEventListener('vl-ruolo',()=>{if(!areaOk(area)&&!LES){setArea('studio');show('home')}});
+// Chi non può più insegnare esce da Insegno: subito, o appena finisce la lezione in corso.
+function fuori(){if(areaOk(area)||LES)return false;setArea('studio');show('home');return true}
+window.addEventListener('vl-ruolo',fuori);
 $('lsave').onclick=()=>{const n=$('lname').value.trim();if(!n){lmsg('Scrivi un nome o un soprannome.');return}if(!$('lcons').checked){lmsg('Per registrare la voce serve il consenso dell\'allievo, o dei genitori se è minorenne.');return}
   const a={id:Date.now(),n,c:Date.now()};if(lFrom)a.uid=lFrom;lFrom=null;AL.al.push(a);lSave();window.dispatchEvent(new Event('vl-allievi'));$('lname').value='';$('lcons').checked=false;$('ladd').open=false;lmsg('');lSel();$('lsel').value=a.id;lPast();vtShow();xinfo();if(scr==='menu')go('stu');
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}};
@@ -1679,7 +1681,7 @@ $('lgo').onclick=async()=>{const al=+$('lsel').value;if(!al||LES)return;if(X&&X.
   if(!recOn())lmsg('La registrazione non è partita: controlla il microfono e premi "● Registra".')};
 $('lend').onclick=async()=>{if(!LES)return;const l=LES;stop();if(recDone)await recDone;LES=null;
   if(!l.recs.length||!(await allRecs()).some(r=>l.recs.includes(r.id))){l.recs=[]}
-  lSave();whoChanged();lBar();lOpen(l);setTab('lezione',true);window.scrollTo(0,0);lmsg('Lezione salvata. Completa i compiti e condividili.')};
+  lSave();whoChanged();lBar();if(fuori())return;lOpen(l);setTab('lezione',true);window.scrollTo(0,0);lmsg('Lezione salvata. Completa i compiti e condividili.')};
 function lOpen(l){LV0=l;$('lview').hidden=false;$('hwbox').open=l!==LES;lmsg('');$('hwmsg').textContent='';$('hwout').hidden=true;
   $('hwx').innerHTML=[0,1,2].map(i=>{const x=l.hw.x[i]||{k:'',st:vStart((AL.al.find(a=>a.id===l.al)||{}).vt)??48,spd:'lento'};let o='';for(let m=40;m<=72;m++)o+=`<option value="${m}"${m===x.st?' selected':''}>Parti da ${nname(m)}</option>`;
     return`<div class="hwx"><select data-f="k" aria-label="Esercizio ${i+1}"><option value="">Nessun esercizio</option>${Object.entries(EXS).map(([k,v])=>`<option value="${k}"${k===x.k?' selected':''}>${v[0]}</option>`).join('')}</select><select data-f="st" aria-label="Nota di partenza ${i+1}">${o}</select><select data-f="spd" aria-label="Velocità ${i+1}">${Object.entries(SPD).map(([k,v])=>`<option value="${k}"${k===x.spd?' selected':''}>${v[0]}</option>`).join('')}</select></div>`}).join('');
@@ -2122,7 +2124,10 @@ const ref=u=>F.doc(db,'utenti',u);
 // Legge la propria scheda; al primo accesso la crea in attesa (l'amministratore principale come admin).
 async function profile(u){const s=await F.getDoc(ref(u.uid));if(s.exists())return s.data();
   const d={nome:String(u.displayName||'').slice(0,80),email:u.email||'',ruolo:isRoot(u.uid)?'admin':'attesa',ins:null,insNome:null,creato:Date.now()};await F.setDoc(ref(u.uid),d);return d}
-async function enter(u){me=u;US=[];stud=[];drawStud();if(!u){lock();return}
+let seen=0;
+// L'app può restare aperta per giorni: quando torna in primo piano il ruolo si ricontrolla (non a metà lezione).
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me&&!isRoot(me.uid)&&!window.VoiceLoud.lez.les&&Date.now()-seen>(A.recheck??60000))enter(me)});
+async function enter(u){me=u;seen=Date.now();US=[];stud=[];drawStud();if(!u){lock();return}
   const boss=isRoot(u.uid),old=localStorage.getItem('vl-auth')===u.uid?A.saved():null;if(boss)unlock(u,'admin');else if(!old)msg('Controllo il tuo accesso…');
   let p=null;try{p=await profile(u);fsErr=false}catch(e){fsErr=true}
   if(me!==u)return; // nel frattempo è uscito o ha cambiato account
