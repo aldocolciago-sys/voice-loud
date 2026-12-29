@@ -32,6 +32,11 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - Esempi pronti: file in `esempi/` e crediti in `esempi/esempi.json` (file, titolo, voce, tecnica, cantante, da/a = note MIDI, autore, licenza, licenzaUrl, fonte, nota). Il repository è pubblico: solo audio con licenza che permette di ridistribuirlo. Si scaricano solo quando servono. Gli esempi `grunge-*` e `rock-*` sono CC BY-NC-SA 4.0: se l'app diventasse a pagamento vanno tolti. Non togliere le note: contengono crediti, modifiche e avvisi.
 - L'app è per uomini e donne con estensioni diverse (Aldo, 29 dic 2026): niente testi o soglie nuovi pensati solo per il baritono.
 
+## Voice test
+- Tab `test` in tutte e due le aree (`VTS` = prove, `vtr` = prova in corso, `VoiceLoud.vt` per i test). Profilo: `vl-voce` per il proprietario, campo `vt` dell'allievo in `vl-allievi`; `vp()` dà quello di chi canta adesso. Le prove sono salvate una per una.
+- Tutto ciò che dipende dall'estensione passa da qui: `vRange` (zona usabile), `vStart` (partenza degli esercizi), `vShift` (note del riscaldamento), `vNote` (note alte del Percorso), `baseV` (laringe), `xTop` (limite degli esercizi). Senza profilo valgono i valori di partenza. Non aggiungere note fisse altrove.
+- `VTY` (valori attesi per tipo di voce) è una stima scelta a mano da estensioni di repertorio e passaggi di Miller, mai verificata su voci classificate. La voce parlata non entra nel tipo di proposito.
+
 ## Login Google (Firebase)
 - `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene i codici utente (uid) Firebase autorizzati. Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico. Un account non autorizzato vede il proprio uid nella schermata di accesso.
 - Senza accesso già fatto (`localStorage['vl-auth']`) la classe `vl-lock` su `<html>` nasconde tutto tranne `#gate`. Dopo il primo accesso l'app si apre subito, anche senza rete; online Firebase conferma o richiude. Esci è nello Storico (`#accsec`).
