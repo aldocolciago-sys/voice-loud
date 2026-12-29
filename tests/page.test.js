@@ -731,7 +731,7 @@ test('due porte: Insegno va da elenco a scheda a lezione, con gli altri strument
   p.click('shw');assert.equal(dove(p),'act');assert.equal(p.$('hwg').value,'Più squillo');assert.equal(p.$('hwbox').open,true);assert.equal(p.$('tabs').hidden,true,'una lezione passata non ha strumenti');p.click('back');assert.equal(dove(p),'stu');await p.wait(20);
   p.click('svt');assert.equal(p.$('main').dataset.tab,'test');assert.equal(p.text('asub'),'Canta Anna');p.click('back');await p.wait(20);
   p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(300);assert.equal(p.text('atit'),'Lezione con Anna');assert.equal(p.$('back').hidden,true);assert.deepEqual(vis(p),[]);assert.equal(p.$('lend').hidden,false);assert.equal(p.$('hwbox').open,false,'durante la lezione i compiti restano chiusi');
-  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
+  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test','resp']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
   p.click('lend');await p.wait(80);assert.equal(p.$('back').hidden,false);assert.equal(p.$('tabs').hidden,true);assert.equal(p.$('hwbox').open,true);p.click('back');assert.equal(dove(p),'stu');assert.equal(p.d.querySelectorAll('#lpast [data-l]').length,2,'la lezione appena finita è nella scheda');done(p)});
 
 test('due porte: uscendo da un\'attività il microfono si ferma e la registrazione si salva; il tasto Indietro segue le schermate',async()=>{
@@ -1198,3 +1198,64 @@ test('voice test in lezione: i compiti partono da una nota adatta all\'allievo',
 test('voice test: le note alte cantate con spinta non diventano il limite degli esercizi, ma contano per il tipo',async()=>{
   const q=prof('m',41,66);q.R.alta.str=64;const p=await open({storage:{'vl-voce':JSON.stringify(q)}});assert.match(p.text('vtad'),/limite Re♯3/);assert.match(p.text('vtres'),/Da Mi3 in su sentivo spinta/);
   assert.equal(p.w.VoiceLoud.vt.note(1),62);assert.equal(p.text('vttype'),'Baritono');done(p)});
+
+// --- Respiro ---
+// Soffio finto: rumore acuto (una "s"), eventualmente con il volume che cala di drop dB o con una voce sotto (una "z").
+function soffio({secs=1,amp=.05,drop=0,voce=null}={}){const n=48000*secs,x=voce?voice({...P.pulita,f0:voce,secs,amp:.15}):new Float32Array(n);let q=0,s=1;for(let i=0;i<n;i++){s=(s*16807)%2147483647;const r=s/1073741823.5-1;x[i]+=(r-q)*amp*10**(-drop*i/n/20);q=r}return x}
+const rsGo=(p,k)=>{p.d.querySelector(`#rsres [data-r=${k}]`).click();p.click('rsgo')};
+const rsLog=p=>JSON.parse(p.w.localStorage.getItem('vl-resp')||'{"log":[]}').log;
+
+test('respiro: ogni esercizio guidato ha fasi sensate a ogni livello e la sospensione non supera 7 secondi',async()=>{
+  const p=await open(),G=p.w.VoiceLoud.rs.EX.filter(x=>x.plan);assert.equal(G.length,4);
+  for(const x of G){let prev=0;for(const l of [0,1,2]){const f=x.plan(l),tot=f.reduce((a,q)=>a+q.n,0);assert.equal(f[0].p,'in');assert.ok(['out'].includes(f.at(-1).p),x.k+' finisce espirando');assert.ok(tot>=30&&tot<=150,x.k+' dura '+tot);
+    for(const q of f){assert.ok(['in','su','out','free'].includes(q.p)&&q.n>=1);if(q.p==='su')assert.ok(q.n<=7)}const mx=Math.max(...f.filter(q=>q.p==='out').map(q=>q.n));assert.ok(mx>prev,x.k+': il livello dopo è più lungo');prev=mx}}done(p)});
+
+test('respiro: l\'esercizio guidato funziona senza microfono, segue le fasi, suona ai cambi e si salva solo alla fine',async()=>{
+  const p=await open({mic:'none'}),R=p.w.VoiceLoud.rs;R.CFG.beat=.04;p.click('ar-studio');p.d.querySelector('[data-act=resp]').click();assert.equal(p.text('atit'),'Respiro');assert.equal(p.$('main').dataset.tab,'resp');
+  const seen=[];p.d.querySelector('#rsres [data-r=sospeso]').click();assert.equal(p.text('rst'),'Inspira, sospendi, espira');assert.match(p.text('rsd'),/non chiudere la gola/);const p0=p.$('rsdia').getAttribute('d');p.click('rsgo');assert.equal(p.wl.req,1,'schermo acceso');
+  let mosso=false;for(let i=0;i<400&&R.run&&R.run.ph==='va';i++){const t=p.text('rsph');if(!/^Circa/.test(t)&&seen.at(-1)!==t)seen.push(t);mosso=mosso||p.$('rsdia').getAttribute('d')!==p0;await p.wait(10)}
+  assert.equal(R.run.ph,'fatto');assert.deepEqual(seen.slice(0,5),['Preparati','Inspira','Sospendi','Espira','Respira libero']);assert.ok(mosso,'il diaframma si muove');assert.equal(p.st.tones.length,15);
+  const L=rsLog(p);assert.equal(L.length,1);assert.equal(L[0].k,'sospeso');assert.equal(L[0].t,57);p.click('rsgo');assert.equal(p.$('rsrun').hidden,true);assert.match(p.text('rsw'),/1 giorno, 1 minuto/);
+  p.$('rssnd').checked=false;p.$('rssnd').dispatchEvent(new p.w.Event('change'));p.st.tones.length=0;rsGo(p,'basso');await p.wait(400);assert.equal(p.st.tones.length,0,'suono spento');
+  p.click('rsstop');assert.equal(p.$('rsrun').hidden,true);assert.equal(rsLog(p).length,1,'interrotto: non conta');assert.ok(p.wl.rel>=1);done(p)});
+
+test('respiro: il livello cambia le durate e si ricorda; la sessione completa passa da un esercizio all\'altro',async()=>{
+  const p=await open(),R=p.w.VoiceLoud.rs;p.click('tab-resp');const t0=p.text('rsall');p.$('rslv').value='2';p.$('rslv').dispatchEvent(new p.w.Event('change'));assert.notEqual(p.text('rsall'),t0);assert.equal(JSON.parse(p.w.localStorage.getItem('vl-ropt')).lv,2);
+  R.CFG.beat=.004;p.click('rsall');assert.match(p.text('rsst'),/Passo 1 di 5/);p.click('rsgo');for(let i=0;i<100&&R.run.ph==='va';i++)await p.wait(20);assert.equal(p.text('rsgo'),'Avanti');p.click('rsgo');assert.match(p.text('rsst'),/Passo 2 di 5/);
+  p.click('rsskip');p.click('rsskip');p.click('rsskip');assert.equal(p.text('rst'),'La S lunga');p.click('rsskip');assert.equal(R.run,null);assert.match(p.text('rsmsg'),/Sessione finita/);
+  const o=await open({storage:{'vl-ropt':'{"lv":2,"snd":false}'}});assert.equal(o.$('rslv').value,'2');assert.equal(o.$('rssnd').checked,false);done(p);done(o)});
+
+test('respiro: la S lunga misura durata e costanza, un rumore breve non conta',async()=>{
+  const p=await open(),R=p.w.VoiceLoud.rs;p.click('tab-resp');p.mic(soffio({amp:.0003}));rsGo(p,'s');await p.wait(1300);assert.equal(R.run.m,'via');
+  p.mic(soffio());await p.wait(600);p.mic(soffio({amp:.0003}));await p.wait(900);assert.equal(R.run.ph,'va','un soffio di mezzo secondo si ignora');assert.equal(R.run.on,null);
+  p.mic(soffio());await p.wait(3200);p.mic(soffio({amp:.0003}));for(let i=0;i<40&&R.run.ph==='va';i++)await p.wait(50);
+  const r=rsLog(p)[0];assert.ok(r.t>2.7&&r.t<3.7,'durata '+r.t);assert.ok(r.sd<1.5,'costante '+r.sd);assert.match(p.text('rsd'),/molto costante/);assert.match(p.text('rsres'),/La S lunga · /);done(p)});
+
+test('respiro: il calcolo riconosce il soffio che cala, che cresce e quello irregolare',async()=>{
+  const p=await open(),{calc}=p.w.VoiceLoud.rs,s=f=>Array.from({length:400},(_,i)=>[i*.02,f(i*.02),0]);
+  let r=calc(s(()=>-40));assert.deepEqual([r.t,r.sd,r.dr],[8,0,0]);r=calc(s(t=>-40-t));assert.ok(r.dr<-3&&r.sd>1.5);r=calc(s(t=>-40+t));assert.ok(r.dr>3);r=calc(s(t=>-40+6*Math.sin(t*5)));assert.ok(r.sd>3&&Math.abs(r.dr)<2);
+  assert.equal(calc(s(()=>-40).slice(0,20)).sd,null,'troppo corto per dire se è costante');done(p)});
+
+test('respiro: S e Z alterna le prove e dà il rapporto; una nota al posto della S si riconosce',async()=>{
+  const p=await open(),R=p.w.VoiceLoud.rs;R.CFG.min=1;R.CFG.quiet=.3;p.click('tab-resp');p.mic(silence());rsGo(p,'sz');
+  const suono=async(x,ms)=>{for(let i=0;i<60&&!(R.run.m==='via');i++)await p.wait(20);p.mic(x);await p.wait(ms);p.mic(silence());const j=R.run.j;for(let i=0;i<60&&R.run.j===j&&R.run.ph==='va';i++)await p.wait(20)};
+  await suono(voice({...P.pulita,f0:220}),1600);assert.equal(R.run.ph,'leggi');assert.match(p.text('rsd'),/Ho sentito una nota/);assert.equal(p.text('rsgo'),'Riprova');p.click('rsgo');
+  await suono(soffio(),2600);await suono(soffio({voce:200}),1600);await suono(soffio(),1600);await suono(soffio({voce:200}),1300);assert.equal(R.run.ph,'fatto',p.text('rsd'));
+  const r=rsLog(p)[0];assert.ok(r.r>1.35&&r.r<2,'rapporto '+JSON.stringify(r));assert.match(p.text('rsd'),/rapporto \d,\d\d/);done(p)});
+
+test('respiro: microfono bloccato, silenzio, microfono fermato e cambio di vista',async()=>{
+  const n=await open({mic:'deny'});n.click('tab-resp');rsGo(n,'s');await n.wait(100);assert.match(n.text('rsmsg'),/serve il microfono/);assert.equal(n.$('rsgo').hidden,false);done(n);
+  const p=await open(),R=p.w.VoiceLoud.rs;R.CFG.quiet=.1;R.CFG.wait=.4;p.click('tab-resp');p.mic(silence());rsGo(p,'s');await p.wait(1000);assert.match(p.text('rsd'),/Non ho sentito il soffio/);
+  R.CFG.wait=15;p.click('rsgo');await p.wait(200);p.click('stop');await p.wait(100);assert.equal(R.run,null);assert.match(p.text('rsmsg'),/microfono si è fermato/);
+  rsGo(p,'basso');await p.wait(60);p.click('tab-live');assert.equal(R.run,null,'uscire ferma l\'esercizio');assert.equal(rsLog(p).length,0);done(p)});
+
+test('respiro in Insegno: i progressi vanno nella scheda dell\'allievo, non in quelli del proprietario',async()=>{
+  const own=JSON.stringify({v:1,log:[{d:'2026-01-01',k:'s',t:12,sd:1,dr:0}]}),p=await open({storage:{'vl-resp':own,'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1},{id:2,n:'Luca',c:1}],les:[]})}}),R=p.w.VoiceLoud.rs;R.CFG.beat=.004;
+  p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();assert.match(p.text('srsx'),/da fare/);p.click('srs');assert.match(p.text('rswho'),/Respira: Anna/);assert.doesNotMatch(p.text('rsres'),/12 s/);
+  rsGo(p,'basso');for(let i=0;i<100&&R.run.ph==='va';i++)await p.wait(20);p.click('rsgo');const al=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.equal(al[0].rs.log.length,1);assert.equal(al[1].rs,undefined);assert.equal(p.w.localStorage.getItem('vl-resp'),own);
+  p.click('back');assert.match(p.text('srsx'),/1 giorno negli ultimi 7/);await p.wait(20);p.d.querySelector('#menu [data-up]').click();await p.wait(20);p.d.querySelector('[data-al="2"]').click();assert.match(p.text('srsx'),/da fare/);
+  p.click('srs');assert.equal(p.$('rsclr'),null);p.w.VoiceLoud.setArea('studio','resp');assert.match(p.text('rsres'),/La S lunga · 12 s/);p.click('rsclr');assert.ok(p.w.localStorage.getItem('vl-resp'),'serve la conferma');p.click('rsclr');assert.equal(p.w.localStorage.getItem('vl-resp'),null);assert.equal(JSON.parse(p.w.localStorage.getItem('vl-allievi')).al[0].rs.log.length,1);done(p)});
+
+test('respiro in lezione: la prova col microfono non ferma la registrazione della lezione',async()=>{
+  const p=await open({storage:{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[]})}});p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();p.mic(silence());p.click('lgo');await p.wait(300);p.click('ltools');p.click('tab-resp');
+  const l=p.w.VoiceLoud.lez.les,n=l.recs.length;rsGo(p,'s');await p.wait(200);assert.equal(p.w.VoiceLoud.rs.run.ph,'va');assert.equal(p.$('rec').classList.contains('on'),true,'registrazione ancora in corso');assert.equal(l.recs.length,n);p.click('lend');await p.wait(100);assert.equal(p.w.VoiceLoud.rs.run,null);done(p)});
