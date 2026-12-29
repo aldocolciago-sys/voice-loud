@@ -1,0 +1,40 @@
+rules_version = '2';
+// Regole del database (Firestore) di Voice Loud: ruoli e assegnazione studente-insegnante.
+// Vanno incollate da Aldo nella console Firebase (Firestore > Regole) a ogni modifica: il push su GitHub non le pubblica.
+// Test: npm run test:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Amministratore principale: resta admin sempre, nessuno può togliergli il ruolo.
+    function root() { return '2wFHA2qaIpZ3CEZxAB5earFaiwO2'; }
+    function uid() { return request.auth.uid; }
+    function role(u) { return get(/databases/$(database)/documents/utenti/$(u)).data.ruolo; }
+    function isAdmin() { return request.auth != null && (uid() == root() || role(uid()) == 'admin'); }
+    function isTeacher() { return request.auth != null && role(uid()) in ['insegnante', 'admin']; }
+
+    match /utenti/{u} {
+      allow get: if request.auth != null && (uid() == u || isAdmin() || (resource.data.ins == uid() && isTeacher()));
+      // Un insegnante può elencare solo gli studenti assegnati a lui.
+      allow list: if isAdmin() || (resource.data.ins == uid() && isTeacher());
+
+      // Chi accede la prima volta crea solo la propria scheda, in attesa e senza insegnante, con l'email vera del suo account.
+      allow create: if request.auth != null && uid() == u
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'ruolo', 'ins', 'insNome', 'creato'])
+        && request.resource.data.ruolo == (u == root() ? 'admin' : 'attesa')
+        && request.resource.data.ins == null && request.resource.data.insNome == null
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && request.resource.data.creato is number;
+
+      // Solo un admin cambia ruolo e insegnante, e non tocca altro.
+      allow update: if isAdmin() && u != root()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ruolo', 'ins', 'insNome'])
+        && request.resource.data.ruolo in ['attesa', 'studente', 'insegnante', 'admin']
+        && ((request.resource.data.ins == null && request.resource.data.insNome == null)
+          || (request.resource.data.ruolo == 'studente' && request.resource.data.ins is string
+            && request.resource.data.insNome is string && request.resource.data.insNome.size() <= 80
+            && role(request.resource.data.ins) in ['insegnante', 'admin']));
+
+      allow delete: if isAdmin() && u != root();
+    }
+  }
+}
