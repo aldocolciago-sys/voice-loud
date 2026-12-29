@@ -26,14 +26,14 @@ try{if(VL_AUTH.cfg&&!VL_AUTH.allow.includes(localStorage.getItem('vl-auth')||'')
    PICTURE: nota gigante con ago dell'intonazione, poi spettrogramma e sezione del tratto vocale che si muove.
    COLOUR and TYPE: schermi inchiostro #0f1218, corallo dei tessuti #ff5a4e, ciano per la nota, giallo per i formanti; Hanken Grotesk.
    LAYOUT: una colonna per il telefono; due colonne sopra 900px; da 1200px nota fissa a sinistra e riquadri su tre colonne.
-   AREE: Studio (da solo) e Lezioni (con un allievo), ognuna con le sue tab. */
+   PORTE: Mi alleno (canto io) e Insegno (canta un allievo), scelte nella schermata iniziale. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d11);--ink:light-dark(#15171c,#eceef2);--mut:light-dark(#5b606b,#9aa1ad);--line:light-dark(#e4e5e9,#232733);--card:light-dark(#f4f5f7,#141820);--panel:#0f1218;--coral:#ff5a4e;--cyan:#35c6e6;--yel:#ffd23f;--bone:light-dark(#d9d4c7,#cfc9ba)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .hero{background:var(--panel);color:#eef1f5;padding:14px max(4vw,14px) 18px}
-.top{display:flex;align-items:center;gap:10px;margin:-14px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px);background:var(--tint)}
+.hero>.top{display:flex;align-items:center;gap:10px;margin:-14px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px);background:var(--tint)}
 .chip{font-size:13px;padding:3px 10px;border-radius:20px;background:#1e2430;color:#b9c1cf}
 .chip.on{background:#3b1614;color:#ffb3ad}
 .note{display:flex;align-items:baseline;gap:14px;margin:10px 0 2px;flex-wrap:wrap}
@@ -188,7 +188,7 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
 @media(min-width:1200px){
 html:not(.vl-lock) body{display:grid;grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;--vh:calc(100vh - var(--dockh,90px))}
 #home,#menu{grid-column:1/-1}#home{padding-top:8vh}.doors{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.doors .door{min-height:240px}
-.top{margin:-16px -18px 0;padding:10px 18px}
+.hero>.top{margin:-16px -18px 0;padding:10px 18px}
 .hero{grid-row:1/-1;grid-column:1;position:sticky;top:0;align-self:start;height:var(--vh);overflow-y:auto;padding:16px 18px}
 .tabs{grid-column:2;padding:8px 18px}.tabs button{flex:0 0 auto;padding:0 18px}
 #dock>*{max-width:1100px}#histp{left:320px}
@@ -1634,7 +1634,7 @@ function lSel(){const v=$('lsel').value;$('lsel').innerHTML=AL.al.length?AL.al.m
   if(AL.al.some(a=>a.id==v))$('lsel').value=v;$('lgo').disabled=!AL.al.length;if(!AL.al.length)$('ladd').open=true;lPast();menus()}
 function lPast(){const a=AL.al.find(x=>x.id==$('lsel').value);if(!a){$('lpast').innerHTML='';return}
   const L=AL.les.filter(l=>l.al===a.id).sort((x,y)=>y.id-x.id);
-  $('lpast').innerHTML=`<h3>Lezioni di ${esc(a.n)}</h3>`+(L.length?L.map(l=>`<div class="rrow"><span>${fdate(new Date(l.id))} <small>${l.marks.length} punti segnati${l.hw.g?' · '+esc(l.hw.g):''}</small></span><button data-l="${l.id}">Apri</button></div>`).join(''):'<p class="empty">Ancora nessuna lezione.</p>')+
+  $('lpast').innerHTML=`<h3>Lezioni di ${esc(a.n)}</h3>`+(L.length?L.map(l=>`<div class="rrow"><span>${fdate(new Date(l.id))} <small>${l.marks.length} ${l.marks.length===1?'punto segnato':'punti segnati'}${l.hw.g?' · '+esc(l.hw.g):''}</small></span><button data-l="${l.id}">Apri</button></div>`).join(''):'<p class="empty">Ancora nessuna lezione.</p>')+
     `<p class="sample">Consenso segnato il ${new Date(a.c).toLocaleDateString('it-IT')}.</p><button class="plain" id="ldel">Elimina allievo e tutti i suoi dati</button>`}
 $('lsel').onchange=()=>{vtAbort('Test interrotto: è cambiato chi canta.');lPast();vtShow();xinfo()};
 $('lsave').onclick=()=>{const n=$('lname').value.trim();if(!n){lmsg('Scrivi un nome o un soprannome.');return}if(!$('lcons').checked){lmsg('Per registrare la voce serve il consenso dell\'allievo, o dei genitori se è minorenne.');return}
