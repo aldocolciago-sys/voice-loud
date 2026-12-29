@@ -1,6 +1,6 @@
 # Voice Loud
 
-App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth caricato da gstatic per il login) per analizzare la voce cantata in tempo reale. Pubblicata con GitHub Pages dal branch `main`: ogni push su `main` va online.
+App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e Firestore caricati da gstatic per login e ruoli) per analizzare la voce cantata in tempo reale. Pubblicata con GitHub Pages dal branch `main`: ogni push su `main` va online.
 
 ## Regola: test prima di ogni modifica pubblicata
 - Prima di ogni commit su `main` esegui `npm test` e pubblica solo se passa tutto. Se Chromium di Playwright non è installato, usa `CHROME_PATH=/usr/bin/google-chrome npm test`.
