@@ -15,6 +15,7 @@ test.before(async()=>{
 test.after(async()=>{await browser?.close();server?.close()});
 
 async function page(w,h,mobile){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,permissions:['microphone'],acceptDownloads:true});
+  await ctx.addInitScript(()=>{window.__vlFbCfg=null}); // login spento salvo nel test del login
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/fonts\.(googleapis|gstatic)/.test(m.text()))errs.push(m.text())});
   await pg.goto(url);return{pg,ctx,errs}}
 // Tab e pannello Storico: i controlli delle altre tab non sono visibili finché non si apre la loro tab.
@@ -227,3 +228,18 @@ test('telefono: una lezione vera, dal primo allievo ai compiti aperti da un altr
   const b=await page(360,780,true);await b.pg.goto(txt.match(/https?:\S+/)[0]);await b.pg.reload();await b.pg.waitForSelector('#comp',{state:'visible'});
   assert.match(await b.pg.textContent('#cgoal'),/più squillo/);await b.pg.evaluate(()=>document.getElementById('comp').scrollIntoView());await b.pg.screenshot({path:path.join(ROOT,'test-results','telefono-compiti-allievo.png')});
   assert.deepEqual(b.errs,[]);await b.ctx.close()});
+
+test('login Google: sul telefono a 360px si vede solo la schermata di accesso, senza sbordare',async()=>{
+  const ctx=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+  await ctx.addInitScript(()=>{window.__vlFbCfg={apiKey:'k',authDomain:'x.firebaseapp.com',projectId:'x',appId:'1'};
+    window.__vlFirebase=async()=>({initializeApp:()=>({}),getAuth:()=>({}),getRedirectResult:async()=>null,onAuthStateChanged:(a,cb)=>setTimeout(()=>cb(null),0),
+      GoogleAuthProvider:class{setCustomParameters(){}},signInWithPopup:async()=>{throw{code:'auth/popup-closed-by-user'}},signInWithRedirect:async()=>{},signOut:async()=>{}})});
+  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.goto(url);await pg.waitForTimeout(300);
+  const vis=await pg.evaluate(()=>[...document.body.querySelectorAll('*')].filter(e=>e.getClientRects().length&&!e.closest('#gate')).map(e=>e.id||e.tagName));
+  assert.deepEqual(vis,[],'nulla dell\'app è visibile prima dell\'accesso');
+  assert.ok(await pg.isVisible('#glogin'));const b=await pg.locator('#glogin').boundingBox();assert.ok(b.height>=44,'pulsante alto '+b.height);
+  assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=360);
+  await pg.click('#glogin');await pg.waitForTimeout(100);assert.match(await pg.textContent('#gmsg'),/Accesso annullato/);
+  fs.mkdirSync(path.join(ROOT,'test-results'),{recursive:true});await pg.screenshot({path:path.join(ROOT,'test-results','login.png')});
+  assert.deepEqual(errs,[]);await ctx.close()});
