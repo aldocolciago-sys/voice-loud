@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/static.test.js tests/dsp.test.js tests/page.test.js tests/browser.test.js",
     "test:fast": "node --test --test-concurrency=1 tests/static.test.js tests/dsp.test.js tests/page.test.js",
+    "test:rules": "npx -y firebase-tools@16 emulators:exec --only firestore --project demo-voiceloud \"node --test tests/rules.test.js\"",
     "test:browser": "node --test tests/browser.test.js"
   },
   "devDependencies": {

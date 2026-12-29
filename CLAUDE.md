@@ -1,6 +1,6 @@
 # Voice Loud
 
-App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth caricato da gstatic per il login) per analizzare la voce cantata in tempo reale. Pubblicata con GitHub Pages dal branch `main`: ogni push su `main` va online.
+App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e Firestore caricati da gstatic per login e ruoli) per analizzare la voce cantata in tempo reale. Pubblicata con GitHub Pages dal branch `main`: ogni push su `main` va online.
 
 ## Regola: test prima di ogni modifica pubblicata
 - Prima di ogni commit su `main` esegui `npm test` e pubblica solo se passa tutto. Se Chromium di Playwright non è installato, usa `CHROME_PATH=/usr/bin/google-chrome npm test`.
@@ -28,7 +28,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - Aldo la userà gratis con i suoi futuri allievi (scopo didattico). Se diventasse a pagamento vanno riviste le tarature su dati non commerciali.
 - `LES` è la lezione in corso: finché c'è (e in tutta la porta Insegno, vedi `altrui()`), nulla deve finire nei dati di Aldo (storico, percorso, risultati, tarature).
 - Allievi e lezioni stanno in localStorage `vl-allievi`, l'audio nell'archivio `recs`; `myRecs()` esclude le registrazioni degli allievi.
-- I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti. Scelta di Aldo (29 dic 2026): nessuna apertura senza login, autorizza lui ogni allievo; al suo ok l'uid va aggiunto a `VL_AUTH.allow`, senza nomi né email.
+- I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti. Scelta di Aldo (29 dic 2026): nessuna apertura senza login, autorizza lui ogni allievo, dalla sezione Utenti.
 
 ## Confronto con un riferimento
 - Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
@@ -47,11 +47,20 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - Il disegno segue il conto, non misura il corpo: non scrivere che l'app "vede" il diaframma. Le soglie di costanza del soffio sono scelte a mano, mai verificate su una persona. Il rapporto S/Z è un'indicazione, non una diagnosi. Nessuna sospensione oltre 7 secondi.
 
 ## Login Google (Firebase)
-- `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene i codici utente (uid) Firebase autorizzati. Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico. Un account non autorizzato vede il proprio uid nella schermata di accesso.
+- `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene solo l'uid di Aldo, amministratore principale (lo stesso uid sta in `firestore.rules`). Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico.
 - Senza accesso già fatto (`localStorage['vl-auth']`) la classe `vl-lock` su `<html>` nasconde tutto tranne `#gate`. Dopo il primo accesso l'app si apre subito, anche senza rete; online Firebase conferma o richiude. Esci è nello Storico (`#accsec`).
 - È una protezione dell'uso, non dei file: il codice resta pubblico. I dati di Aldo stanno solo nel suo browser.
 - Nei test: `__vlFbCfg` e `__vlFirebase` (Firebase finto) prima del caricamento della pagina. Harness jsdom e `page()` in Chrome mettono `__vlFbCfg=null`, cioè login spento, salvo nei test del login.
 - Progetto Firebase `voice-loud` (la chiave web non è un segreto). Google come metodo di accesso e `aldocolciago-sys.github.io` tra i domini autorizzati li configura Aldo nella console.
+
+## Ruoli e utenti (Firestore)
+- Ruoli: `admin` (tutto più la sezione Utenti `#utp`), `insegnante` (tutto tranne Utenti), `studente` (niente porta Insegno). `attesa` = ha fatto l'accesso ma non entra. Aldo è l'unico admin per ora; un admin può anche insegnare.
+- Scheda `utenti/{uid}` = `{nome,email,ruolo,ins,insNome,creato}`. La crea l'utente al primo accesso, sempre in attesa; ruolo e insegnante li cambia solo un admin. Nel database ci sono solo questi dati: allievi, lezioni e registrazioni restano nel browser.
+- I permessi veri sono in `firestore.rules`, non nella pagina. Il push non le pubblica: dopo ogni modifica Aldo deve incollarle nella console Firebase. Test nell'emulatore: `npm run test:rules` (Java 25), anche su GitHub Actions.
+- `data-ruolo` su `<html>` (assente col login spento = tutto tranne Utenti). Classi `solo-admin` e `solo-ins` per nascondere; `areaOk` decide le porte. Il ruolo è copiato in `vl-ruolo` per aprire senza rete. L'admin principale entra anche se il database non risponde.
+- Requisito di Aldo (29 dic 2026): uno studente non deve mai vedere né raggiungere Insegno. `fuori()` lo riporta alla schermata iniziale; il ruolo si ricontrolla quando l'app torna in primo piano.
+- Uno studente assegnato compare in Insegno (`#stl`); la scheda locale creata da lì ha il campo `uid`.
+- Nei test il Firebase finto (`fakeFb`) deve avere anche `getFirestore`, altrimenti il login si ferma.
 
 ## Vista anatomica
 `anatomia.html` è una copia di `/mnt/project-files/vista-anatomica/index.html`, mantenuta da un altro thread del progetto. Per aggiornarla ricopia quel file; l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `VoceVista.rest`.

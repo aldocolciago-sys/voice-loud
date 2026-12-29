@@ -296,7 +296,7 @@ test('telefono: una lezione vera, dal primo allievo ai compiti aperti da un altr
 test('login Google: sul telefono a 360px si vede solo la schermata di accesso, senza sbordare',async()=>{
   const ctx=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:2});
   await ctx.addInitScript(()=>{window.__vlFbCfg={apiKey:'k',authDomain:'x.firebaseapp.com',projectId:'x',appId:'1'};
-    window.__vlFirebase=async()=>({initializeApp:()=>({}),getAuth:()=>({}),getRedirectResult:async()=>null,onAuthStateChanged:(a,cb)=>setTimeout(()=>cb(null),0),
+    window.__vlFirebase=async()=>({initializeApp:()=>({}),getAuth:()=>({}),getFirestore:()=>({}),getRedirectResult:async()=>null,onAuthStateChanged:(a,cb)=>setTimeout(()=>cb(null),0),
       GoogleAuthProvider:class{setCustomParameters(){}},signInWithPopup:async()=>{throw{code:'auth/popup-closed-by-user'}},signInWithRedirect:async()=>{},signOut:async()=>{}})});
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto(url);await pg.waitForTimeout(300);
@@ -307,6 +307,24 @@ test('login Google: sul telefono a 360px si vede solo la schermata di accesso, s
   await pg.click('#glogin');await pg.waitForTimeout(100);assert.match(await pg.textContent('#gmsg'),/Accesso annullato/);
   fs.mkdirSync(path.join(ROOT,'test-results'),{recursive:true});await pg.screenshot({path:path.join(ROOT,'test-results','login.png')});
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('utenti: l\'admin vede e usa la sezione su telefono e computer, senza sbordare; lo studente non vede Insegno',async()=>{
+  for(const[w,h,mob,uid]of[[360,780,true,'capo'],[1366,768,false,'capo'],[360,780,true,'s1']]){
+    const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:mob,hasTouch:mob,deviceScaleFactor:2});
+    await ctx.addInitScript(uid=>{const U=(nome,ruolo,ins,insNome)=>({nome,email:nome.toLowerCase().replace(/ /g,'.')+'.con.un.indirizzo.lungo@example.com',ruolo,ins:ins||null,insNome:insNome||null,creato:17e11});
+      const D={capo:U('Marco Prova','admin'),i1:U('Anna Esempio','insegnante'),s1:U('Carla Esempio','studente','i1','Anna Esempio'),n1:U('Dario Esempio','attesa')},snap=id=>({id,exists:()=>!!D[id],data:()=>({...D[id]})});
+      window.__vlFbCfg={apiKey:'k',projectId:'x'};window.__vlAllow=['capo'];
+      window.__vlFirebase=async()=>({initializeApp:()=>({}),getAuth:()=>({}),getRedirectResult:async()=>null,onAuthStateChanged:(a,cb)=>setTimeout(()=>cb({uid,email:D[uid].email}),0),signOut:async()=>{},GoogleAuthProvider:class{},
+        getFirestore:()=>({}),doc:(d,c,id)=>id,collection:()=>({}),where:(k,o,v)=>[k,v],query:(c,q)=>({q}),getDoc:async id=>snap(id),setDoc:async()=>{},getDocs:async x=>({docs:Object.keys(D).filter(i=>!x.q||D[i][x.q[0]]===x.q[1]).map(snap)}),
+        writeBatch:()=>{const L=[];return{update:(i,x)=>L.push(()=>Object.assign(D[i],x)),delete:i=>L.push(()=>{delete D[i]}),commit:async()=>L.forEach(g=>g())}}})},uid);
+    const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.goto(url);await pg.waitForFunction(()=>document.documentElement.dataset.ruolo&&document.getElementById('gwho').textContent);
+    const wide=()=>pg.evaluate(()=>document.documentElement.scrollWidth),shot=n=>pg.screenshot({path:path.join(ROOT,'test-results',n)});fs.mkdirSync(path.join(ROOT,'test-results'),{recursive:true});
+    if(uid==='s1'){assert.equal(await pg.isVisible('#ubtn'),false);assert.equal(await pg.isVisible('.solo-ins'),false);assert.ok(await wide()<=w);await shot('studente-360.png')}
+    else{await pg.waitForFunction(()=>/1 in attesa/.test(document.getElementById('ubn').textContent));await shot(`admin-home-${w}.png`);await pg.click('#ubtn');await pg.waitForSelector('#utl .ut');
+      await pg.selectOption('[data-u=n1] [data-f=ruolo]','studente');await pg.selectOption('[data-u=n1] [data-f=ins]','i1');await pg.waitForFunction(()=>/studente di Anna/.test(document.getElementById('utm').textContent));
+      assert.ok(await wide()<=w,'larghezza');assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#utp button,#utp select')].filter(e=>e.offsetParent&&(e.getBoundingClientRect().height<44||e.getBoundingClientRect().right>innerWidth)).map(e=>e.textContent)),[]);
+      await shot(`utenti-${w}.png`);await pg.click('#uclose');assert.equal(await pg.isVisible('#utp'),false)}
+    assert.deepEqual(errs,[]);await ctx.close()}});
 
 test('voice test: sul telefono e sul computer, con il microfono vero, le prove partono e il risultato si legge senza sbordare',async()=>{
   const R={parla:{n:46,vtl:17,d:1},bassa:{n:41,d:1},alta:{n:65,str:64,d:1},leggera:{n:72,d:1},pas:{n:64,j:3.2,d:1},fiato:{t:11.4,st:18,h:5,sf:-20,cl:.95,vib:0,d:1},onda:{db:14,dr:30,d:1},eco:{c:31,ok:2,b:-22,d:1},col:{ar:1,sq:0,ds:2,d:1}};

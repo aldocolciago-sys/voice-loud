@@ -1050,8 +1050,14 @@ test('compiti: dal compito si passa al confronto con il modello',async()=>{
 
 // Login Google con Firebase simulato: email, esito del popup e rete decisi dal test.
 const OK_MAIL='cantante@example.com',OK_UID='uid-aldo-123';
-function fakeFb(o={}){const f={user:o.user||null,cbs:[],calls:[],signOuts:0,fail:o.fail};
+// o.docs: schede in Firestore ({uid:{ruolo,...}}); f.fsFail simula un database non raggiungibile o non attivo.
+function fakeFb(o={}){const f={user:o.user||null,cbs:[],calls:[],signOuts:0,fail:o.fail,docs:o.docs||{},fsFail:o.fsFail,batches:0};
+  const ck=()=>{if(f.fsFail)throw Object.assign(new Error('x'),{code:'permission-denied'})},snap=id=>({id,exists:()=>!!f.docs[id],data:()=>({...f.docs[id]})});
   f.load=async()=>{if(f.fail)throw new Error('offline');return{
+    getFirestore:()=>({}),doc:(d,c,id)=>id,collection:()=>({}),where:(k,op,v)=>[k,v],query:(c,w)=>({w}),
+    getDoc:async id=>{ck();return snap(id)},setDoc:async(id,d)=>{ck();f.docs[id]={...d}},
+    getDocs:async q=>{ck();return{docs:Object.keys(f.docs).filter(i=>!q.w||f.docs[i][q.w[0]]===q.w[1]).map(snap)}},
+    writeBatch:()=>{const L=[];return{update:(id,x)=>L.push(()=>Object.assign(f.docs[id],x)),delete:id=>L.push(()=>{delete f.docs[id]}),commit:async()=>{ck();f.batches++;L.forEach(g=>g())}}},
     initializeApp:c=>({c}),getAuth:()=>({}),getRedirectResult:async()=>null,
     onAuthStateChanged:(a,cb)=>{f.cbs.push(cb);setTimeout(()=>cb(f.user),0)},
     GoogleAuthProvider:class{setCustomParameters(p){this.p=p}},
@@ -1075,10 +1081,73 @@ test('login: prima dell\'accesso si vede solo la schermata Accedi con Google, po
   assert.equal(locked(p),false);assert.equal(shown(p,'gate'),false);assert.equal(p.$('accsec').hidden,false);assert.match(p.text('gwho'),/cantante@example\.com/);
   assert.equal(p.w.localStorage.getItem('vl-auth'),OK_UID);done(p)});
 
-test('login: un altro account Google viene respinto e disconnesso',async()=>{
+test('login: un account nuovo resta fuori e crea una richiesta in attesa; dopo l\'ok dell\'admin entra con Ricontrolla',async()=>{
   const f=fakeFb({mail:'qualcuno@gmail.com'});const p=await open(withFb(f));await p.wait(50);
   p.click('glogin');await p.wait(50);
-  assert.equal(locked(p),true);assert.match(p.text('gmsg'),/qualcuno@gmail\.com non è ancora autorizzato.*uid-altro-9/);assert.equal(f.signOuts,1);assert.equal(p.w.localStorage.getItem('vl-auth'),null);done(p)});
+  assert.equal(locked(p),true);assert.match(p.text('gmsg'),/qualcuno@gmail\.com è stata inviata/);assert.equal(p.w.localStorage.getItem('vl-auth'),null);assert.equal(p.$('glogin').hidden,true);assert.equal(p.$('gwait').hidden,false);
+  const d=f.docs['uid-altro-9'];assert.deepEqual([d.ruolo,d.ins,d.insNome,d.email],['attesa',null,null,'qualcuno@gmail.com']);
+  p.click('gcheck');await p.wait(30);assert.equal(locked(p),true,'ancora in attesa');
+  d.ruolo='studente';d.ins='i1';d.insNome='Anna';p.click('gcheck');await p.wait(30);assert.equal(locked(p),false);assert.match(p.text('gwho'),/Ruolo: studente\. Il tuo insegnante è Anna/);done(p)});
+test('login: in attesa si può passare a un altro account',async()=>{
+  const f=fakeFb({mail:'qualcuno@gmail.com'});const p=await open(withFb(f));await p.wait(50);p.click('glogin');await p.wait(50);p.click('gother');await p.wait(30);
+  assert.equal(f.signOuts,1);assert.equal(p.$('glogin').hidden,false);assert.equal(p.$('gwait').hidden,true);assert.match(p.text('gmsg'),/Accedi con il tuo account/);done(p)});
+test('login: se il database non risponde un account nuovo non entra, chi era già abilitato sì, l\'admin sempre',async()=>{
+  let f=fakeFb({mail:'qualcuno@gmail.com',fsFail:true}),p=await open(withFb(f));await p.wait(50);p.click('glogin');await p.wait(50);assert.equal(locked(p),true);assert.match(p.text('gmsg'),/uid-altro-9/);done(p);
+  const S=withFb(f=fakeFb({user:{email:'a@b.c',uid:'i1'},fsFail:true}),{'vl-auth':'i1','vl-ruolo':'insegnante'});p=await open(S);await p.wait(50);assert.equal(locked(p),false);assert.equal(p.d.documentElement.dataset.ruolo,'insegnante');done(p);
+  f=fakeFb({fsFail:true});p=await open(withFb(f));await p.wait(50);p.click('glogin');await p.wait(50);assert.equal(locked(p),false);p.click('ubtn');await p.wait(30);assert.match(p.text('utm'),/Non riesco a leggere gli utenti/);done(p)});
+
+// --- ruoli ---
+const U=(nome,ruolo,ins=null,insNome=null)=>({nome,email:nome.toLowerCase()+'@example.com',ruolo,ins,insNome,creato:1}),AS=id=>({email:id+'@example.com',uid:id});
+const DOCS=()=>({[OK_UID]:U('Capo','admin'),i1:U('Anna','insegnante'),i2:U('Bruno','insegnante'),s1:U('Carla','studente','i1','Anna'),n1:U('Dario','attesa')});
+const card=(p,u)=>[...p.$('utl').children].find(c=>c.dataset.u===u),fld=(p,u,n)=>card(p,u).querySelector('[data-f='+n+']');
+const choose=async(p,u,n,v)=>{const e=fld(p,u,n);e.value=v;e.dispatchEvent(new p.w.Event('change',{bubbles:true}));await p.wait(30)};
+const asRole=async(id,docs=DOCS(),st)=>{const f=fakeFb({user:AS(id),docs}),p=await open(withFb(f,st));await p.wait(60);return{f,p}};
+
+test('ruoli: solo l\'admin vede Utenti, lo studente non vede Insegno',async()=>{
+  for(const[id,ut,le]of[[OK_UID,true,true],['i1',false,true],['s1',false,false]]){const{p}=await asRole(id);assert.equal(locked(p),false,id);assert.equal(shown(p,'ubtn'),ut,id+' Utenti');assert.equal(shown(p,'ar-lezioni'),le,id+' Insegno');
+    p.$('utp').hidden=false;assert.equal(shown(p,'utp'),ut,id+' pannello');p.w.VoiceLoud.setArea('lezioni');assert.equal(p.w.VoiceLoud.area,le?'lezioni':'studio',id);
+    if(!le){p.w.VoiceLoud.setTab('lezione');assert.notEqual(p.w.VoiceLoud.tab,'lezione')}done(p)}});
+test('ruoli: uno studente che aveva Lezioni aperta torna in Studio, anche senza rete',async()=>{
+  const{p}=await asRole('s1',DOCS(),{'vl-area':'lezioni','vl-tab-lez':'lezione'});assert.equal(p.w.VoiceLoud.area,'studio');assert.equal(p.w.VoiceLoud.scr,'home');done(p);
+  const f=fakeFb({fail:true}),q=await open(withFb(f,{'vl-auth':'s1','vl-ruolo':'studente','vl-area':'lezioni'}));await q.wait(50);assert.equal(locked(q),false);assert.equal(q.w.VoiceLoud.area,'studio');done(q)});
+test('ruoli: uno studente non raggiunge Insegno da nessun percorso',async()=>{
+  const st={'vl-auth':'s1','vl-ruolo':'studente','vl-area':'lezioni','vl-tab-lez':'lezione','vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Vecchio',c:1}],les:[]})};
+  const e=Buffer.from(JSON.stringify({g:'Legato',x:[{k:'arp',st:60,spd:'lento'}]})).toString('base64url');
+  for(const f of[fakeFb({user:AS('s1'),docs:DOCS()}),fakeFb({fail:true}),fakeFb({user:AS('s1'),fsFail:true})]){const p=await open(withFb(f,st)),V=p.w.VoiceLoud,no=t=>{assert.equal(V.area,'studio',t);assert.equal(shown(p,'ar-lezioni'),false,t);assert.equal(shown(p,'m-in'),false,t);assert.doesNotMatch(p.text('mtit'),/Insegno/,t)};
+    no('all\'apertura');await p.wait(60);no('dopo il controllo');p.click('ar-lezioni');no('tocco');V.setArea('lezioni');no('setArea');V.setTab('lezione');no('tab');V.go('stu');no('scheda');V.go('menu');no('elenco');
+    p.w.location.hash='#compiti='+e;await p.wait(50);no('link dei compiti');
+    for(const s of['menu','stu','act']){p.w.dispatchEvent(new p.w.PopStateEvent('popstate',{state:{s,a:'lezioni',t:'lezione',al:1}}));no('Indietro '+s)}done(p)}});
+test('ruoli: da insegnante a studente, Insegno sparisce appena l\'app torna in primo piano o finisce la lezione',async()=>{
+  let{f,p}=await asRole('i1');p.w.VL_AUTH.recheck=-1;p.click('ar-lezioni');assert.equal(p.w.VoiceLoud.area,'lezioni');f.docs.i1.ruolo='studente';
+  p.d.dispatchEvent(new p.w.Event('visibilitychange'));await p.wait(40);assert.equal(p.w.VoiceLoud.area,'studio');assert.equal(p.w.VoiceLoud.scr,'home');assert.equal(shown(p,'ar-lezioni'),false);done(p);
+  ({f,p}=await asRole('i1'));p.w.VL_AUTH.recheck=-1;await allievo(p);p.click('lgo');await p.wait(300);p.d.documentElement.dataset.ruolo='studente';p.w.dispatchEvent(new p.w.Event('vl-ruolo'));assert.ok(p.w.VoiceLoud.lez.les,'la lezione in corso non si perde');
+  p.click('lend');await p.wait(100);assert.equal(p.w.VoiceLoud.area,'studio');assert.equal(p.w.VoiceLoud.scr,'home');assert.equal(JSON.parse(p.w.localStorage.getItem('vl-allievi')).les.length,1);done(p)});
+test('ruoli: chi viene rimesso in attesa o rimosso resta fuori alla prossima apertura',async()=>{
+  const D=DOCS();D.i1.ruolo='attesa';const{p}=await asRole('i1',D,{'vl-auth':'i1','vl-ruolo':'insegnante'});assert.equal(locked(p),true);assert.equal(p.w.localStorage.getItem('vl-ruolo'),null);done(p);
+  const E=DOCS();delete E.i1;const r=await asRole('i1',E,{'vl-auth':'i1','vl-ruolo':'insegnante'});assert.equal(locked(r.p),true);assert.equal(r.f.docs.i1.ruolo,'attesa');done(r.p)});
+test('utenti: chi è in attesa è in cima; l\'admin assegna ruolo e insegnante',async()=>{
+  const{f,p}=await asRole(OK_UID);assert.match(p.text('ubtn'),/1 in attesa/);p.click('ubtn');await p.wait(30);assert.equal(p.$('utp').hidden,false);
+  assert.equal(p.$('utl').children.length,5);assert.equal(p.$('utl').children[0].dataset.u,'n1');assert.equal(fld(p,OK_UID,'ruolo'),null,'il proprio ruolo non si cambia');assert.equal(fld(p,'n1','ins'),null);
+  await choose(p,'n1','ruolo','studente');assert.equal(f.docs.n1.ruolo,'studente');assert.equal(p.text('ubn'),'Ruoli e insegnanti');
+  assert.deepEqual([...fld(p,'n1','ins').options].map(o=>o.textContent),['Nessun insegnante','Anna','Bruno','Capo']);
+  await choose(p,'n1','ins','i2');assert.deepEqual([f.docs.n1.ins,f.docs.n1.insNome],['i2','Bruno']);assert.equal(fld(p,'n1','ins').value,'i2');
+  await choose(p,'n1','ins','');assert.deepEqual([f.docs.n1.ins,f.docs.n1.insNome],[null,null]);
+  p.click('uclose');assert.equal(p.$('utp').hidden,true);done(p)});
+test('utenti: diventare admin e rimuovere chiedono conferma',async()=>{
+  const{f,p}=await asRole(OK_UID);p.click('ubtn');await p.wait(30);await choose(p,'i1','ruolo','admin');assert.equal(f.docs.i1.ruolo,'insegnante');assert.equal(fld(p,'i1','ok').hidden,false);
+  fld(p,'i1','ok').click();await p.wait(30);assert.equal(f.docs.i1.ruolo,'admin');assert.equal(f.docs.s1.ins,'i1','un admin può ancora insegnare');
+  fld(p,'n1','del').click();await p.wait(30);assert.ok(f.docs.n1);assert.match(fld(p,'n1','del').textContent,/Conferma/);fld(p,'n1','del').click();await p.wait(30);assert.equal(f.docs.n1,undefined);assert.equal(card(p,'n1'),undefined);done(p)});
+test('utenti: chi smette di insegnare o viene rimosso libera i suoi studenti; chi non è più studente perde l\'insegnante',async()=>{
+  let{f,p}=await asRole(OK_UID);p.click('ubtn');await p.wait(30);await choose(p,'i1','ruolo','studente');assert.equal(f.docs.s1.ins,null);assert.equal(f.docs.s1.insNome,null);done(p);
+  ({f,p}=await asRole(OK_UID));p.click('ubtn');await p.wait(30);fld(p,'i1','del').click();fld(p,'i1','del').click();await p.wait(30);assert.equal(f.docs.s1.ins,null);done(p);
+  ({f,p}=await asRole(OK_UID));p.click('ubtn');await p.wait(30);await choose(p,'s1','ruolo','insegnante');assert.equal(f.docs.s1.ins,null);done(p)});
+test('utenti: se il salvataggio fallisce lo dice e rimette il valore di prima',async()=>{
+  const{f,p}=await asRole(OK_UID);p.click('ubtn');await p.wait(30);f.fsFail=true;await choose(p,'n1','ruolo','studente');assert.match(p.text('utm'),/non salvata/);assert.equal(fld(p,'n1','ruolo').value,'attesa');assert.equal(f.docs.n1.ruolo,'attesa');done(p)});
+test('utenti: un nome con codice HTML resta testo',async()=>{const D=DOCS();D.n1.nome='<img src=x onerror=alert(1)>';const{p}=await asRole(OK_UID,D);p.click('ubtn');await p.wait(30);assert.equal(p.$('utl').querySelector('img'),null);assert.match(p.text('utl'),/<img/);done(p)});
+test('insegnante: vede gli studenti assegnati e crea la loro scheda una volta sola, col consenso',async()=>{
+  const{p}=await asRole('i1');p.w.VoiceLoud.setArea('lezioni');assert.equal(p.$('stl').hidden,false);assert.match(p.text('stll'),/Carla/);assert.doesNotMatch(p.text('stll'),/Dario/);
+  p.$('stll').querySelector('button').click();assert.equal(p.text('mmsg').includes('Carla'),true);assert.equal(p.$('lname').value,'Carla');p.click('lsave');assert.match(p.text('lmsg'),/consenso/);
+  p.$('lcons').checked=true;p.click('lsave');const al=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.equal(al.length,1);assert.equal(al[0].uid,'s1');assert.match(p.text('stll'),/scheda creata/);assert.equal(p.$('stll').querySelector('button').hidden,true);done(p)});
 
 test('login: popup bloccato → accesso con redirect; popup chiuso → messaggio e si può riprovare',async()=>{
   let f=fakeFb({popup:'auth/popup-blocked'});let p=await open(withFb(f));await p.wait(50);p.click('glogin');await p.wait(50);
@@ -1104,7 +1173,7 @@ test('login: falsificare vl-auth con un valore qualsiasi non apre l\'app',async(
 test('compiti: un allievo che apre il link prima di essere autorizzato li ritrova dopo l\'accesso',async()=>{
   const e=Buffer.from(JSON.stringify({g:'Legato',x:[{k:'arp',st:60,spd:'lento'}]})).toString('base64url');
   const f=fakeFb({mail:'allievo@example.com'}),p=await open(withFb(f));await p.wait(50);p.w.location.hash='#compiti='+e;await p.wait(50);
-  p.click('glogin');await p.wait(50);assert.equal(locked(p),true,'non ancora autorizzato: vede solo il codice');assert.match(p.text('gmsg'),/uid-altro-9/);
+  p.click('glogin');await p.wait(50);assert.equal(locked(p),true,'non ancora abilitato');assert.match(p.text('gmsg'),/richiesta di allievo@example/);
   const saved=p.w.localStorage.getItem('vl-comp');done(p);
   const g=fakeFb(),q=await open(withFb(g,{'vl-comp':saved}));await q.wait(50);q.click('glogin');await q.wait(50);
   assert.equal(locked(q),false);assert.equal(q.$('comp').hidden,false);assert.equal(q.text('cgoal'),'Obiettivo: Legato');done(q)});

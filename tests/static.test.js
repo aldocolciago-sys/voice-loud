@@ -49,3 +49,5 @@ test('esempi del Confronto: ogni voce ha autore, licenza e fonte, e il file c\'Ã
   for(const x of L){for(const k of['file','titolo','voce','autore','licenza'])assert.ok(typeof x[k]==='string'&&x[k],k+' in '+x.file);for(const k of['licenzaUrl','fonte'])assert.match(x[k],/^https:\/\//,k);
     assert.match(x.file,/^[a-z0-9-]+\.(mp3|m4a|wav)$/);assert.ok(fs.statSync(R('esempi/'+x.file)).size<600000,x.file+' troppo grande')}
   for(const f of fs.readdirSync(R('esempi')))assert.ok(f==='esempi.json'||L.some(x=>x.file===f),f+' senza crediti')});
+test('ruoli: regole Firestore e pagina hanno lo stesso amministratore principale, e le regole non contengono email',()=>{const r=fs.readFileSync(R('firestore.rules'),'utf8'),h=fs.readFileSync(R('index.html'),'utf8');
+  assert.equal(/return '(\w+)'/.exec(r)[1],/allow:\['(\w+)'\]/.exec(h)[1]);assert.doesNotMatch(r,/[\w.]+@[\w.]+\.\w+/)});
