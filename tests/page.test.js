@@ -696,7 +696,8 @@ test('tab: ogni sezione sta in una tab, la tab scelta si ricorda e Armoniche ha 
   assert.deepEqual(by('live'),['Intonazione nel tempo','Spettrogramma','Armoniche e formanti','Vocale e forma della bocca','Misure']);
   assert.deepEqual(by('qualita'),['Tipo di voce','Distorsione sicura','Decibel','Twang e squillo']);
   assert.deepEqual(by('corpo'),['Cosa sta facendo il tratto vocale','Test del palato molle']);
-  assert.deepEqual(by('allena'),['Riscaldamento e uso della voce oggi','Percorso CVT + Estill','Esercizi guidati']);
+  assert.deepEqual(by('lezione'),['Modalità lezione']);
+  assert.deepEqual(by('allena'),['I tuoi compiti','Riscaldamento e uso della voce oggi','Percorso CVT + Estill','Esercizi guidati']);
   assert.deepEqual(by('armo'),['Ascolta armoniche e formanti']);assert.equal(p.$('tab-armo').hidden,false,'Armoniche visibile perché ha la sua sezione');
   p.click('tab-allena');assert.equal(m.dataset.tab,'allena');assert.equal(p.$('tab-allena').getAttribute('aria-selected'),'true');assert.equal(p.$('tab-live').getAttribute('aria-selected'),'false');
   assert.equal(p.w.localStorage.getItem('vl-tab'),'allena');
@@ -790,3 +791,83 @@ test('voce di riferimento: il riferimento salvato viene ricaricato e cambia il m
   Object.assign(V.S,{h1h2:12,sf:-30,cent:400,clar:.9,m:60,dist:0,voiced:true,db:-20});const R=V.rules();
   const d=[12-4.9,-30+22,.4-.52,.9-1,60-48],F=V.REFM.falsetto,z=F[0]+F.slice(1).reduce((a,w,i)=>a+w*d[i],0);
   assert.ok(Math.abs(R.falsetto-1/(1+Math.exp(-z)))<1e-9,'formula del falsetto con riferimento');done(p)});
+
+// --- modalità lezione ---
+async function allievo(p,n='Anna'){p.click('tab-lezione');p.$('lname').value=n;p.$('lcons').checked=true;p.click('lsave');await p.wait(5)}
+const AL0=()=>JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[]});
+const trkOf=(m,o={})=>({dt:.05,m,db:m.map(v=>v==null?-70:o.db??-20),d:m.map(()=>o.d??0),l:m.map(()=>0),s:m.map(()=>o.s??30),p:m.map(()=>o.p??10)});
+const n=(k,v)=>Array(k).fill(v);
+
+test('lezione: per aggiungere un allievo servono nome e consenso; il nome non può inserire codice nella pagina',async()=>{
+  const p=await open();p.click('tab-lezione');assert.equal(p.$('lgo').disabled,true);
+  p.click('lsave');assert.match(p.text('lmsg'),/nome/);
+  p.$('lname').value='<img src=x onerror=1>';p.click('lsave');assert.match(p.text('lmsg'),/consenso/);assert.equal(p.w.VoiceLoud.lez.al.al.length,0);
+  p.$('lcons').checked=true;p.click('lsave');assert.equal(p.w.VoiceLoud.lez.al.al.length,1);assert.equal(p.$('lgo').disabled,false);
+  assert.equal(p.d.querySelectorAll('#les img').length,0);assert.match(p.text('lpast'),/Lezioni di <img/);assert.equal(p.$('lcons').checked,false,'il consenso va dato per ogni allievo');done(p)});
+
+test('lezione: la frase segnata si ferma alla pausa di 0,8 s, ignora il silenzio finale e i suoni troppo brevi',async()=>{
+  const p=await open(),{phrase}=p.w.VoiceLoud.lez,f=m=>{const r=phrase(trkOf(m),m.length-1);return r&&[...r]};
+  assert.deepEqual(f([...n(40,57),...n(20,null),...n(30,60),...n(10,null),...n(30,60),...n(20,null)]),[60,130],'una pausa di 0,5 s resta nella frase, una di 1 s la chiude');
+  assert.equal(f([...n(40,57),...n(120,null)]),null,'tocco 6 s dopo la fine: niente');assert.equal(f([...n(20,null),...n(4,57)]),null);assert.equal(f([]),null);
+  assert.deepEqual(f(n(600,57)),[200,600],'al massimo 20 secondi');done(p)});
+
+test('lezione: Prima/Dopo mette in testa la differenza più grande, avvisa se le note sono diverse e tace se è tutto uguale',async()=>{
+  const p=await open(),{meas,diff}=p.w.VoiceLoud.lez,q=(m,o)=>meas(trkOf(n(40,m),o),0,40);
+  let d=diff(q(57,{s:30,p:40}),q(57,{s:70,p:20}));assert.equal(d.L[0].t,'Più squillo');assert.equal(d.L[0].h,'da 30% a 70%');assert.equal(d.L[1].t,'Meno sforzo');assert.equal(d.note,'');
+  d=diff(q(57.3),q(57.02));assert.equal(d.L[0].t,'Più intonata');
+  assert.equal(diff(q(57),q(57)).L.length,0);assert.match(diff(q(57),q(60)).note,/La2 e Do3/);done(p)});
+
+test('lezione: segna i punti mentre si registra, confronta, riascolta solo la frase; i dati del proprietario non cambiano',async()=>{
+  const vec=n(9,0),st={'vl-allievi':AL0(),'vl-train':JSON.stringify({petto:vec,twang:vec}),'vl-ref':JSON.stringify({h:0,sf:0,ck:0,clar:1,m:50,n:99,d:'x'})};
+  const p=await open({storage:st,fileMs:6000});p.click('tab-lezione');assert.match(p.text('tmode'),/la tua taratura/);assert.equal(p.$('lbar').hidden,true);
+  p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(1500);
+  const V=p.w.VoiceLoud;assert.ok(V.lez.les,'lezione in corso');assert.equal(p.$('lbar').hidden,false);assert.equal(p.$('lok').disabled,false);
+  assert.match(p.text('tmode'),/regole generiche/,'la taratura del proprietario non vale per l\'allievo');
+  p.click('lok');p.click('lpd');assert.equal(p.text('lpd'),'Segna Dopo');
+  p.mic(voice({...P.twang,f0:220}));await p.wait(1500);p.click('lpd');assert.equal(p.text('lpd'),'Segna Prima');
+  assert.deepEqual([...V.lez.les.marks].map(m=>m.k),['ok','pri','dop']);assert.equal(V.lez.les.marks[0].q.n>56.5&&V.lez.les.marks[0].q.n<57.5,true,'La2');
+  assert.ok(p.d.querySelector('#lcmp .lcmp'),'confronto subito visibile');assert.equal(p.d.querySelectorAll('#lcmp table tr').length,8);
+  p.click('ggo');assert.match(p.text('msg'),/Termina prima la lezione/);assert.equal(V.guide,null);
+  p.nextFile(voice({...P.pulita,f0:220,secs:6}));const m=V.lez.les.marks[0];p.d.querySelector('#lmarks [data-p="0"]').click();await p.wait(400);
+  assert.match(p.text('pbt'),/^Buono · Anna/);assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.$('lok').disabled,true,'non si segna mentre si riascolta');
+  await p.wait((m.b-m.a)*1000+500);assert.equal(p.text('st'),'Frase finita');assert.ok(V.player.off<m.b+.6,'si ferma alla fine della frase');
+  p.click('lend');await p.wait(100);assert.equal(V.lez.les,null);assert.equal(p.$('lbar').hidden,true);assert.match(p.text('tmode'),/la tua taratura/);
+  assert.equal(Object.values(V.days).reduce((a,d)=>a+d.v,0),0,'lo storico del proprietario non conta la voce dell\'allievo');
+  assert.match(p.text('recs'),/Nessuna registrazione/,'le registrazioni degli allievi non sono tra quelle del proprietario');assert.equal(p.$('replay').hidden,true);
+  p.click('lback');assert.match(p.text('lpast'),/3 punti segnati/);done(p)});
+
+test('lezione: un esercizio fatto dall\'allievo non entra nei risultati né nel percorso del proprietario',async()=>{
+  const p=await open({storage:{'vl-allievi':AL0()}});p.click('tab-lezione');p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(300);
+  p.$('xstart').value='57';p.$('xstart').dispatchEvent(new p.w.Event('change',{bubbles:true}));p.$('xspd').value='veloce';p.$('xspd').dispatchEvent(new p.w.Event('change',{bubbles:true}));
+  p.click('xgo');await p.wait(7000);assert.ok(p.d.querySelector('#xres table'),'esercizio finito');
+  assert.equal(p.w.localStorage.getItem('vl-exh'),null);assert.ok(!Object.values(p.w.VoiceLoud.days).some(d=>d.en));p.click('lend');await p.wait(50);done(p)});
+
+test('lezione: eliminare un allievo chiede conferma e toglie lezioni e registrazioni solo sue',async()=>{
+  const p=await open();p.mic(voice(P.pulita));p.click('rec');await p.wait(300);p.click('rec');await p.wait(60);
+  await allievo(p);await allievo(p,'Luca');p.$('lsel').selectedIndex=0;p.click('lgo');await p.wait(300);p.click('lend');await p.wait(80);p.click('lback');
+  assert.match(p.text('lpast'),/Lezioni di Anna/);p.click('ldel');assert.equal(p.w.VoiceLoud.lez.al.al.length,2,'un tocco non basta');p.click('ldel');await p.wait(60);
+  const A=p.w.VoiceLoud.lez.al;assert.deepEqual([...A.al].map(a=>a.n),['Luca']);assert.equal(A.les.length,0);assert.equal(p.d.querySelectorAll('#recs .rrow').length,1,'resta la registrazione del proprietario');done(p)});
+
+test('lezione: microfono bloccato, lo dice e la lezione si può chiudere',async()=>{
+  const p=await open({mic:'deny',storage:{'vl-allievi':AL0()}});p.click('tab-lezione');p.click('lgo');await p.wait(100);
+  assert.match(p.text('lmsg'),/non è partita/);assert.equal(p.$('lok').disabled,true);p.click('lend');await p.wait(50);assert.equal(p.w.VoiceLoud.lez.les,null);done(p)});
+
+test('compiti: il testo condiviso porta obiettivo, esercizi e link, senza il nome dell\'allievo; il link li apre pronti',async()=>{
+  const les={id:5,al:1,recs:[],marks:[],hw:{g:'',x:[],m:null}},p=await open({storage:{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[les]})}});
+  let sh=null;p.w.navigator.share=async o=>{sh=o};p.click('tab-lezione');p.d.querySelector('#lpast [data-l]').click();
+  p.click('hwsend');assert.match(p.text('hwmsg'),/obiettivo/);assert.equal(sh,null);
+  const set=(e,v)=>{e.value=v;e.dispatchEvent(new p.w.Event('change',{bubbles:true}))},r=p.$('hwx').children[0];
+  assert.equal(r.querySelector('[data-f=st]').hidden,true,'nota nascosta finché non scegli un esercizio');
+  set(p.$('hwg'),'Più squillo, è facile');set(r.querySelector('[data-f=k]'),'arp');assert.equal(r.querySelector('[data-f=st]').hidden,false);set(r.querySelector('[data-f=st]'),'64');set(r.querySelector('[data-f=spd]'),'medio');
+  p.click('hwsend');await p.wait(20);assert.match(sh.text,/Obiettivo: Più squillo, è facile\n1\. Arpeggio maggiore, parti da Mi3, medio/);assert.doesNotMatch(sh.text,/Anna/);assert.match(p.text('hwmsg'),/condivisi/);
+  const h=sh.text.match(/#compiti=([\w-]+)$/)[1];assert.doesNotMatch(Buffer.from(h,'base64url').toString(),/Anna/);
+  p.w.location.hash='#compiti='+h;await p.wait(50);assert.equal(p.$('comp').hidden,false);assert.equal(p.$('main').dataset.tab,'allena');assert.equal(p.text('cgoal'),'Obiettivo: Più squillo, è facile');
+  assert.equal(p.w.location.hash,'','il link non resta nell\'indirizzo');
+  p.mic(voice(P.pulita));p.d.querySelector('#cxs [data-c]').click();await p.wait(200);assert.equal(p.$('xsel').value,'arp');assert.equal(p.$('xstart').value,'64');assert.equal(p.$('xhud').hidden,false,'esercizio partito');
+  p.click('xstop');p.click('cdel');assert.equal(p.$('comp').hidden,true);assert.equal(p.w.localStorage.getItem('vl-comp'),null);done(p)});
+
+test('compiti: un link rovinato o con valori inventati non entra nell\'app',async()=>{
+  const p=await open(),{hwParse}=p.w.VoiceLoud.lez,e=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+  assert.equal(hwParse('%%%'),null);assert.equal(hwParse(e(null)),null);assert.equal(hwParse(e({x:[{k:'constructor',st:48,spd:'lento'}]})),null);assert.equal(hwParse(e({x:[{k:'arp',st:900,spd:'lento'}]})),null);
+  p.w.location.hash='#compiti='+e({g:'<b id="mal">x</b>',x:[]});await p.wait(50);assert.equal(p.$('mal'),null,'il testo resta testo');assert.equal(p.text('cgoal'),'Obiettivo: <b id="mal">x</b>');
+  p.w.location.hash='#compiti=abc';await p.wait(50);assert.match(p.text('msg'),/non è valido/);done(p)});

@@ -15,6 +15,12 @@ App web in un solo file (`index.html`, nessuna libreria) per analizzare la voce 
 - `tests/browser.test.js`: Chrome vero con microfono finto (file WAV), schermo da telefono 360px e 390px, registrazione vera, download, salvataggio in IndexedDB, vista anatomica incorporata, apertura senza rete, layout a 1280px.
 - La pagina espone `window.VoiceLoud` (stato e funzioni di analisi) solo per i test.
 
+## Modalità lezione
+- Aldo la userà gratis con i suoi futuri allievi (scopo didattico). Se diventasse a pagamento vanno riviste le tarature su dati non commerciali.
+- `LES` è la lezione in corso: finché c'è, nulla deve finire nei dati di Aldo (storico, percorso, risultati, tarature). Ogni nuova funzione che salva qualcosa di personale deve controllarlo.
+- Allievi e lezioni stanno in localStorage `vl-allievi`, l'audio nell'archivio `recs`; `myRecs()` esclude le registrazioni degli allievi.
+- I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti.
+
 ## Vista anatomica
 `anatomia.html` è una copia di `/mnt/project-files/vista-anatomica/index.html`, mantenuta da un altro thread del progetto. Per aggiornarla ricopia quel file; l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `VoceVista.rest`.
 

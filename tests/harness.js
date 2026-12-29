@@ -13,7 +13,7 @@ async function open(opt={}){
     w.ResizeObserver=class{constructor(cb){this.cb=cb}observe(e){w.setTimeout(()=>this.cb([{target:e}]),0)}disconnect(){}};
     w.HTMLCanvasElement.prototype.getContext=function(){return new Proxy({},{get:(o,k)=>k==='createImageData'?(a,b)=>({data:new Uint8ClampedArray(a*b*4)}):(k in o?o[k]:()=>{}),set:(o,k,v)=>{o[k]=v;return true}})};
     w.HTMLElement.prototype.getBoundingClientRect=()=>({width:360,height:200,top:0,left:0});
-    w.scrollTo=()=>{};
+    w.scrollTo=()=>{};w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder; // nei browser ci sono, in jsdom no
     const read=n=>{const s=feed.sig,o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=s[(feed.pos+i)%s.length];return o};
     class An{constructor(){this.fftSize=8192}getFloatTimeDomainData(a){a.set(read(a.length))}
       getFloatFrequencyData(a){const n=a.length*2,x=read(n),re=new Float64Array(n),im=new Float64Array(n);for(let i=0;i<n;i++)re[i]=x[i]*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));fft(re,im);
