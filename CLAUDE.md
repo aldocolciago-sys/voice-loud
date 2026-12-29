@@ -1,6 +1,6 @@
 # Voice Loud
 
-App web in un solo file (`index.html`, nessuna libreria) per analizzare la voce cantata in tempo reale. Pubblicata con GitHub Pages dal branch `main`: ogni push su `main` va online.
+App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth caricato da gstatic per il login) per analizzare la voce cantata in tempo reale. Pubblicata con GitHub Pages dal branch `main`: ogni push su `main` va online.
 
 ## Regola: test prima di ogni modifica pubblicata
 - Prima di ogni commit su `main` esegui `npm test` e pubblica solo se passa tutto. Se Chromium di Playwright non è installato, usa `CHROME_PATH=/usr/bin/google-chrome npm test`.
@@ -14,6 +14,13 @@ App web in un solo file (`index.html`, nessuna libreria) per analizzare la voce 
 - `tests/page.test.js`: ogni pulsante e opzione in jsdom con microfono, file e registratore simulati.
 - `tests/browser.test.js`: Chrome vero con microfono finto (file WAV), schermo da telefono 360px e 390px, registrazione vera, download, salvataggio in IndexedDB, vista anatomica incorporata, apertura senza rete, layout a 1280px.
 - La pagina espone `window.VoiceLoud` (stato e funzioni di analisi) solo per i test.
+
+## Login Google (Firebase)
+- `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene i codici utente (uid) Firebase autorizzati. Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico. Un account non autorizzato vede il proprio uid nella schermata di accesso.
+- Senza accesso già fatto (`localStorage['vl-auth']`) la classe `vl-lock` su `<html>` nasconde tutto tranne `#gate`. Dopo il primo accesso l'app si apre subito, anche senza rete; online Firebase conferma o richiude. Esci è nello Storico (`#accsec`).
+- È una protezione dell'uso, non dei file: il codice resta pubblico. I dati di Aldo stanno solo nel suo browser.
+- Nei test: `__vlFbCfg` e `__vlFirebase` (Firebase finto) prima del caricamento della pagina. Harness jsdom e `page()` in Chrome mettono `__vlFbCfg=null`, cioè login spento, salvo nei test del login.
+- Progetto Firebase `voice-loud` (la chiave web non è un segreto). Google come metodo di accesso e `aldocolciago-sys.github.io` tra i domini autorizzati li configura Aldo nella console.
 
 ## Vista anatomica
 `anatomia.html` è una copia di `/mnt/project-files/vista-anatomica/index.html`, mantenuta da un altro thread del progetto. Per aggiornarla ricopia quel file; l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `VoceVista.rest`.

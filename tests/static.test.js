@@ -25,3 +25,22 @@ test('taratura sui sample: fonti, misure e coefficienti allineati con index.html
   const vb=html.match(/const VIBC=(\{[^;]+?\});/);assert.ok(vb,'parametri del vibrato');assert.equal(JSON.stringify(Function('return '+vb[1])()),JSON.stringify(D.vibrato.parametri),'vibrato come nel file delle misure');
   assert.match(html,/<b>Vibrato<\/b>[^<]*52%[^<]*GTSinger|<b>Vibrato<\/b>[^<]*GTSinger[^<]*52%/,'spiegazione del vibrato con la fonte');assert.equal(D.vibrato.cantanti_di_verifica.parole_col_vibrato_riconosciute.dopo,.52);
   assert.ok(!/\.(wav|mp3|flac|ogg)\b/i.test(fs.readdirSync(path.join(__dirname,'data')).join(' ')),'nessun audio nel repository')});
+
+test('login con Cloudflare Access: il manifest viaggia col cookie di accesso',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
+  assert.match(h,/rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"/)});
+test('login con Cloudflare Access: il service worker non salva mai il rimando al login né gli errori',async()=>{
+  const vm=require('vm');const L={},puts=[];let next;
+  const self={addEventListener:(t,f)=>L[t]=f,skipWaiting(){},clients:{claim(){}}};
+  const ctx={self,location:{origin:'https://app.test'},URL,caches:{open:async()=>({put:(q,r)=>puts.push(r)}),match:async()=>'copia'},fetch:async()=>next};
+  vm.runInNewContext(fs.readFileSync(R('sw.js'),'utf8'),ctx);
+  const go=async r=>{next=r;let out;L.fetch({request:{url:'https://app.test/',method:'GET'},respondWith:p=>out=p});const v=await out;await new Promise(s=>setTimeout(s,0));return v};
+  const ok={ok:true,status:200,type:'basic',redirected:false,clone(){return'clone'}};
+  assert.equal(await go(ok),ok);assert.equal(puts.length,1,'la pagina vera si salva');
+  for(const r of [{ok:false,status:0,type:'opaqueredirect',redirected:false},{ok:true,status:200,type:'basic',redirected:true},{ok:false,status:403,type:'basic',redirected:false},{ok:true,status:200,type:'opaque',redirected:false}])
+    assert.equal(await go({...r,clone(){return'clone'}}).then(x=>x.type),r.type);
+  assert.equal(puts.length,1,'rimando al login, errori e risposte di altri siti non finiscono nella copia offline')});
+test('login Google: nessuna email nel repository pubblico, autorizzazione per codice utente Firebase',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
+  assert.doesNotMatch(h,/[\w.+-]+@(gmail|googlemail)\.com/);assert.match(h,/allow:\[[^\]]*\]/);assert.doesNotMatch(h,/[0-9a-f]{64}/,'nessuna impronta di email');
+  assert.match(h,/sdk:'https:\/\/www\.gstatic\.com\/firebasejs\/\d+\.\d+\.\d+\/'/)});
+test('login Google: configurazione del progetto Firebase voice-loud',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
+  assert.match(h,/cfg:\{apiKey:'AIza[\w-]+',authDomain:'voice-loud\.firebaseapp\.com',projectId:'voice-loud',appId:'1:\d+:web:[0-9a-f]+'\}/)});
