@@ -15,11 +15,22 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - `tests/browser.test.js`: Chrome vero con microfono finto (file WAV), schermo da telefono 360px e 390px, registrazione vera, download, salvataggio in IndexedDB, vista anatomica incorporata, apertura senza rete, layout a 1280px.
 - La pagina espone `window.VoiceLoud` (stato e funzioni di analisi) solo per i test.
 
+## Aree e impaginazione
+- Due aree (`area`, localStorage `vl-area`, `setArea`): Studio (canta il proprietario) e Lezioni (canta un allievo). Ognuna ricorda la sua tab (`vl-tab`, `vl-tab-lez`). La tab Lezione esiste solo in Lezioni; lì `#comp`, `#wu`, `#path` e ciò che ha classe `own` sono nascosti.
+- `altrui()` è vero in Lezioni e durante una lezione: ogni funzione che salva o usa dati personali deve controllarlo. Durante una lezione non si cambia area.
+- Telefono: una colonna. Da 900px due colonne. Da 1200px nota fissa a sinistra e tre colonne; Dal vivo e Lezione devono stare in una schermata senza scorrere (test in `browser.test.js`). Una nuova sezione con classe `wide` occupa tutta la riga se non le si assegna un posto.
+
 ## Modalità lezione
 - Aldo la userà gratis con i suoi futuri allievi (scopo didattico). Se diventasse a pagamento vanno riviste le tarature su dati non commerciali.
-- `LES` è la lezione in corso: finché c'è, nulla deve finire nei dati di Aldo (storico, percorso, risultati, tarature). Ogni nuova funzione che salva qualcosa di personale deve controllarlo.
+- `LES` è la lezione in corso: finché c'è (e in tutta l'area Lezioni, vedi `altrui()`), nulla deve finire nei dati di Aldo (storico, percorso, risultati, tarature).
 - Allievi e lezioni stanno in localStorage `vl-allievi`, l'audio nell'archivio `recs`; `myRecs()` esclude le registrazioni degli allievi.
 - I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti. Scelta di Aldo (29 dic 2026): nessuna apertura senza login, autorizza lui ogni allievo; al suo ok l'uid va aggiunto a `VL_AUTH.allow`, senza nomi né email.
+
+## Confronto con un riferimento
+- Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
+- La versione cantata resta in memoria. I riferimenti salvati stanno nell'archivio `recs` con il campo `ref` (nome): `allRecs()` li esclude, `rawRecs()` no.
+- Esempi pronti: file in `esempi/` e crediti in `esempi/esempi.json` (file, titolo, voce, tecnica, cantante, da/a = note MIDI, autore, licenza, licenzaUrl, fonte, nota). Il repository è pubblico: solo audio con licenza che permette di ridistribuirlo. Si scaricano solo quando servono. Gli esempi `grunge-*` e `rock-*` sono CC BY-NC-SA 4.0: se l'app diventasse a pagamento vanno tolti. Non togliere le note: contengono crediti, modifiche e avvisi.
+- L'app è per uomini e donne con estensioni diverse (Aldo, 29 dic 2026): niente testi o soglie nuovi pensati solo per il baritono.
 
 ## Login Google (Firebase)
 - `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene i codici utente (uid) Firebase autorizzati. Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico. Un account non autorizzato vede il proprio uid nella schermata di accesso.

@@ -5,7 +5,7 @@ test.afterEach(closeAll);const {voice,silence,P}=require('./synth');
 const NAMES={82.41:'Mi1',110:'La1',146.83:'Re2',196:'Sol2',220:'La2',293.66:'Re3',392:'Sol3'}; // notazione italiana, La3 = 440 Hz
 async function live(prof,o={}){const p=await open(o);p.mic(voice(prof));p.click('mic');await p.wait(1800);return p}
 const pct=el=>parseFloat(el.style.width)||0;
-function done(p){assert.deepEqual(p.errors,[],'errori JavaScript nella pagina');p.close()}
+function done(p){assert.deepEqual(p.errors,[],'errori JavaScript nella pagina');setTimeout(()=>p.close(),50)} // lascia finire il ridisegno delle registrazioni
 
 test('avvio: la pagina si carica senza errori e mostra lo stato iniziale',async()=>{
   const p=await open();
@@ -403,7 +403,8 @@ test('storico: in notazione inglese e ultimo giorno diverso da oggi',async()=>{
 test('intonazione: ogni nota suonata prima di cantarla, poi crescente in tempo reale e nel risultato',async()=>{
   const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','eco5');
   assert.match(p.text('xinfo'),/^Note da Do2 a Sol2\. Per ogni nota ascolti 1 secondo, poi la canti per 1,25 secondi/);
-  p.mic(silence());p.click('xgo');await p.wait(100);assert.match(p.text('xhud'),/Preparati: Do2/);assert.equal(p.st.tones.length,0,'nessuna nota prima dell\'inizio');
+  p.mic(silence());p.click('xgo');for(let i=0;i<20&&!p.text('xhud');i++)await p.wait(20); // la scritta si aggiorna ogni 120 ms
+  assert.match(p.text('xhud'),/Preparati: Do2/);assert.equal(p.st.tones.length,0,'nessuna nota prima dell\'inizio');
   await p.wait(800);assert.match(p.text('xhud'),/^Ascolta: Do2 1\/5 poi ripetila$/);assert.equal(p.st.tones.length,1);
   const run=sing(p,{cents:30});let seen='',needle=0;
   for(let i=0;i<60&&!/crescente/.test(seen);i++){await p.wait(50);seen=p.text('xhud');needle=parseFloat(p.$('needle').style.left)}
@@ -452,8 +453,10 @@ test('spinta: rasp e growl appoggiati non danno segnali né avvisi',async()=>{
   p.mic(voice(P.pulita));await p.wait(1500);assert.match(p.text('spsig'),/compaiono quando distorci/);done(p)});
 for(const [prof,re] of [['stretta_instabile',/nota instabile/],['stretta_crollo',/volume che va e viene o crolla/],['stretta_rumore',/rumore irregolare/]])
   test(`spinta: ${prof.replace('stretta_','distorsione stretta con ')} viene riconosciuta e propone una pausa`,async()=>{
-    const p=await live(P[prof]);await p.wait(600);assert.match(p.text('spsig'),re);assert.ok(parseInt(smet(p,'Spinta in gola'))>60,smet(p,'Spinta in gola'));
-    await p.wait(3500);assert.equal(p.$('spbox').hidden,false,'avviso con proposta di pausa');assert.match(p.text('sptxt'),/stretta in gola invece che appoggiata/);assert.match(p.text('sptxt'),re);
+    const p=await live(P[prof]);await p.wait(600);
+    // La voce che crolla ha istanti quasi muti, in cui giustamente non c'è segnale: conta che ci sia per la maggior parte di un secondo.
+    let ok=0;for(let i=0;i<20;i++){await p.wait(50);if(re.test(p.text('spsig'))&&parseInt(smet(p,'Spinta in gola'))>60)ok++}assert.ok(ok>=14,'segnale presente '+ok+' volte su 20');
+    await p.wait(2500);assert.equal(p.$('spbox').hidden,false,'avviso con proposta di pausa');assert.match(p.text('sptxt'),/stretta in gola invece che appoggiata/);assert.match(p.text('sptxt'),re);
     assert.match(smet(p,'Con segnali di spinta'),/^0:0[2-9]/);done(p)});
 test('spinta: la pausa conta solo il silenzio, poi finisce; Continua zittisce l\'avviso per un minuto',async()=>{
   const p=await live(P.stretta_rumore);const V=p.w.VoiceLoud;V.CFG.rest=2;await p.wait(4000);assert.equal(p.$('spbox').hidden,false);
@@ -696,6 +699,7 @@ test('tab: ogni sezione sta in una tab, la tab scelta si ricorda e Armoniche ha 
   assert.deepEqual(by('live'),['Intonazione nel tempo','Spettrogramma','Armoniche e formanti','Vocale e forma della bocca','Misure']);
   assert.deepEqual(by('qualita'),['Tipo di voce','Distorsione sicura','Decibel','Twang e squillo']);
   assert.deepEqual(by('corpo'),['Cosa sta facendo il tratto vocale','Test del palato molle']);
+  assert.deepEqual(by('conf'),['Confronto con un riferimento']);
   assert.deepEqual(by('lezione'),['Modalità lezione']);
   assert.deepEqual(by('allena'),['I tuoi compiti','Riscaldamento e uso della voce oggi','Percorso CVT + Estill','Esercizi guidati']);
   assert.deepEqual(by('armo'),['Ascolta armoniche e formanti']);assert.equal(p.$('tab-armo').hidden,false,'Armoniche visibile perché ha la sua sezione');
@@ -707,6 +711,26 @@ test('tab: ogni sezione sta in una tab, la tab scelta si ricorda e Armoniche ha 
   const q=await open({storage:{'vl-tab':'corpo'}});assert.equal(q.$('main').dataset.tab,'corpo','riapre l\'ultima tab');done(q);
   const r=await open({storage:{'vl-tab':'armo'}});assert.equal(r.$('main').dataset.tab,'armo','riapre anche Armoniche');done(r);
   const z=await open({storage:{'vl-tab':'nessuna'}});assert.equal(z.$('main').dataset.tab,'live','una tab inesistente salvata non lascia la pagina vuota');done(z)});
+
+test('aree: Studio e Lezioni hanno le loro tab, ognuna ricorda la sua, e il vecchio salvataggio su Lezione apre Lezioni',async()=>{
+  const p=await open(),vis=()=>[...p.d.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t),m=p.$('main'),pr=a=>p.$('ar-'+a).getAttribute('aria-pressed');
+  assert.equal(m.dataset.area,'studio');assert.equal(pr('studio'),'true');assert.ok(!vis().includes('lezione'),'in Studio non c\'è la tab Lezione');
+  p.click('tab-corpo');p.click('hbtn');p.click('ar-lezioni');assert.equal(p.$('histp').hidden,true,'cambiare area chiude lo Storico');
+  assert.equal(m.dataset.area,'lezioni');assert.equal(pr('lezioni'),'true');assert.equal(pr('studio'),'false');assert.equal(m.dataset.tab,'lezione');assert.equal(vis()[0],'lezione');assert.equal(p.text('tab-allena'),'Esercizi');
+  p.click('tab-qualita');p.click('ar-studio');assert.equal(m.dataset.tab,'corpo','Studio ricorda Anatomia');assert.equal(p.text('tab-allena'),'Allenamento');
+  p.click('ar-lezioni');assert.equal(m.dataset.tab,'qualita','Lezioni ricorda Voce');assert.equal(p.w.localStorage.getItem('vl-area'),'lezioni');await p.wait(20);done(p);
+  const q=await open({storage:{'vl-area':'lezioni','vl-tab':'corpo','vl-tab-lez':'live'}});assert.equal(q.$('main').dataset.area,'lezioni');assert.equal(q.$('main').dataset.tab,'live');done(q);
+  const z=await open({storage:{'vl-tab':'lezione'}});assert.equal(z.$('main').dataset.area,'lezioni');assert.equal(z.$('main').dataset.tab,'lezione');done(z)});
+
+test('aree: in Lezioni nulla finisce nei dati del proprietario, anche prima di iniziare la lezione',async()=>{
+  const vec=Array(9).fill(0),p=await open({storage:{'vl-allievi':AL0(),'vl-train':JSON.stringify({petto:vec,twang:vec})}}),V=p.w.VoiceLoud;
+  p.mic(voice({...P.pulita,f0:220}));p.click('mic');await p.wait(300);p.click('ar-lezioni');assert.equal(p.$('stop').hidden,true,'cambiando area il microfono si ferma');
+  const v0=Object.values(V.days).reduce((a,d)=>a+d.v,0);assert.match(p.text('tmode'),/regole generiche/,'la taratura del proprietario non vale');
+  p.click('mic');await p.wait(1500);p.click('stop');V.hFlush();assert.equal(Object.values(V.days).reduce((a,d)=>a+d.v,0),v0,'storico fermo');
+  p.click('tab-live');p.click('rec');await p.wait(50);assert.match(p.text('lmsg'),/Inizia lezione/);assert.equal(p.$('main').dataset.tab,'lezione');assert.equal(V.trk,null,'senza lezione non si registra');
+  p.click('ggo');assert.match(p.text('msg'),/Studio/);assert.equal(V.guide,null);assert.match(p.text('recs'),/nelle sue lezioni/);
+  p.click('lgo');await p.wait(300);p.click('ar-studio');assert.equal(p.$('main').dataset.area,'lezioni','durante una lezione non si cambia area');assert.match(p.text('msg'),/Anna\. Termina la lezione/);
+  p.click('lend');await p.wait(80);p.click('ar-studio');assert.equal(p.$('main').dataset.area,'studio');await p.wait(20);done(p)});
 
 test('barra in basso: microfono, registra, riascolta e storico stanno fuori dalle tab, quindi ci sono in ogni tab',async()=>{
   const p=await open();
@@ -793,13 +817,13 @@ test('voce di riferimento: il riferimento salvato viene ricaricato e cambia il m
   assert.ok(Math.abs(R.falsetto-1/(1+Math.exp(-z)))<1e-9,'formula del falsetto con riferimento');done(p)});
 
 // --- modalità lezione ---
-async function allievo(p,n='Anna'){p.click('tab-lezione');p.$('lname').value=n;p.$('lcons').checked=true;p.click('lsave');await p.wait(5)}
+async function allievo(p,n='Anna'){p.click('ar-lezioni');p.$('lname').value=n;p.$('lcons').checked=true;p.click('lsave');await p.wait(5)}
 const AL0=()=>JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[]});
 const trkOf=(m,o={})=>({dt:.05,m,db:m.map(v=>v==null?-70:o.db??-20),d:m.map(()=>o.d??0),l:m.map(()=>0),s:m.map(()=>o.s??30),p:m.map(()=>o.p??10)});
 const n=(k,v)=>Array(k).fill(v);
 
 test('lezione: per aggiungere un allievo servono nome e consenso; il nome non può inserire codice nella pagina',async()=>{
-  const p=await open();p.click('tab-lezione');assert.equal(p.$('lgo').disabled,true);
+  const p=await open();p.click('ar-lezioni');assert.equal(p.$('lgo').disabled,true);
   p.click('lsave');assert.match(p.text('lmsg'),/nome/);
   p.$('lname').value='<img src=x onerror=1>';p.click('lsave');assert.match(p.text('lmsg'),/consenso/);assert.equal(p.w.VoiceLoud.lez.al.al.length,0);
   p.$('lcons').checked=true;p.click('lsave');assert.equal(p.w.VoiceLoud.lez.al.al.length,1);assert.equal(p.$('lgo').disabled,false);
@@ -819,7 +843,7 @@ test('lezione: Prima/Dopo mette in testa la differenza più grande, avvisa se le
 
 test('lezione: segna i punti mentre si registra, confronta, riascolta solo la frase; i dati del proprietario non cambiano',async()=>{
   const vec=n(9,0),st={'vl-allievi':AL0(),'vl-train':JSON.stringify({petto:vec,twang:vec}),'vl-ref':JSON.stringify({h:0,sf:0,ck:0,clar:1,m:50,n:99,d:'x'})};
-  const p=await open({storage:st,fileMs:6000});p.click('tab-lezione');assert.match(p.text('tmode'),/la tua taratura/);assert.equal(p.$('lbar').hidden,true);
+  const p=await open({storage:st,fileMs:6000});assert.match(p.text('tmode'),/la tua taratura/);p.click('ar-lezioni');assert.equal(p.$('lbar').hidden,true);
   p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(1500);
   const V=p.w.VoiceLoud;assert.ok(V.lez.les,'lezione in corso');assert.equal(p.$('lbar').hidden,false);assert.equal(p.$('lok').disabled,false);
   assert.match(p.text('tmode'),/regole generiche/,'la taratura del proprietario non vale per l\'allievo');
@@ -831,13 +855,14 @@ test('lezione: segna i punti mentre si registra, confronta, riascolta solo la fr
   p.nextFile(voice({...P.pulita,f0:220,secs:6}));const m=V.lez.les.marks[0];p.d.querySelector('#lmarks [data-p="0"]').click();await p.wait(400);
   assert.match(p.text('pbt'),/^Buono · Anna/);assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.$('lok').disabled,true,'non si segna mentre si riascolta');
   await p.wait((m.b-m.a)*1000+500);assert.equal(p.text('st'),'Frase finita');assert.ok(V.player.off<m.b+.6,'si ferma alla fine della frase');
-  p.click('lend');await p.wait(100);assert.equal(V.lez.les,null);assert.equal(p.$('lbar').hidden,true);assert.match(p.text('tmode'),/la tua taratura/);
+  p.click('lend');await p.wait(100);assert.equal(V.lez.les,null);assert.equal(p.$('lbar').hidden,true);
   assert.equal(Object.values(V.days).reduce((a,d)=>a+d.v,0),0,'lo storico del proprietario non conta la voce dell\'allievo');
-  assert.match(p.text('recs'),/Nessuna registrazione/,'le registrazioni degli allievi non sono tra quelle del proprietario');assert.equal(p.$('replay').hidden,true);
-  p.click('lback');assert.match(p.text('lpast'),/3 punti segnati/);done(p)});
+  p.click('lback');assert.match(p.text('lpast'),/3 punti segnati/);
+  p.click('ar-studio');await p.wait(50);assert.match(p.text('tmode'),/la tua taratura/,'in Studio torna la taratura del proprietario');
+  assert.match(p.text('recs'),/Nessuna registrazione/,'le registrazioni degli allievi non sono tra quelle del proprietario');assert.equal(p.$('replay').hidden,true);done(p)});
 
 test('lezione: un esercizio fatto dall\'allievo non entra nei risultati né nel percorso del proprietario',async()=>{
-  const p=await open({storage:{'vl-allievi':AL0()}});p.click('tab-lezione');p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(300);
+  const p=await open({storage:{'vl-allievi':AL0()}});p.click('ar-lezioni');p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(300);
   p.$('xstart').value='57';p.$('xstart').dispatchEvent(new p.w.Event('change',{bubbles:true}));p.$('xspd').value='veloce';p.$('xspd').dispatchEvent(new p.w.Event('change',{bubbles:true}));
   p.click('xgo');await p.wait(7000);assert.ok(p.d.querySelector('#xres table'),'esercizio finito');
   assert.equal(p.w.localStorage.getItem('vl-exh'),null);assert.ok(!Object.values(p.w.VoiceLoud.days).some(d=>d.en));p.click('lend');await p.wait(50);done(p)});
@@ -846,22 +871,22 @@ test('lezione: eliminare un allievo chiede conferma e toglie lezioni e registraz
   const p=await open();p.mic(voice(P.pulita));p.click('rec');await p.wait(300);p.click('rec');await p.wait(60);
   await allievo(p);await allievo(p,'Luca');p.$('lsel').selectedIndex=0;p.click('lgo');await p.wait(300);p.click('lend');await p.wait(80);p.click('lback');
   assert.match(p.text('lpast'),/Lezioni di Anna/);p.click('ldel');assert.equal(p.w.VoiceLoud.lez.al.al.length,2,'un tocco non basta');p.click('ldel');await p.wait(60);
-  const A=p.w.VoiceLoud.lez.al;assert.deepEqual([...A.al].map(a=>a.n),['Luca']);assert.equal(A.les.length,0);assert.equal(p.d.querySelectorAll('#recs .rrow').length,1,'resta la registrazione del proprietario');done(p)});
+  const A=p.w.VoiceLoud.lez.al;assert.deepEqual([...A.al].map(a=>a.n),['Luca']);assert.equal(A.les.length,0);p.click('ar-studio');await p.wait(50);assert.equal(p.d.querySelectorAll('#recs .rrow').length,1,'resta la registrazione del proprietario');done(p)});
 
 test('lezione: microfono bloccato, lo dice e la lezione si può chiudere',async()=>{
-  const p=await open({mic:'deny',storage:{'vl-allievi':AL0()}});p.click('tab-lezione');p.click('lgo');await p.wait(100);
+  const p=await open({mic:'deny',storage:{'vl-allievi':AL0()}});p.click('ar-lezioni');p.click('lgo');await p.wait(100);
   assert.match(p.text('lmsg'),/non è partita/);assert.equal(p.$('lok').disabled,true);p.click('lend');await p.wait(50);assert.equal(p.w.VoiceLoud.lez.les,null);done(p)});
 
 test('compiti: il testo condiviso porta obiettivo, esercizi e link, senza il nome dell\'allievo; il link li apre pronti',async()=>{
   const les={id:5,al:1,recs:[],marks:[],hw:{g:'',x:[],m:null}},p=await open({storage:{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[les]})}});
-  let sh=null;p.w.navigator.share=async o=>{sh=o};p.click('tab-lezione');p.d.querySelector('#lpast [data-l]').click();
+  let sh=null;p.w.navigator.share=async o=>{sh=o};p.click('ar-lezioni');p.d.querySelector('#lpast [data-l]').click();
   p.click('hwsend');assert.match(p.text('hwmsg'),/obiettivo/);assert.equal(sh,null);
   const set=(e,v)=>{e.value=v;e.dispatchEvent(new p.w.Event('change',{bubbles:true}))},r=p.$('hwx').children[0];
   assert.equal(r.querySelector('[data-f=st]').hidden,true,'nota nascosta finché non scegli un esercizio');
   set(p.$('hwg'),'Più squillo, è facile');set(r.querySelector('[data-f=k]'),'arp');assert.equal(r.querySelector('[data-f=st]').hidden,false);set(r.querySelector('[data-f=st]'),'64');set(r.querySelector('[data-f=spd]'),'medio');
   p.click('hwsend');await p.wait(20);assert.match(sh.text,/Obiettivo: Più squillo, è facile\n1\. Arpeggio maggiore, parti da Mi3, medio/);assert.doesNotMatch(sh.text,/Anna/);assert.match(p.text('hwmsg'),/condivisi/);
   const h=sh.text.match(/#compiti=([\w-]+)$/)[1];assert.doesNotMatch(Buffer.from(h,'base64url').toString(),/Anna/);
-  p.w.location.hash='#compiti='+h;await p.wait(50);assert.equal(p.$('comp').hidden,false);assert.equal(p.$('main').dataset.tab,'allena');assert.equal(p.text('cgoal'),'Obiettivo: Più squillo, è facile');
+  assert.equal(p.$('main').dataset.area,'lezioni');p.w.location.hash='#compiti='+h;await p.wait(50);assert.equal(p.$('comp').hidden,false);assert.equal(p.$('main').dataset.tab,'allena');assert.equal(p.$('main').dataset.area,'studio','i compiti si aprono in Studio');assert.equal(p.text('cgoal'),'Obiettivo: Più squillo, è facile');
   assert.equal(p.w.location.hash,'','il link non resta nell\'indirizzo');
   p.mic(voice(P.pulita));p.d.querySelector('#cxs [data-c]').click();await p.wait(200);assert.equal(p.$('xsel').value,'arp');assert.equal(p.$('xstart').value,'64');assert.equal(p.$('xhud').hidden,false,'esercizio partito');
   p.click('xstop');p.click('cdel');assert.equal(p.$('comp').hidden,true);assert.equal(p.w.localStorage.getItem('vl-comp'),null);done(p)});
@@ -888,6 +913,114 @@ test('copia di sicurezza: salva registrazioni e impostazioni in un file e le rip
   assert.equal(q.w.localStorage.getItem('vl-dbcal'),'3.5');assert.equal(q.w.localStorage.getItem('vl-tab'),'armo');
   put(JSON.stringify(o));await q.wait(200);assert.equal(q.d.querySelectorAll('#recs .rrow').length,1,'ripristinare due volte non duplica');
   done(p);done(q)});
+
+// ---------- confronto con un riferimento ----------
+const hzOf=m=>440*2**((m-69)/12);
+// Melodia sintetica: [nota MIDI (null = pausa), secondi]
+function melody(L,o={}){const parts=L.map(([m,s])=>m==null?silence(s):voice({...P.pulita,...o,f0:hzOf(m),secs:s})),x=new Float32Array(parts.reduce((n,y)=>n+y.length,0));let i=0;for(const y of parts){x.set(y,i);i+=y.length}return x}
+const M1=[[null,.3],[50,.6],[53,.6],[55,.6],[57,.8],[null,.3]],moved=(d,k=1)=>M1.map(([m,s])=>[m==null?null:m+d,s*k]);
+const track=(p,x)=>{const c=p.w.VoiceLoud.cf;return c.ana(c.level(Float32Array.from(x),48000),48000)};
+const setFile=(p,name)=>{const f=new p.w.Blob([new Uint8Array(8)]);Object.defineProperty(f,'name',{value:name});const i=p.$('cffile');Object.defineProperty(i,'files',{value:[f],configurable:true});i.dispatchEvent(new p.w.Event('change'))};
+async function until(p,f,what,ms=20000){for(const t=Date.now();Date.now()-t<ms;){if(f())return;await p.wait(50)}assert.fail('mai arrivato: '+what)}
+
+test('confronto: stessa melodia, più lenta, trasposta o un\'ottava sotto non è un errore',async()=>{
+  const p=await open(),{compare}=p.w.VoiceLoud.cf,A=await track(p,melody(M1));
+  let c=compare(A,A);assert.equal(c.ok,100);assert.equal(c.shift,0);assert.equal(c.pts.length,0);assert.equal(c.noisy,false);
+  c=compare(A,await track(p,melody(moved(0,1.4))));assert.ok(c.ok>=95,'più lenta: '+c.ok);assert.equal(c.shift,0);assert.ok(c.B.t/c.A.t>1.3&&c.B.t/c.A.t<1.5);
+  c=compare(A,await track(p,melody(moved(3))));assert.equal(c.shift,3);assert.ok(c.ok>=95,'trasposta: '+c.ok);
+  c=compare(A,await track(p,melody(moved(-12))));assert.equal(c.shift,-12);assert.ok(c.ok>=95,'ottava sotto: '+c.ok);done(p)});
+
+test('confronto: voci di estensione diversa: un uomo e una donna in tonalità lontane, e una voce acuta',async()=>{
+  const p=await open(),{compare}=p.w.VoiceLoud.cf,low=await track(p,melody(M1)),high=await track(p,melody(moved(19)));
+  let c=compare(high,low);assert.equal(c.shift,-19);assert.ok(c.ok>=95,'uomo su riferimento femminile: '+c.ok);
+  c=compare(low,high);assert.equal(c.shift,19);assert.ok(c.ok>=95,'donna su riferimento maschile: '+c.ok);
+  c=compare(high,await track(p,melody(moved(19).map((x,i)=>i===4?[78,x[1]]:x))));assert.equal(c.pts.length,1);assert.ok(Math.abs(c.pts[0].d-200)<30);done(p)});
+
+test('confronto: vibrato e intonazione di partenza diversa non sono note sbagliate',async()=>{
+  const p=await open(),{compare}=p.w.VoiceLoud.cf,A=await track(p,melody(M1));
+  let c=compare(A,await track(p,melody(M1,{vib:{rate:5.5,cents:80}})));assert.ok(c.ok>=93,'con vibrato ampio: '+c.ok);assert.equal(c.pts.length,0);
+  c=compare(A,await track(p,melody(moved(-.4))));assert.equal(c.shift,0);assert.ok(Math.abs(c.off+40)<=6,'tutta la frase più bassa: '+c.off);assert.ok(c.ok>=95);
+  c=compare(A,await track(p,melody(moved(-12.5))));assert.equal(c.shift,-12,'ottava un po\' bassa, non 13 semitoni');assert.ok(Math.abs(c.off+50)<=6);assert.ok(c.ok>=95);done(p)});
+
+test('confronto: trova la nota sbagliata, quella calante e quella non cantata, al posto giusto',async()=>{
+  const p=await open(),{compare}=p.w.VoiceLoud.cf,A=await track(p,melody(M1));
+  const alt=(i,m)=>M1.map((x,k)=>k===i?[m,x[1]]:x);
+  let c=compare(A,await track(p,melody(alt(4,59))));assert.equal(c.shift,0);assert.ok(c.ok>55&&c.ok<85,'una nota su quattro sbagliata: '+c.ok);
+  assert.equal(c.pts.length,1);assert.ok(Math.abs(c.pts[0].d-200)<30,'due semitoni sopra: '+c.pts[0].d);assert.equal(Math.round(c.pts[0].n),57);assert.ok(Math.abs(c.pts[0].a*.05-1.8)<.25,'punto a '+c.pts[0].a*.05);
+  c=compare(A,await track(p,melody(alt(2,52.3))));assert.equal(c.pts.length,1);assert.ok(c.pts[0].d<-50&&c.pts[0].d>-90,'calante: '+c.pts[0].d);
+  c=compare(A,await track(p,melody(alt(3,null))));assert.ok(c.pts.some(x=>x.d==null),'nota non cantata');assert.ok(c.ok<85);
+  assert.equal(compare(A,await track(p,silence(2))).err,'b');assert.equal(compare(await track(p,silence(2)),A).err,'a');done(p)});
+
+test('confronto: squillo, distorsione e vibrato diversi si vedono; il volume di registrazione non conta',async()=>{
+  const p=await open(),{compare}=p.w.VoiceLoud.cf,t=x=>track(p,x),A=await t(voice({...P.pulita,f0:196,secs:2}));
+  assert.ok(compare(A,await t(voice({...P.twang,secs:2}))).B.s-compare(A,A).A.s>=12,'più squillo');
+  assert.ok(compare(A,await t(voice({...P.vibrato,secs:2}))).B.v>50,'vibrato');assert.ok(compare(A,A).B.v<5);
+  const c=compare(await t(voice({...P.pulita,secs:2})),await t(voice({...P.distorta,secs:2})));assert.ok(c.B.d-c.A.d>=20,'più distorsione '+c.A.d+' '+c.B.d);
+  const v=compare(await t(voice({...P.distorta,amp:.4,secs:2})),await t(voice({...P.distorta,amp:.05,secs:2})));assert.ok(Math.abs(v.A.d-v.B.d)<=3,'stesso suono più piano: '+v.A.d+' '+v.B.d);done(p)});
+
+test('confronto: in un file lungo propone la prima frase e il tratto si può spostare',async()=>{
+  const p=await open({fileMs:200}),{guess,envOf}=p.w.VoiceLoud.cf;
+  p.nextFile(melody([[null,2],[50,3],[null,1],[53,20]]));setFile(p,'canzone.mp3');await until(p,()=>!p.$('cfe').hidden,'riferimento');
+  const R=p.w.VoiceLoud.cf.ref;assert.equal(p.text('cfname'),'canzone.mp3');assert.ok(Math.abs(R.a-1.9)<.2,'inizio '+R.a);assert.ok(Math.abs(R.d-3.4)<.4,'durata '+R.d);
+  p.$('cfa').value='6';p.$('cfa').dispatchEvent(new p.w.Event('input'));assert.equal(R.a,6);p.$('cfd').value='20';p.$('cfd').dispatchEvent(new p.w.Event('input'));assert.ok(R.a+R.d<=26.01&&R.d<=20);
+  p.$('ccfe').dispatchEvent(new p.w.MouseEvent('click',{clientX:0,bubbles:true}));assert.equal(R.a,0,'il tocco sul grafico sposta l\'inizio');
+  assert.deepEqual(Array.from(guess(new Float32Array(600).fill(.2),30)),[0,10],'senza pause: 10 secondi');assert.ok(envOf(R.buf).length>500);done(p)});
+
+test('confronto: file, ascolto, canto e risultato; i pulsanti di ascolto funzionano e nulla va nello Storico',async()=>{
+  const p=await open({fileMs:150});p.click('tab-conf');assert.equal(p.$('cfgo').disabled,true,'serve un riferimento');
+  const A=melody(M1),B=melody(M1.map((x,i)=>i===4?[59,.8]:x));p.nextFile(A);setFile(p,'<b>frase</b>.wav');await until(p,()=>!p.$('cfgo').disabled,'pronto');assert.equal(p.text('cfname'),'<b>frase</b>.wav');
+  p.click('cfpa');assert.equal(p.text('cfpa'),'Ferma l\'ascolto');p.click('cfpa');assert.equal(p.text('cfpa'),'Ascolta il riferimento');
+  p.mic(B);p.nextFile(B);p.click('cfgo');assert.equal(p.w.VoiceLoud.cf.state,'pre');assert.match(p.text('cfgo'),/Salta/);
+  await until(p,()=>/Ferma e confronta/.test(p.text('cfgo'))&&/Canta adesso/.test(p.text('cfmsg')),'registrazione');await p.wait(300);p.click('cfgo');
+  await until(p,()=>!p.$('cfout').hidden,'risultato');const ok=parseInt(p.text('cfok'));assert.ok(ok>55&&ok<85,'note giuste '+ok);
+  assert.match(p.text('cfpts'),/La2 a 2,\d s\s*hai cantato Si2 invece di La2/);assert.equal(p.d.querySelectorAll('#cftim .cft').length,4);assert.match(p.text('cfsum'),/tempi sono simili/);
+  assert.equal(p.text('st'),'Fermo','il microfono si spegne');assert.equal(p.text('cfgo'),'Riprova la tua versione');
+  let n=p.st.starts.length;p.click('cfab');await p.wait(700);assert.equal(p.st.starts.length-n,2,'prima il riferimento, poi la tua');
+  n=p.st.starts.length;p.click('cfpb');await p.wait(50);assert.equal(p.st.starts.length-n,1);assert.equal(p.$('cfstop').hidden,false);p.click('cfstop');assert.equal(p.$('cfstop').hidden,true);
+  n=p.st.starts.length;p.d.querySelector('#cfpts [data-i]').click();await p.wait(700);assert.equal(p.st.starts.length-n,2,'il punto si ascolta in tutti e due');
+  n=p.st.starts.length;p.$('ccfg').dispatchEvent(new p.w.MouseEvent('click',{clientX:200,bubbles:true}));await p.wait(700);assert.equal(p.st.starts.length-n,2,'anche toccando il grafico');
+  p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.match(p.text('cfpts'),/A3/);
+  assert.match(p.text('recs'),/Nessuna registrazione/);
+  p.$('cfd').value='1';p.$('cfd').dispatchEvent(new p.w.Event('input'));assert.equal(p.$('cfout').hidden,true,'se cambi il tratto il vecchio confronto sparisce');done(p)});
+
+test('confronto: microfono bloccato, silenzio e file illeggibile hanno un messaggio chiaro',async()=>{
+  const p=await open({mic:'deny'});p.st.decodeFails=true;setFile(p,'x.txt');await p.wait(50);assert.match(p.text('cfmsg'),/Non riesco a leggere/);p.st.decodeFails=false;
+  p.nextFile(melody(M1));setFile(p,'a.wav');await until(p,()=>!p.$('cfgo').disabled,'pronto');p.$('cfpre').checked=false;p.click('cfgo');await p.wait(100);assert.match(p.text('cfmsg'),/microfono non è disponibile/);assert.equal(p.w.VoiceLoud.cf.state,'');
+  p.st.mic='ok';p.nextFile(silence(2));p.click('cfgo');await p.wait(100);p.click('cfgo');await until(p,()=>/Non ti ho sentito/.test(p.text('cfmsg')),'messaggio');assert.equal(p.$('cfout').hidden,true);assert.equal(p.$('cfgo').disabled,false);done(p)});
+
+test('confronto: il riferimento registrato si salva, resta fuori dallo Storico, entra nella copia di sicurezza e si elimina',async()=>{
+  const p=await open();p.mic(melody(M1));p.nextFile(melody(M1));p.click('cfrr');await p.wait(100);assert.equal(p.text('cfrr'),'Ferma');p.click('cfrr');await until(p,()=>!p.$('cfe').hidden,'riferimento');assert.match(p.text('cfname'),/Riferimento registrato/);
+  p.click('cfsave');await p.wait(100);assert.match(p.text('cfmsg'),/salvato/);assert.equal(p.$('cfsave').hidden,true);assert.equal(p.d.querySelectorAll('#cfref optgroup option').length,1);assert.match(p.text('recs'),/Nessuna registrazione/);
+  const o=await p.w.VoiceLoud.backup.make();assert.equal(o.recs.length,1);assert.match(o.recs[0].ref,/Riferimento registrato/);
+  const q=await open();await q.w.VoiceLoud.backup.restore(JSON.parse(JSON.stringify(o)));await q.wait(50);assert.match(q.text('recs'),/Nessuna registrazione/);assert.equal(q.d.querySelectorAll('#cfref optgroup option').length,1,'ripristinato come riferimento');
+  q.nextFile(melody(M1));q.$('cfref').value=q.d.querySelector('#cfref optgroup option').value;q.$('cfref').dispatchEvent(new q.w.Event('change'));await until(q,()=>!q.$('cfe').hidden,'riferimento salvato');
+  q.click('cfdel');assert.match(q.text('cfdel'),/Conferma/);q.click('cfdel');await q.wait(50);assert.equal(q.$('cfe').hidden,true);assert.equal(q.d.querySelectorAll('#cfref optgroup').length,0);done(q);done(p)});
+
+test('confronto in lezione: non salva nulla, la registrazione della lezione continua e alla fine le voci dell\'allievo si buttano',async()=>{
+  const p=await open({storage:{'vl-allievi':AL0()}});p.mic(melody(M1));p.click('lgo');await p.wait(200);assert.ok(p.w.VoiceLoud.trk,'la lezione registra');
+  p.nextFile(melody(M1));p.click('cfrr');await p.wait(200);p.click('cfrr');await until(p,()=>!p.$('cfe').hidden,'riferimento');assert.equal(p.$('cfsave').hidden,true,'in lezione non si salva');
+  p.$('cfpre').checked=true;p.click('cfgo');await p.wait(50);p.click('cfgo');await p.wait(200);p.click('cfgo');await until(p,()=>!p.$('cfout').hidden,'risultato');assert.equal(parseInt(p.text('cfok')),100);
+  assert.ok(p.w.VoiceLoud.trk,'la lezione registra ancora');assert.equal(p.text('st'),'Microfono attivo');const n=p.w.VoiceLoud.trk.m.length;await p.wait(300);assert.ok(p.w.VoiceLoud.trk.m.length>n);
+  p.click('lend');await p.wait(200);assert.equal(p.w.VoiceLoud.cf.ref,null);assert.equal(p.w.VoiceLoud.cf.mine,null);assert.equal(p.$('cfout').hidden,true);done(p)});
+
+test('confronto: l\'analisi non tocca i valori dal vivo',async()=>{
+  const p=await live({...P.pulita,f0:220}),V=p.w.VoiceLoud,c=V.cf;let bad=0;const id=p.w.setInterval(()=>{if(Math.abs(V.S.m-57)>.3)bad++},3);
+  await c.ana(voice({...P.pulita,f0:110,secs:2}),48000);p.w.clearInterval(id);assert.equal(bad,0);await p.wait(200);assert.equal(p.text('nn'),'La2');done(p)});
+
+test('confronto: gli esempi pronti mostrano autore, licenza e fonte; una voce incompleta non compare',async()=>{
+  const ok={file:'frase-1.mp3',titolo:'Frase <i>1</i>',voce:'femminile',cantante:'F1',da:57,a:69,autore:'Autrice Prova',licenza:'CC BY 4.0',licenzaUrl:'https://creativecommons.org/licenses/by/4.0/',fonte:'https://example.org/a'},urls=[];
+  const p=await open({before:w=>{w.fetch=async u=>{urls.push(u);return{ok:true,json:async()=>[ok,{...ok,autore:''},{...ok,fonte:'javascript:alert(1)'},{...ok,file:'../x.mp3'}],blob:async()=>new w.Blob([new Uint8Array(8)])}}}});
+  assert.equal(urls.length,0,'non si scarica nulla finché non si apre il Confronto');p.click('tab-conf');await p.wait(30);
+  assert.equal(p.$('cfex').hidden,false);assert.deepEqual([...p.$('cfexs').options].map(o=>o.textContent),['Scegli un esempio','Frase <i>1</i> · La2–La3 · cantante F1']);assert.equal(p.$('cfexs').querySelector('optgroup').label,'Voce femminile');
+  p.nextFile(melody(M1));p.$('cfexs').value='0';p.$('cfexs').dispatchEvent(new p.w.Event('change'));await until(p,()=>!p.$('cfe').hidden,'esempio');
+  assert.ok(urls.includes('esempi/frase-1.mp3'));assert.match(p.text('cfcred'),/^Voce femminile · La2–La3Registrazione: Autrice Prova · licenza CC BY 4\.0 · fonte/);assert.equal(p.$('cfcred').querySelector('a').href,ok.licenzaUrl);assert.equal(p.$('cfsave').hidden,true);
+  p.nextFile(melody(M1));setFile(p,'mio.wav');await until(p,()=>p.text('cfname')==='mio.wav','file');assert.equal(p.$('cfcred').hidden,true,'i crediti restano solo con l\'esempio');assert.equal(p.$('cfexs').value,'');done(p)});
+
+test('confronto: senza rete il posto degli esempi sparisce, il resto funziona',async()=>{
+  const p=await open({before:w=>{w.fetch=async()=>{throw new Error('offline')}}});p.click('tab-conf');await p.wait(30);assert.equal(p.$('cfex').hidden,true);assert.equal(p.$('cffile').disabled,false);done(p)});
+
+test('compiti: dal compito si passa al confronto con il modello',async()=>{
+  const p=await open();p.click('ccf');assert.equal(p.$('main').dataset.tab,'conf');done(p)});
 
 // Login Google con Firebase simulato: email, esito del popup e rete decisi dal test.
 const OK_MAIL='cantante@example.com',OK_UID='uid-aldo-123';

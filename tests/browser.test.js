@@ -19,7 +19,7 @@ async function page(w,h,mobile){const ctx=await browser.newContext({viewport:{wi
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/fonts\.(googleapis|gstatic)/.test(m.text()))errs.push(m.text())});
   await pg.goto(url);return{pg,ctx,errs}}
 // Tab e pannello Storico: i controlli delle altre tab non sono visibili finché non si apre la loro tab.
-const tab=(pg,t)=>pg.click('#tab-'+t);
+const tab=async(pg,t)=>{if(t==='lezione')await pg.click('#ar-lezioni');await pg.click('#tab-'+t)};
 async function storico(pg){if(await pg.evaluate(()=>document.getElementById('histp').hidden))await pg.click('#hbtn');await pg.waitForSelector('#histp',{state:'visible'})}
 
 test('telefono 360px: nessuno sbordamento orizzontale e pulsanti grandi abbastanza',async()=>{
@@ -86,10 +86,61 @@ test('telefono: esercizio guidato vero, con nota di riferimento suonata e il mic
   await pg.locator('#exs').screenshot({path:path.join(ROOT,'test-results','telefono-esercizio-risultati.png')});
   assert.deepEqual(errs,[]);await ctx.close()});
 
-test('computer 1280px: due colonne e nessuno sbordamento',async()=>{
-  const {pg,ctx,errs}=await page(1280,900,false);
-  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=1280,'larghezza '+sw);
-  const cols=await pg.evaluate(()=>getComputedStyle(document.querySelector('main')).gridTemplateColumns.split(' ').length);assert.equal(cols,2);
+const cards=pg=>pg.evaluate(()=>[...document.querySelectorAll('main>section')].filter(s=>s.offsetParent&&s.dataset.tab!=='all').map(s=>{const r=s.getBoundingClientRect();return{id:s.id,x:r.left,y:r.top,r:r.right,b:r.bottom}}));
+const cols=pg=>pg.evaluate(()=>getComputedStyle(document.querySelector('main')).gridTemplateColumns.split(' ').length);
+test('computer: nota fissa a sinistra, tre colonne, Dal vivo e Lezione stanno in una schermata',async()=>{
+  for(const [w,h] of [[1280,800],[1366,768],[1920,1080]]){const {pg,ctx,errs}=await page(w,h,false);
+    await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});assert.equal(await cols(pg),3);
+    const oneScreen=async(n,ids)=>{const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top),c=await cards(pg);
+      assert.deepEqual(c.map(x=>x.id).sort(),ids.sort(),n);for(const x of c)assert.ok(x.b<=top+1&&x.r<=w&&x.x>=320,w+' '+n+': '+x.id+' nella schermata '+JSON.stringify(x));
+      await pg.screenshot({path:path.join(ROOT,'test-results',`computer-${w}-${n}.png`)})};
+    await oneScreen('dal-vivo',['s-pitch','s-spec','s-harm','s-vow','s-met']);
+    for(const id of ['cp','cs','cf','cv'])assert.ok((await pg.locator('#'+id).boundingBox()).height>=100,w+': grafico '+id+' abbastanza alto');
+    await pg.click('#ar-lezioni');await oneScreen('lezione',['les','s-pitch','s-spec','s-met']);
+    for(const a of ['studio','lezioni']){await pg.click('#ar-'+a);
+      for(const t of await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t))){await pg.click('#tab-'+t);
+        const c=await cards(pg);for(const x of c)for(const y of c)assert.ok(x===y||x.r<=y.x||y.r<=x.x||x.b<=y.y+.5||y.b<=x.y+.5,`${w} ${a}/${t}: ${x.id} e ${y.id} si sovrappongono`);
+        assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w,`${w} ${a}/${t}: larghezza`);
+        await pg.evaluate(()=>window.scrollTo(0,9e4));const n=await pg.locator('#nn').boundingBox();assert.ok(n.y>=0&&n.y<h/2,`${w} ${a}/${t}: la nota resta visibile`)}}
+    assert.deepEqual(errs,[]);await ctx.close()}});
+
+test('computer: nel Confronto i comandi restano a sinistra e il risultato compare accanto, senza scorrere fino in fondo',async()=>{
+  const {pg,ctx,errs}=await page(1366,768,false);await pg.click('#ar-lezioni');await tab(pg,'conf');assert.ok(await pg.isVisible('#cfwait'));
+  await pg.setInputFiles('#cffile',{name:'frase.wav',mimeType:'audio/wav',buffer:wav(voice({...P.pulita,f0:220,secs:2}))});await pg.waitForFunction(()=>!document.getElementById('cfgo').disabled);
+  assert.equal(await pg.isVisible('#cfsave'),false,'in Lezioni la voce non si salva tra i riferimenti del proprietario');
+  await pg.uncheck('#cfpre');await pg.click('#cfgo');await pg.waitForFunction(()=>/0:02/.test(document.getElementById('cfmsg').textContent),null,{timeout:10000});await pg.click('#cfgo');
+  await pg.waitForSelector('#cfout',{state:'visible',timeout:30000});assert.equal(await pg.isVisible('#cfwait'),false);await pg.evaluate(()=>window.scrollTo(0,0));
+  const a=await pg.locator('.cfin').boundingBox(),b=await pg.locator('#cfout').boundingBox(),g=await pg.locator('#ccfg').boundingBox(),d=await pg.locator('#dock').boundingBox();
+  assert.ok(b.x>=a.x+a.width,'fianco a fianco');assert.ok(g.y+g.height<=d.y,'il grafico è nella prima schermata');
+  await pg.screenshot({path:path.join(ROOT,'test-results','computer-confronto.png')});assert.deepEqual(errs,[]);await ctx.close()});
+
+test('schermo medio 1000px: due colonne e nessuno sbordamento',async()=>{
+  const {pg,ctx,errs}=await page(1000,800,false);assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=1000);assert.equal(await cols(pg),2);assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono 360px: in Lezioni si vede solo ciò che serve all\'allievo, senza sbordare',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);await pg.click('#ar-lezioni');await pg.screenshot({path:path.join(ROOT,'test-results','telefono-area-lezioni.png')});
+  assert.deepEqual((await cards(pg)).map(c=>c.id),['les'],'sul telefono la lezione resta su una colonna');
+  await pg.click('#tab-allena');assert.deepEqual((await cards(pg)).map(c=>c.id),['exs'],'niente percorso né riscaldamento del proprietario');
+  await pg.click('#tab-qualita');assert.equal(await pg.isVisible('#ggo'),false,'niente taratura del proprietario');
+  assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=360);for(const a of ['studio','lezioni'])assert.ok((await pg.locator('#ar-'+a).boundingBox()).height>=44);
+  assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono: confronto vero, da file al risultato, in 360px',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);await tab(pg,'conf');
+  // riferimento: La2 poi Si2; il microfono finto canta sempre La2
+  const a=voice({...P.pulita,f0:220,secs:2}),b=voice({...P.pulita,f0:246.94,secs:2}),x=new Float32Array(a.length+b.length);x.set(a);x.set(b,a.length);
+  await pg.setInputFiles('#cffile',{name:'frase.wav',mimeType:'audio/wav',buffer:wav(x)});await pg.waitForFunction(()=>!document.getElementById('cfgo').disabled);
+  await pg.uncheck('#cfpre');await pg.click('#cfgo');await pg.waitForFunction(()=>/Ferma e confronta/.test(document.getElementById('cfgo').textContent)&&/0:04/.test(document.getElementById('cfmsg').textContent),null,{timeout:10000});
+  await pg.click('#cfgo');await pg.waitForSelector('#cfout',{state:'visible',timeout:30000});
+  const ok=parseInt(await pg.textContent('#cfok'));assert.ok(ok>35&&ok<65,'metà delle note giuste: '+ok);assert.match(await pg.textContent('#cfpts'),/hai cantato La2 invece di Si2/);
+  assert.equal(await pg.textContent('#st'),'Fermo');const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
+  const small=await pg.evaluate(()=>[...document.querySelectorAll('#cfsec button,#cfsec .file,#cfsec select,#cfsec input[type=range]')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.id));assert.deepEqual(small,[]);
+  await pg.click('#cfab');await pg.waitForTimeout(600);await pg.locator('#cfsec').screenshot({path:path.join(ROOT,'test-results','telefono-confronto.png')});
+  await pg.click('#cfstop');
+  // un esempio incluso: MP3 vero, con crediti visibili
+  await pg.selectOption('#cfexs','1');await pg.waitForSelector('#cfcred',{state:'visible'});assert.match(await pg.textContent('#cfcred'),/Voce femminile.*Registrazione: .*licenza CC BY 4\.0/);
+  assert.equal(await pg.evaluate(()=>document.getElementById('cfout').hidden),true);await pg.waitForTimeout(200);assert.ok(await blank(pg,'ccfe')>200,'il volume dell\'esempio è disegnato');
+  const s2=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(s2<=360,'larghezza con l\'esempio '+s2);await pg.locator('#cfsec').screenshot({path:path.join(ROOT,'test-results','telefono-confronto-esempio.png')});
   assert.deepEqual(errs,[]);await ctx.close()});
 
 test('telefono: il carico in alto compare solo quando canti (hidden rispettato dal CSS)',async()=>{
@@ -184,7 +235,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
   const tabs=await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t));
-  assert.deepEqual(tabs,['live','lezione','qualita','corpo','allena','armo'],'tab visibili');
+  assert.deepEqual(tabs,['live','conf','qualita','corpo','allena','armo'],'tab visibili in Studio');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
   for(const t of tabs){await tab(pg,t);
@@ -222,7 +273,7 @@ test('telefono: una lezione vera, dal primo allievo ai compiti aperti da un altr
   let pk=0;for(let i=44;i+1<w.length;i+=2)pk=Math.max(pk,Math.abs(w.readInt16LE(i)));assert.ok(pk>500,'il modello contiene voce, picco '+pk);
   await pg.evaluate(()=>{navigator.share=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true})});await pg.click('#hwsend');
   await pg.waitForSelector('#hwout',{state:'visible'});const txt=await pg.inputValue('#hwout');await pg.evaluate(()=>document.getElementById('hwg').scrollIntoView());await shot('telefono-compiti-insegnante.png');
-  await pg.reload();await tab(pg,'lezione');await pg.waitForSelector('#lpast [data-l]');assert.match(await pg.textContent('#lpast'),/3 punti segnati/);
+  await pg.reload();await tab(pg,'lezione');await pg.waitForSelector('#lpast [data-l]');assert.match(await pg.textContent('#lpast'),/3 punti segnati/);await pg.click('#ar-studio');
   await storico(pg);assert.equal(await pg.locator('#recs .rrow').count(),0,'non è tra le registrazioni del proprietario');
   assert.deepEqual(errs,[]);await ctx.close();
   const b=await page(360,780,true);await b.pg.goto(txt.match(/https?:\S+/)[0]);await b.pg.reload();await b.pg.waitForSelector('#comp',{state:'visible'});

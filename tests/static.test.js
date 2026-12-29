@@ -45,3 +45,7 @@ test('login Google: nessuna email nel repository pubblico, autorizzazione per co
 test('login Google: configurazione del progetto Firebase voice-loud',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
   assert.match(h,/cfg:\{apiKey:'AIza[\w-]+',authDomain:'voice-loud\.firebaseapp\.com',projectId:'voice-loud',appId:'1:\d+:web:[0-9a-f]+'\}/)});
 test('login Google: l\'account di Aldo è autorizzato',()=>{const h=fs.readFileSync(R('index.html'),'utf8');assert.match(h,/allow:\[[^\]]*'2wFHA2qaIpZ3CEZxAB5earFaiwO2'[^\]]*\]/)});
+test('esempi del Confronto: ogni voce ha autore, licenza e fonte, e il file c\'è ed è leggero',()=>{const L=JSON.parse(fs.readFileSync(R('esempi/esempi.json'),'utf8'));assert.ok(Array.isArray(L));
+  for(const x of L){for(const k of['file','titolo','voce','autore','licenza'])assert.ok(typeof x[k]==='string'&&x[k],k+' in '+x.file);for(const k of['licenzaUrl','fonte'])assert.match(x[k],/^https:\/\//,k);
+    assert.match(x.file,/^[a-z0-9-]+\.(mp3|m4a|wav)$/);assert.ok(fs.statSync(R('esempi/'+x.file)).size<600000,x.file+' troppo grande')}
+  for(const f of fs.readdirSync(R('esempi')))assert.ok(f==='esempi.json'||L.some(x=>x.file===f),f+' senza crediti')});
