@@ -403,7 +403,8 @@ test('storico: in notazione inglese e ultimo giorno diverso da oggi',async()=>{
 test('intonazione: ogni nota suonata prima di cantarla, poi crescente in tempo reale e nel risultato',async()=>{
   const p=await open();setx(p,'xspd','veloce');setx(p,'xsel','eco5');
   assert.match(p.text('xinfo'),/^Note da Do2 a Sol2\. Per ogni nota ascolti 1 secondo, poi la canti per 1,25 secondi/);
-  p.mic(silence());p.click('xgo');await p.wait(100);assert.match(p.text('xhud'),/Preparati: Do2/);assert.equal(p.st.tones.length,0,'nessuna nota prima dell\'inizio');
+  p.mic(silence());p.click('xgo');for(let i=0;i<20&&!p.text('xhud');i++)await p.wait(20); // la scritta si aggiorna ogni 120 ms
+  assert.match(p.text('xhud'),/Preparati: Do2/);assert.equal(p.st.tones.length,0,'nessuna nota prima dell\'inizio');
   await p.wait(800);assert.match(p.text('xhud'),/^Ascolta: Do2 1\/5 poi ripetila$/);assert.equal(p.st.tones.length,1);
   const run=sing(p,{cents:30});let seen='',needle=0;
   for(let i=0;i<60&&!/crescente/.test(seen);i++){await p.wait(50);seen=p.text('xhud');needle=parseFloat(p.$('needle').style.left)}
