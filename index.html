@@ -10,7 +10,7 @@
 // allow: codici utente (uid) Firebase autorizzati. Nessuna email nel repository pubblico:
 // al primo accesso un account non autorizzato vede il proprio codice da aggiungere qui.
 window.VL_AUTH={cfg:{apiKey:'AIzaSyB2g8PWdFViLDgdCnghmL_ZfeKgD7lpPyA',authDomain:'voice-loud.firebaseapp.com',projectId:'voice-loud',appId:'1:706195332645:web:557e34b4b4c310acb129cc'},
-  allow:[],sdk:'https://www.gstatic.com/firebasejs/13.5.1/'};
+  allow:['2wFHA2qaIpZ3CEZxAB5earFaiwO2'],sdk:'https://www.gstatic.com/firebasejs/13.5.1/'};
 if('__vlFbCfg' in window){VL_AUTH.cfg=window.__vlFbCfg;VL_AUTH.allow=window.__vlAllow||[]} // solo per i test (null = senza login)
 // Prima di disegnare la pagina: senza un accesso già fatto su questo telefono non si vede nulla dell'app.
 try{if(VL_AUTH.cfg&&!VL_AUTH.allow.includes(localStorage.getItem('vl-auth')||''))document.documentElement.classList.add('vl-lock')}catch(e){document.documentElement.classList.add('vl-lock')}

@@ -44,3 +44,4 @@ test('login Google: nessuna email nel repository pubblico, autorizzazione per co
   assert.match(h,/sdk:'https:\/\/www\.gstatic\.com\/firebasejs\/\d+\.\d+\.\d+\/'/)});
 test('login Google: configurazione del progetto Firebase voice-loud',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
   assert.match(h,/cfg:\{apiKey:'AIza[\w-]+',authDomain:'voice-loud\.firebaseapp\.com',projectId:'voice-loud',appId:'1:\d+:web:[0-9a-f]+'\}/)});
+test('login Google: l\'account di Aldo è autorizzato',()=>{const h=fs.readFileSync(R('index.html'),'utf8');assert.match(h,/allow:\[[^\]]*'2wFHA2qaIpZ3CEZxAB5earFaiwO2'[^\]]*\]/)});
