@@ -99,7 +99,8 @@ const cols=pg=>pg.evaluate(()=>getComputedStyle(document.querySelector('main')).
 test('computer: nota fissa a sinistra, tre colonne, Dal vivo e Lezione stanno in una schermata',async()=>{
   for(const [w,h] of [[1280,800],[1366,768],[1920,1080]]){const {pg,ctx,errs}=await page(w,h,false);await tab(pg,'live');
     await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});assert.equal(await cols(pg),3);
-    const oneScreen=async(n,ids)=>{const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top),c=await cards(pg);
+    const oneScreen=async(n,ids)=>{await pg.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--dockh')===Math.ceil(document.getElementById('dock').getBoundingClientRect().height)+'px'); // la pagina si adatta alla barra un fotogramma dopo
+      const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top),c=await cards(pg);
       assert.deepEqual(c.map(x=>x.id).sort(),ids.sort(),n);for(const x of c)assert.ok(x.b<=top+1&&x.r<=w&&x.x>=320,w+' '+n+': '+x.id+' nella schermata '+JSON.stringify(x));
       await pg.screenshot({path:path.join(ROOT,'test-results',`computer-${w}-${n}.png`)})};
     await oneScreen('dal-vivo',['s-pitch','s-spec','s-harm','s-vow','s-met']);
