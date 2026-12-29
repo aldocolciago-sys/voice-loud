@@ -99,12 +99,13 @@ const cols=pg=>pg.evaluate(()=>getComputedStyle(document.querySelector('main')).
 test('computer: nota fissa a sinistra, tre colonne, Dal vivo e Lezione stanno in una schermata',async()=>{
   for(const [w,h] of [[1280,800],[1366,768],[1920,1080]]){const {pg,ctx,errs}=await page(w,h,false);await tab(pg,'live');
     await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});assert.equal(await cols(pg),3);
-    const oneScreen=async(n,ids)=>{const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top),c=await cards(pg);
+    const oneScreen=async(n,ids)=>{await pg.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--dockh')===Math.ceil(document.getElementById('dock').getBoundingClientRect().height)+'px'); // la pagina si adatta alla barra un fotogramma dopo
+      const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top),c=await cards(pg);
       assert.deepEqual(c.map(x=>x.id).sort(),ids.sort(),n);for(const x of c)assert.ok(x.b<=top+1&&x.r<=w&&x.x>=320,w+' '+n+': '+x.id+' nella schermata '+JSON.stringify(x));
       await pg.screenshot({path:path.join(ROOT,'test-results',`computer-${w}-${n}.png`)})};
     await oneScreen('dal-vivo',['s-pitch','s-spec','s-harm','s-vow','s-met']);
     for(const id of ['cp','cs','cf','cv'])assert.ok((await pg.locator('#'+id).boundingBox()).height>=100,w+': grafico '+id+' abbastanza alto');
-    await allievo(pg);await pg.click('#lgo');await pg.waitForFunction(()=>!document.getElementById('lok').disabled);await oneScreen('lezione',['les','s-pitch','s-spec','s-met']);
+    await allievo(pg);await pg.click('#lgo');await pg.waitForFunction(()=>!document.getElementById('lbar').hidden&&!document.getElementById('lok').disabled);await oneScreen('lezione',['les','s-pitch','s-spec','s-met']);
     for(const a of ['lezioni','canta','allena','conf','test']){if(a==='lezioni')await pg.click('#ltools');else if(a==='canta'){await pg.click('#lend');await porta(pg,'studio');await tab(pg,'live')}else await tab(pg,a);
       for(const t of await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t)).then(v=>v.length?v:[a])){if(t!==a)await pg.click('#tab-'+t);
         const c=await cards(pg);for(const x of c)for(const y of c)assert.ok(x===y||x.r<=y.x||y.r<=x.x||x.b<=y.y+.5||y.b<=x.y+.5,`${w} ${a}/${t}: ${x.id} e ${y.id} si sovrappongono`);
@@ -113,7 +114,7 @@ test('computer: nota fissa a sinistra, tre colonne, Dal vivo e Lezione stanno in
     assert.deepEqual(errs,[]);await ctx.close()}});
 
 test('computer: nel Confronto i comandi restano a sinistra e il risultato compare accanto, senza scorrere fino in fondo',async()=>{
-  const {pg,ctx,errs}=await page(1366,768,false);await allievo(pg);await pg.click('#lgo');await pg.waitForFunction(()=>!document.getElementById('lok').disabled);await pg.click('#ltools');await tab(pg,'conf');assert.ok(await pg.isVisible('#cfwait'));
+  const {pg,ctx,errs}=await page(1366,768,false);await allievo(pg);await pg.click('#lgo');await pg.waitForFunction(()=>!document.getElementById('lbar').hidden&&!document.getElementById('lok').disabled);await pg.click('#ltools');await tab(pg,'conf');assert.ok(await pg.isVisible('#cfwait'));
   await pg.setInputFiles('#cffile',{name:'frase.wav',mimeType:'audio/wav',buffer:wav(voice({...P.pulita,f0:220,secs:2}))});await pg.waitForFunction(()=>!document.getElementById('cfgo').disabled);
   assert.equal(await pg.isVisible('#cfsave'),false,'in Lezioni la voce non si salva tra i riferimenti del proprietario');
   await pg.uncheck('#cfpre');await pg.click('#cfgo');await pg.waitForFunction(()=>/0:02/.test(document.getElementById('cfmsg').textContent),null,{timeout:10000});await pg.click('#cfgo');
@@ -127,7 +128,7 @@ test('schermo medio 1000px: due colonne e nessuno sbordamento',async()=>{
 
 test('telefono 360px: in lezione si vede solo l\'essenziale, e tra gli strumenti nulla del proprietario',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);await allievo(pg);await pg.screenshot({path:path.join(ROOT,'test-results','telefono-scheda.png')});assert.equal(await pg.isVisible('#dock'),false);
-  await pg.click('#lgo');await pg.waitForFunction(()=>!document.getElementById('lok').disabled);await pg.waitForTimeout(400);await pg.screenshot({path:path.join(ROOT,'test-results','telefono-lezione-essenziale.png')});
+  await pg.click('#lgo');await pg.waitForFunction(()=>!document.getElementById('lbar').hidden&&!document.getElementById('lok').disabled);await pg.waitForTimeout(400);await pg.screenshot({path:path.join(ROOT,'test-results','telefono-lezione-essenziale.png')});
   assert.deepEqual((await cards(pg)).map(c=>c.id).sort(),['les','s-pitch']);const g=await pg.locator('#cp').boundingBox(),d=await pg.locator('#dock').boundingBox();assert.ok(g.y+100<=d.y,'il grafico si vede senza scorrere');
   for(const i of ['hbtn','stop','back','phud','tab-live'])assert.equal(await pg.isVisible('#'+i),false,i);
   await pg.click('#ltools');await pg.click('#tab-allena');assert.deepEqual((await cards(pg)).map(c=>c.id),['exs'],'niente percorso né riscaldamento del proprietario');
@@ -270,7 +271,7 @@ test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico
 test('telefono: una lezione vera, dal primo allievo ai compiti aperti da un altro telefono',async()=>{
   const {pg,ctx,errs}=await page(360,780,true),shot=n=>pg.screenshot({path:path.join(ROOT,'test-results',n)});
   await allievo(pg);await pg.click('#lgo');
-  await pg.waitForFunction(()=>!document.getElementById('lok').disabled);await pg.waitForTimeout(2500);
+  await pg.waitForFunction(()=>!document.getElementById('lbar').hidden&&!document.getElementById('lok').disabled);await pg.waitForTimeout(2500);
   await pg.click('#lok');await pg.click('#lpd');await pg.waitForTimeout(1500);await pg.click('#lpd');await pg.waitForSelector('.lcmp');
   assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=360,'niente sbordamento');
   assert.ok(await pg.evaluate(()=>['lok','lriv','lpd'].every(i=>document.getElementById(i).getBoundingClientRect().height>=56)),'pulsanti grandi');
