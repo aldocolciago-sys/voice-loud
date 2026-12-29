@@ -15,16 +15,20 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - `tests/browser.test.js`: Chrome vero con microfono finto (file WAV), schermo da telefono 360px e 390px, registrazione vera, download, salvataggio in IndexedDB, vista anatomica incorporata, apertura senza rete, layout a 1280px.
 - La pagina espone `window.VoiceLoud` (stato e funzioni di analisi) solo per i test.
 
-## Aree e impaginazione
-- Due aree (`area`, localStorage `vl-area`, `setArea`): Studio (canta il proprietario) e Lezioni (canta un allievo). Ognuna ricorda la sua tab (`vl-tab`, `vl-tab-lez`). La tab Lezione esiste solo in Lezioni; lì `#comp`, `#wu`, `#path` e ciò che ha classe `own` sono nascosti.
-- `altrui()` è vero in Lezioni e durante una lezione: ogni funzione che salva o usa dati personali deve controllarlo. Durante una lezione non si cambia area.
-- Telefono: una colonna. Da 900px due colonne. Da 1200px nota fissa a sinistra e tre colonne; Dal vivo e Lezione devono stare in una schermata senza scorrere (test in `browser.test.js`). Una nuova sezione con classe `wide` occupa tutta la riga se non le si assegna un posto.
+## Due porte e impaginazione
+- Scelta di Aldo (29 dic 2026): schermata iniziale "Cosa fai oggi?" con due porte, **Mi alleno** (ciano, canta il proprietario) e **Insegno** (corallo, canta un allievo). Nel codice restano `area` = `studio` | `lezioni` (localStorage `vl-area`). Non rimettere le stesse tab nelle due porte.
+- `setArea` è l'unica funzione che cambia porta; `areaOk` dice chi può aprirla (vale anche per l'area salvata all'apertura). Durante una lezione non si cambia.
+- Schermate (`scr`, attributo `data-scr` su `<html>`): `home` (`#home`), `menu` (`#menu`: `#m-al` attività di Mi alleno, `#m-in` elenco allievi con `#ladd`), `stu` (`#m-st`, scheda dell'allievo), `act` (attività: `.hero`, `#tabs`, `main`, `#dock`). `go` avanza, `up` torna indietro, `show` disegna; la cronologia del browser le segue. Uscendo da `act`, `quit` ferma microfono, esercizi e ascolti: ciò che suona o registra va fermato lì.
+- `curTab` è la vista dentro `act`. In Mi alleno `#tabs` mostra solo le quattro viste di Canta (`CANTA`); Esercizi, Confronto e Voice test sono attività dell'elenco (`data-act`), I miei progressi è il pannello `#histp`. In lezione le altre viste compaiono solo con "Altri strumenti" (`ltools`). `head` aggiorna titoli, colori e viste visibili.
+- `#lsel` è un select nascosto che tiene l'allievo scelto.
+- `altrui()` è vero in Insegno e durante una lezione: ogni funzione che salva o usa dati personali deve controllarlo. In Insegno `#comp`, `#wu`, `#path` e ciò che ha classe `own` sono nascosti.
+- Telefono: una colonna. Da 900px due colonne. Da 1200px nota fissa a sinistra e tre colonne; Canta (Nota) e la lezione in corso devono stare in una schermata senza scorrere (test in `browser.test.js`). Una nuova sezione con classe `wide` occupa tutta la riga se non le si assegna un posto.
 
 ## Modalità lezione
 - Aldo la userà gratis con i suoi futuri allievi (scopo didattico). Se diventasse a pagamento vanno riviste le tarature su dati non commerciali.
-- `LES` è la lezione in corso: finché c'è (e in tutta l'area Lezioni, vedi `altrui()`), nulla deve finire nei dati di Aldo (storico, percorso, risultati, tarature).
+- `LES` è la lezione in corso: finché c'è (e in tutta la porta Insegno, vedi `altrui()`), nulla deve finire nei dati di Aldo (storico, percorso, risultati, tarature).
 - Allievi e lezioni stanno in localStorage `vl-allievi`, l'audio nell'archivio `recs`; `myRecs()` esclude le registrazioni degli allievi.
-- I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti. Scelta di Aldo (29 dic 2026): nessuna apertura senza login, autorizza lui ogni allievo; al suo ok l'uid va aggiunto a `VL_AUTH.allow`, senza nomi né email.
+- I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti. Scelta di Aldo (29 dic 2026): nessuna apertura senza login, autorizza lui ogni allievo, dalla sezione Utenti.
 
 ## Confronto con un riferimento
 - Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
@@ -33,16 +37,24 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - L'app è per uomini e donne con estensioni diverse (Aldo, 29 dic 2026): niente testi o soglie nuovi pensati solo per il baritono.
 
 ## Voice test
-- Tab `test` in tutte e due le aree (`VTS` = prove, `vtr` = prova in corso, `VoiceLoud.vt` per i test). Profilo: `vl-voce` per il proprietario, campo `vt` dell'allievo in `vl-allievi`; `vp()` dà quello di chi canta adesso. Le prove sono salvate una per una.
+- Vista `test` in tutte e due le porte (`VTS` = prove, `vtr` = prova in corso, `VoiceLoud.vt` per i test). Profilo: `vl-voce` per il proprietario, campo `vt` dell'allievo in `vl-allievi`; `vp()` dà quello di chi canta adesso. Le prove sono salvate una per una.
 - Tutto ciò che dipende dall'estensione passa da qui: `vRange` (zona usabile), `vStart` (partenza degli esercizi), `vShift` (note del riscaldamento), `vNote` (note alte del Percorso), `baseV` (laringe), `xTop` (limite degli esercizi). Senza profilo valgono i valori di partenza. Non aggiungere note fisse altrove.
 - `VTY` (valori attesi per tipo di voce) è una stima scelta a mano da estensioni di repertorio e passaggi di Miller, mai verificata su voci classificate. La voce parlata non entra nel tipo di proposito.
 
 ## Login Google (Firebase)
-- `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene i codici utente (uid) Firebase autorizzati. Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico. Un account non autorizzato vede il proprio uid nella schermata di accesso.
+- `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene solo l'uid di Aldo, amministratore principale (lo stesso uid sta in `firestore.rules`). Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico.
 - Senza accesso già fatto (`localStorage['vl-auth']`) la classe `vl-lock` su `<html>` nasconde tutto tranne `#gate`. Dopo il primo accesso l'app si apre subito, anche senza rete; online Firebase conferma o richiude. Esci è nello Storico (`#accsec`).
 - È una protezione dell'uso, non dei file: il codice resta pubblico. I dati di Aldo stanno solo nel suo browser.
 - Nei test: `__vlFbCfg` e `__vlFirebase` (Firebase finto) prima del caricamento della pagina. Harness jsdom e `page()` in Chrome mettono `__vlFbCfg=null`, cioè login spento, salvo nei test del login.
 - Progetto Firebase `voice-loud` (la chiave web non è un segreto). Google come metodo di accesso e `aldocolciago-sys.github.io` tra i domini autorizzati li configura Aldo nella console.
+
+## Ruoli e utenti (Firestore)
+- Ruoli: `admin` (tutto più la sezione Utenti `#utp`), `insegnante` (tutto tranne Utenti), `studente` (niente porta Insegno). `attesa` = ha fatto l'accesso ma non entra. Aldo è l'unico admin per ora; un admin può anche insegnare.
+- Scheda `utenti/{uid}` = `{nome,email,ruolo,ins,insNome,creato}`. La crea l'utente al primo accesso, sempre in attesa; ruolo e insegnante li cambia solo un admin. Nel database ci sono solo questi dati: allievi, lezioni e registrazioni restano nel browser.
+- I permessi veri sono in `firestore.rules`, non nella pagina. Il push non le pubblica: dopo ogni modifica Aldo deve incollarle nella console Firebase. Test nell'emulatore: `npm run test:rules` (Java 25), anche su GitHub Actions.
+- `data-ruolo` su `<html>` (assente col login spento = tutto tranne Utenti). Classi `solo-admin` e `solo-ins` per nascondere; `areaOk` decide le porte. Il ruolo è copiato in `vl-ruolo` per aprire senza rete. L'admin principale entra anche se il database non risponde.
+- Uno studente assegnato compare in Insegno (`#stl`); la scheda locale creata da lì ha il campo `uid`.
+- Nei test il Firebase finto (`fakeFb`) deve avere anche `getFirestore`, altrimenti il login si ferma.
 
 ## Vista anatomica
 `anatomia.html` è una copia di `/mnt/project-files/vista-anatomica/index.html`, mantenuta da un altro thread del progetto. Per aggiornarla ricopia quel file; l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `VoceVista.rest`.
