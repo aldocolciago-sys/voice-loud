@@ -19,7 +19,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth car
 - Aldo la userà gratis con i suoi futuri allievi (scopo didattico). Se diventasse a pagamento vanno riviste le tarature su dati non commerciali.
 - `LES` è la lezione in corso: finché c'è, nulla deve finire nei dati di Aldo (storico, percorso, risultati, tarature). Ogni nuova funzione che salva qualcosa di personale deve controllarlo.
 - Allievi e lezioni stanno in localStorage `vl-allievi`, l'audio nell'archivio `recs`; `myRecs()` esclude le registrazioni degli allievi.
-- I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti.
+- I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti. Scelta di Aldo (29 dic 2026): nessuna apertura senza login, autorizza lui ogni allievo; al suo ok l'uid va aggiunto a `VL_AUTH.allow`, senza nomi né email.
 
 ## Login Google (Firebase)
 - `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene i codici utente (uid) Firebase autorizzati. Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico. Un account non autorizzato vede il proprio uid nella schermata di accesso.

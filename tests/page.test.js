@@ -941,3 +941,11 @@ test('login: dopo il primo accesso l\'app si apre subito anche senza rete; Esci 
 
 test('login: falsificare vl-auth con un valore qualsiasi non apre l\'app',async()=>{
   const f=fakeFb({fail:true});const p=await open(withFb(f,{'vl-auth':'abc'}));await p.wait(50);assert.equal(locked(p),true);done(p)});
+
+test('compiti: un allievo che apre il link prima di essere autorizzato li ritrova dopo l\'accesso',async()=>{
+  const e=Buffer.from(JSON.stringify({g:'Legato',x:[{k:'arp',st:60,spd:'lento'}]})).toString('base64url');
+  const f=fakeFb({mail:'allievo@example.com'}),p=await open(withFb(f));await p.wait(50);p.w.location.hash='#compiti='+e;await p.wait(50);
+  p.click('glogin');await p.wait(50);assert.equal(locked(p),true,'non ancora autorizzato: vede solo il codice');assert.match(p.text('gmsg'),/uid-altro-9/);
+  const saved=p.w.localStorage.getItem('vl-comp');done(p);
+  const g=fakeFb(),q=await open(withFb(g,{'vl-comp':saved}));await q.wait(50);q.click('glogin');await q.wait(50);
+  assert.equal(locked(q),false);assert.equal(q.$('comp').hidden,false);assert.equal(q.text('cgoal'),'Obiettivo: Legato');done(q)});

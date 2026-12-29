@@ -1323,7 +1323,7 @@ function hwRead(){LV0.hw.g=$('hwg').value.trim();LV0.hw.x=[...$('hwx').children]
 // I compiti viaggiano nel link, dopo il #: non passano da nessun server e non contengono il nome dell'allievo.
 const b64u=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),ub64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
 const hwLine=x=>`${EXS[x.k][0]}, parti da ${nname(x.st)}, ${SPD[x.spd][0].split(' (')[0].toLowerCase()}`;
-function hwText(h){return['Compiti di canto',h.g&&'Obiettivo: '+h.g,...h.x.map((x,i)=>`${i+1}. ${hwLine(x)}`),h.x.length&&'\nApri gli esercizi già pronti:\n'+location.origin+location.pathname+'#compiti='+b64u(JSON.stringify({g:h.g,x:h.x}))].filter(Boolean).join('\n')}
+function hwText(h){return['Compiti di canto',h.g&&'Obiettivo: '+h.g,...h.x.map((x,i)=>`${i+1}. ${hwLine(x)}`),h.x.length&&'\nLa prima volta accedi con Google: se compare un codice, mandamelo e ti abilito.\nApri gli esercizi già pronti:\n'+location.origin+location.pathname+'#compiti='+b64u(JSON.stringify({g:h.g,x:h.x}))].filter(Boolean).join('\n')}
 // Un link può arrivare da chiunque: si accettano solo esercizi, note e velocità che l'app conosce, e testo semplice.
 function hwParse(t){try{const o=JSON.parse(ub64(t)),own=(O,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(O,k);if(!o||!Array.isArray(o.x))return null;
   const x=o.x.slice(0,3).filter(v=>v&&own(EXS,v.k)&&own(SPD,v.spd)&&Number.isInteger(v.st)&&v.st>=40&&v.st<=72).map(v=>({k:v.k,st:v.st,spd:v.spd})),g=typeof o.g==='string'?o.g.slice(0,300):'';return x.length||g?{g,x}:null}catch(e){return null}}
