@@ -143,7 +143,7 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button{flex:1 0 auto;justify-content:center;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--mut);border:1px solid transparent;border-radius:22px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 main>section[data-tab]:not([data-tab~=all]){display:none}
-main[data-tab=live]>section[data-tab~=live],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo]{display:block}
+main[data-tab=live]>section[data-tab~=live],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione]{display:block}
 body{padding-bottom:calc(var(--dockh,90px) + 8px)}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);color:#eef1f5;border-top:1px solid #232733;padding:8px max(4vw,10px) calc(8px + env(safe-area-inset-bottom))}
 #dock>*{max-width:900px;margin-left:auto;margin-right:auto}
@@ -161,6 +161,17 @@ body{padding-bottom:calc(var(--dockh,90px) + 8px)}
 @media(max-width:520px){.types{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}.tract{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#lbar{margin-bottom:8px}#lbar p{margin:0 0 6px;font-size:14px;color:#b9c1cf}.lbt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lbt button{min-height:60px;justify-content:center;text-align:center;padding:0 6px;font-size:16px;line-height:1.2;border-radius:14px}
+#lok{background:#1d7a48;border-color:#1d7a48;color:#fff}#lriv{background:#8a5a00;border-color:#8a5a00;color:#fff}#lpd{background:#1f5f8f;border-color:#1f5f8f;color:#fff}
+#les h3{font-size:16px;margin:18px 0 6px}#les textarea,#les input[type=text]{width:100%;font:16px "Hanken Grotesk",sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#les input[type=text]{min-height:44px}.plain{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.lcmp{padding:14px;border-radius:10px;background:var(--card);margin-top:12px}.lcmp>b{display:block;font-size:26px;line-height:1.2}.lcmp p{margin:4px 0;color:var(--mut);font-size:15px}
+.lcmp table{width:100%;border-collapse:collapse;font-size:15px}.lcmp td,.lcmp th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}
+.tag{display:inline-block;padding:2px 10px;border-radius:14px;font-size:14px;font-weight:600;color:#fff;background:#1f5f8f}.tag.ok{background:#1d7a48}.tag.riv{background:#8a5a00}
+.mk{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.mk .rrow{border:0;padding:0}.hwx{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.hwx select{flex:1 1 9em}
+#comp{padding:14px;border-radius:10px;background:var(--card)}#comp h2{margin-top:0}
+
 #gate{display:none}
 html.vl-lock body>*:not(#gate){display:none!important}
 html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14px;min-height:100vh;min-height:100dvh;padding:24px;text-align:center;background:var(--bg)}
@@ -192,12 +203,49 @@ html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14
 </div>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Sezioni dell'app">
   <button role="tab" id="tab-live" data-t="live">Dal vivo</button>
+  <button role="tab" id="tab-lezione" data-t="lezione">Lezione</button>
   <button role="tab" id="tab-qualita" data-t="qualita">Voce</button>
   <button role="tab" id="tab-corpo" data-t="corpo">Anatomia</button>
   <button role="tab" id="tab-allena" data-t="allena">Allenamento</button>
   <button role="tab" id="tab-armo" data-t="armo">Armoniche</button>
 </nav>
 <main id="main" data-tab="live">
+  <section data-tab="lezione" class="wide" id="les">
+    <h2>Modalità lezione</h2>
+    <p class="h">Tu ascolti e decidi, l'app segna il punto, fa il confronto e prepara i compiti. I dati degli allievi restano in questo browser, separati dai tuoi progressi e dalle tue tarature.</p>
+    <p class="flag" id="lmsg" aria-live="polite"></p>
+    <div id="lhome">
+      <div class="teach"><select id="lsel" aria-label="Allievo"></select><button id="lgo">Inizia lezione</button></div>
+      <details id="ladd"><summary>Aggiungi un allievo</summary>
+        <label>Nome o soprannome<input type="text" id="lname" maxlength="40" autocomplete="off"></label>
+        <label class="chk"><input type="checkbox" id="lcons"> Ho il consenso a registrare la sua voce (dei genitori, se è minorenne)</label>
+        <div class="teach"><button id="lsave">Aggiungi</button></div>
+      </details>
+      <div id="lpast"></div>
+    </div>
+    <div id="lview" hidden>
+      <h3 id="ltit"></h3>
+      <div class="teach"><button id="lend">Termina lezione</button><button id="lback" class="plain">Torna agli allievi</button></div>
+      <div id="lcmp"></div>
+      <h3>Punti segnati</h3><div id="lmarks"></div>
+      <h3>Compiti</h3>
+      <label for="hwg" class="sample">Obiettivo della settimana</label>
+      <textarea id="hwg" rows="2" maxlength="300" placeholder="Per esempio: stessa frase con più squillo, senza spingere"></textarea>
+      <p class="sample">Fino a tre esercizi, già impostati per l'allievo</p>
+      <div id="hwx"></div>
+      <label for="hwm" class="sample">Tentativo da usare come modello</label>
+      <div class="teach"><select id="hwm" aria-label="Tentativo modello"></select></div>
+      <div class="teach"><button id="hwsend">Condividi i compiti</button><button id="hwaud" class="plain">Condividi il modello (audio)</button></div>
+      <p class="sample" id="hwmsg" aria-live="polite"></p>
+      <textarea id="hwout" rows="6" readonly hidden aria-label="Testo dei compiti"></textarea>
+    </div>
+  </section>
+  <section data-tab="allena" class="wide" id="comp" hidden>
+    <h2>I tuoi compiti</h2>
+    <p id="cgoal"></p>
+    <div id="cxs"></div>
+    <div class="teach"><button id="cdel" class="plain">Togli i compiti</button></div>
+  </section>
   <section data-tab="allena" class="wide" id="wu">
     <h2>Riscaldamento e uso della voce oggi</h2>
     <p class="h">Prima della distorsione scalda la voce, dopo falla riposare col defaticamento. Ogni passo ha il suo timer e, dove serve, la nota da cui partire. Le barre sotto contano i minuti di voce e di distorsione di oggi col microfono.</p>
@@ -375,6 +423,7 @@ html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14
     <details>
       <summary>Come vengono calcolate le stime e quanto fidarsi</summary>
       <ul>
+        <li><b>Modalità lezione</b>: ogni pulsante segna l'ultima frase cantata, cioè il suono fino a una pausa di almeno 0,8 secondi (al massimo 20 secondi). Anche la voce parlata conta come suono: tocca il pulsante prima di commentare. Prima/Dopo confronta le due frasi e mette in evidenza la differenza più grande tra intonazione, squillo, sforzo, distorsione, volume e durata; dice cosa è cambiato, non se è meglio. Durante la lezione l'app usa le regole generiche, non la tua taratura, e non aggiunge nulla al tuo storico, al percorso e ai limiti di oggi.</li>
         <li><b>Nota e intonazione</b> (algoritmo YIN): affidabili su voce pulita, meno su suoni molto soffiati.</li>
         <li><b>Vibrato</b>: guardo l'ultimo mezzo secondo di canto senza interruzioni (serve almeno 0,4 s sulla stessa parola). Tolgo la linea della nota e cerco un'oscillazione regolare tra 4 e 8,5 volte al secondo, ampia almeno ±25 cents. Una salita o discesa di nota (glissando) o un tremolio irregolare non contano. Tarato su GTSinger (Zhang et al., NeurIPS 2024, CC BY-NC-SA 4.0) con cantanti diversi per la scelta e la verifica: sui 6 cantanti di verifica riconosco il vibrato nel 52% delle parole che lo hanno (prima 27%), con falsi allarmi sul 12% delle parole senza (prima 13%). Le parole brevi o con vibrato appena accennato spesso sfuggono.</li>
         <li><b>Esercizi guidati</b>: per ogni nota uso la mediana dello scarto dal bersaglio, saltando l'attacco (il primo terzo della nota). Entro ±10 cents è intonata, entro ±25 quasi. Se canti un'ottava sopra o sotto lo segnalo senza contarlo come errore. Nelle sirene compenso fino a mezzo secondo di ritardo. Il punteggio è la media di 100 − 2 × |cents| per nota (0 se non cantata).</li>
@@ -449,6 +498,7 @@ html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14
     <div class="ctl"><button id="pbplay">Pausa</button><button id="pbback">−5 s</button><button id="pbdx">Scomponi</button><button id="pbclose">Chiudi</button></div>
     <p id="pbsum"></p>
   </div>
+  <div id="lbar" hidden><p id="lbt"></p><div class="lbt"><button id="lok">Buono</button><button id="lriv">Da rivedere</button><button id="lpd">Segna Prima</button></div></div>
   <div class="dbtn">
     <button id="stop" hidden>■ Ferma</button>
     <button class="go" id="mic">Microfono</button>
@@ -468,6 +518,7 @@ let ctx=null,an=null,src=null,stream=null,fsrc=null,fbuf=null,running=false,sr=4
 const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null,rough:0,subh:0,load:0,loadNow:0,ringHz:null,strain:0,strainK:null,jit:null,dbsd:null,dba:-100,dbaRaw:-100};
 const hist=[],ftrail=[],RB=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
 let calib=null;
+let LES=null,HW=null; // LES: lezione in corso con un allievo; HW: compiti ricevuti
 const msg=t=>$('msg').textContent=t||'';
 function status(t,on){$('st').textContent=t;$('st').classList.toggle('on',!!on)}
 function ensureCtx(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();}
@@ -482,19 +533,25 @@ function playFile(off){if(!fbuf)return;off=cl(+off||0,0,Math.max(0,(fbuf.duratio
   const me=fsrc;fsrc.onended=()=>{if(fsrc===me){running=false;$('stop').hidden=true;status('Registrazione finita');wake(false);if(P){P.off=P.dur;P.playing=false;pbUi()}}};fsrc.start(0,off);running=true;wake(true);$('stop').hidden=false;$('replay').hidden=false;status('Analisi registrazione',1);
   if(P){P.off=off;P.t0=ctx.currentTime;P.playing=true;pbUi()}}
 $('mic').onclick=startMic;
+let rid=null,recDone=null,recOk=()=>{}; // rid: registrazione di una lezione
 let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
 function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
 function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}})}
 const mem=[];
+let AL={v:1,al:[],les:[]};try{const o=JSON.parse(localStorage.getItem('vl-allievi')||'null');if(o&&Array.isArray(o.al)&&Array.isArray(o.les))AL=o}catch(e){}
+function lSave(){try{localStorage.setItem('vl-allievi',JSON.stringify(AL))}catch(e){}}
 async function allRecs(){const a=db?await tx('readonly',st=>st.getAll()):null;return(a||mem).slice().sort((x,y)=>y.id-x.id)}
 const p2=n=>String(n).padStart(2,'0'),fdate=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes()),fdur=s=>Math.floor(s/60)+':'+p2(Math.round(s%60));
-async function renderRecs(){const L=await allRecs();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('replay').hidden=!L.length&&!fbuf;
+// Le registrazioni delle lezioni stanno nello stesso archivio ma appartengono all'allievo: non compaiono tra quelle del proprietario.
+const lesIds=()=>new Set(AL.les.flatMap(l=>l.recs));
+async function myRecs(){const L=await allRecs(),z=lesIds();return LES?L.filter(r=>LES.recs.includes(r.id)):L.filter(r=>!z.has(r.id))}
+async function renderRecs(){const L=await myRecs();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('replay').hidden=!L.length&&!fbuf;
   if(!L.length){$('recs').innerHTML='<p class="empty">Nessuna registrazione. Premi "● Registra" nella barra in basso mentre canti.</p>';return}
   $('recs').innerHTML=L.map(r=>{const u=URL.createObjectURL(r.blob);urls.push(u);const d=new Date(r.id),ext=(r.blob.type||'').includes('mp4')?'m4a':(r.blob.type||'').includes('ogg')?'ogg':'webm';
     const sm=r.track?tsum(r.track):null;
     return`<div class="rrow"><span>${fdate(d)} <small>${fdur(r.dur)}${sm&&sm.range?' · '+nname(sm.range[0])+'–'+nname(sm.range[1]):''}</small></span><button data-a="${r.id}">Riascolta</button><a href="${u}" download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
 async function playRec(r){ensureCtx();msg('Carico la registrazione…');try{fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());msg('');pbOpen('Registrazione del '+fdate(new Date(r.id)),fbuf.duration||r.dur,r.track);playFile(0);window.scrollTo({top:0,behavior:'smooth'})}catch(err){msg('Questo browser non riesce a rileggere la registrazione. Prova a scaricarla.')}}
-$('recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const L=await allRecs();
+$('recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const L=await myRecs();
   if(b.dataset.a){const r=L.find(x=>x.id==b.dataset.a);if(r){histShow(false);playRec(r)}}
   if(b.dataset.d){if(b.dataset.sure){const id=+b.dataset.d;if(db)await tx('readwrite',st=>st.delete(id));else mem.splice(mem.findIndex(x=>x.id===id),1);renderRecs()}else{b.dataset.sure=1;b.textContent='Conferma eliminazione'}}};
 $('rec').onclick=async()=>{if(mr&&mr.state!=='inactive'){mr.stop();return}
@@ -504,16 +561,17 @@ $('rec').onclick=async()=>{if(mr&&mr.state!=='inactive'){mr.stop();return}
   try{mr=new MediaRecorder(stream,type?{mimeType:type}:undefined)}catch(e){msg('Non riesco ad avviare la registrazione.');return}
   chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   mr.onstop=async()=>{clearInterval(rtim);$('rec').textContent='● Registra';$('rec').classList.remove('on');const dur=(performance.now()-rt0)/1000,blob=new Blob(chunks,{type:mr.mimeType||type||'audio/webm'});mr=null;
-    const track=trk;trk=null;if(blob.size<1000)return;const r={id:Date.now(),dur,blob,track};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);fbuf=null;renderRecs();msg('Registrazione salvata ('+fdur(dur)+'). Riascoltala col pulsante Riascolta in basso, la trovi anche nello Storico.')};
-  mr.start(1000);rt0=performance.now();trk={dt:.05,m:[],db:[],d:[],l:[]};$('rec').classList.add('on');$('rec').textContent='■ Ferma 0:00';rtim=setInterval(()=>$('rec').textContent='■ Ferma '+fdur((performance.now()-rt0)/1000),500)};
+    const track=trk,id=rid||Date.now(),ok=recOk;rid=null;trk=null;if(blob.size<1000){ok();return}const r={id,dur,blob,track};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);fbuf=null;renderRecs();ok();msg('Registrazione salvata ('+fdur(dur)+'). Riascoltala col pulsante Riascolta in basso, la trovi anche nello Storico.')};
+  mr.start(1000);rt0=performance.now();trk={dt:.05,m:[],db:[],d:[],l:[],s:[],p:[]};if(LES){rid=Date.now();LES.recs.push(rid);lSave()}recDone=new Promise(r=>recOk=r);$('rec').classList.add('on');$('rec').textContent='■ Ferma 0:00';rtim=setInterval(()=>$('rec').textContent='■ Ferma '+fdur((performance.now()-rt0)/1000),500)};
 idb().then(d=>{db=d;renderRecs()});
-$('stop').onclick=stop;$('replay').onclick=async()=>{if(fbuf){if(!P)pbOpen('Ultimo ascolto',fbuf.duration,null);playFile(0);return}const L=await allRecs();if(L.length)playRec(L[0])};
+$('stop').onclick=stop;$('replay').onclick=async()=>{if(fbuf){if(!P)pbOpen('Ultimo ascolto',fbuf.duration,null);playFile(0);return}const L=await myRecs();if(L.length)playRec(L[0])};
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;ensureCtx();msg('Carico il file…');
   try{fbuf=await ctx.decodeAudioData(await f.arrayBuffer());msg('');pbOpen(f.name||'File audio',fbuf.duration,null);playFile(0)}catch(err){msg('Non riesco a leggere questo file audio. Prova un formato MP3, WAV o M4A.')}};
 // --- riascolto: dati di analisi salvati con la registrazione e sincronizzati con l'audio ---
 let trk=null,P=null;
-function trkSet(T,i){T.m[i]=S.voiced&&S.m!=null?Math.round(S.m*100)/100:null;T.db[i]=Math.round(S.db);T.d[i]=S.voiced?Math.round(S.dist*100):0;T.l[i]=Math.round((S.load||0)*100)}
+function trkSet(T,i){T.m[i]=S.voiced&&S.m!=null?Math.round(S.m*100)/100:null;T.db[i]=Math.round(S.db);T.d[i]=S.voiced?Math.round(S.dist*100):0;T.l[i]=Math.round((S.load||0)*100);if(T.s){T.s[i]=S.voiced?Math.round(S.tw*100):0;T.p[i]=S.voiced?Math.round((S.press||0)*100):0}}
 function trkTick(t){if(trk&&mr&&mr.state==='recording'){const i=Math.floor((t-rt0)/50);for(let j=trk.m.length;j<=i;j++)trkSet(trk,j)}
+  if(P&&P.playing&&P.until!=null&&pbPos()>=P.until){stop();status('Frase finita');pbUi()}
   if(P&&P.playing&&P.track.live&&running&&fsrc){const i=Math.floor(pbPos()/P.track.dt);if(P.track.m[i]===undefined)trkSet(P.track,i)}}
 function tsum(T){const K={n:{},dv:0,dt:0},Z={seg:null,K};let v=0,x=0;for(let i=0;i<T.m.length;i++){const m=T.m[i]??null;sPush(Z,m,T.dt);if(m!=null){v+=T.dt;if(T.d[i]>50)x+=T.dt}}sClose(Z);
   return{range:sRange(K.n),dev:K.dt>=1?K.dv/K.dt:null,voice:v,dist:x}}
@@ -522,8 +580,8 @@ function pbOpen(title,dur,track){P={title,dur:dur||0,track:track||{dt:.05,m:[],d
   const sm=track?tsum(track):null;
   $('pbsum').textContent=!track?'Questa registrazione non ha i dati di analisi salvati: il grafico si costruisce mentre la ascolti.':
     'Tutta la registrazione: '+(sm.range?'estensione '+nname(sm.range[0])+'–'+nname(sm.range[1])+' · ':'')+(sm.dev!=null?'scarto medio '+Math.round(sm.dev)+' cents · ':'')+'voce '+mmss(sm.voice)+', distorta '+mmss(sm.dist)+'.'}
-function pbSeek(t){if(!P)return;t=cl(t,0,P.dur);if(P.playing)playFile(t);else{P.off=t;pbUi()}}
-$('pbplay').onclick=()=>{if(!P)return;if(P.playing){stop();status('In pausa');pbUi()}else playFile(P.off>=P.dur-.1?0:P.off)};
+function pbSeek(t){if(!P)return;P.until=null;t=cl(t,0,P.dur);if(P.playing)playFile(t);else{P.off=t;pbUi()}}
+$('pbplay').onclick=()=>{if(!P)return;if(P.playing){stop();status('In pausa');pbUi()}else{P.until=null;playFile(P.off>=P.dur-.1?0:P.off)}};
 $('pbback').onclick=()=>pbSeek(pbPos()-5);
 $('pbclose').onclick=()=>{if(P&&P.playing)stop();P=null;$('pb').hidden=true};
 $('cpb').onclick=e=>{if(!P)return;const r=$('cpb').getBoundingClientRect();pbSeek((e.clientX-r.left)/(r.width||1)*P.dur)};
@@ -625,12 +683,13 @@ function frame(now){
 const TY=[['petto','Petto','r'],['misto','Misto','r'],['testa','Testa','r'],['falsetto','Falsetto','r'],['damping','Damping','r'],['belt','Belting','q'],['twang','Twang','q'],['sob','Sob / opera','q'],['soff','Soffiato','q'],['speech','Speech','q'],['dist','Distortion (rasp / grit)','d'],['neutral','Neutral','c'],['curbing','Curbing','c'],['overdrive','Overdrive','c'],['edge','Edge','c']];
 // Modalità vocali CVT (Sadolin). Stima euristica: Neutral = niente metal (corde sottili, aria o volume basso); Curbing = metal a volume medio;
 // Overdrive = metal pieno a volume alto con poco twang (per gli uomini fino a circa Do4); Edge = metal pieno con twang distinto.
-const CVT=['neutral','curbing','overdrive','edge'],cvtTr=()=>CVT.filter(k=>train[k]).length;
+const CVT=['neutral','curbing','overdrive','edge'],cvtTr=()=>CVT.filter(k=>tset()[k]).length;
 const CVTH={neutral:'Neutral: nessun metal. In Estill è vicino a Falsetto, Sob o Speech leggera (Body-Cover thin o stiff).',
   curbing:'Curbing: metal parziale, suono trattenuto. In Estill è vicino a Speech con Thyroid in parte tilted, Larynx mid e AES narrow.',
   overdrive:'Overdrive: metal pieno, suono aperto e "gridato" (per gli uomini fino a circa Do4). In Estill è vicino a Speech piena verso Belting: Body-Cover thick, Thyroid vertical.',
   edge:'Edge: metal pieno con twang distinto, brillante e tagliente. In Estill è vicino a Belting e Twang: AES narrow, Larynx high, Cricoid tilted.'};
-const TS={};let train={};try{train=JSON.parse(localStorage.getItem('vl-train')||'{}')}catch(e){}
+const TS={};let train={};const tset=()=>LES?{}:train; // in lezione canta l'allievo: la taratura del proprietario non vale
+try{train=JSON.parse(localStorage.getItem('vl-train')||'{}')}catch(e){}
 let teach=null;
 const lyv=()=>S.vtl?(S.vtl-base)*12:0;
 function vec(){return[(S.m??60)/8,(S.h1h2??6)/3,S.sf/4,S.clar*20,S.db/6,lyv()/6,S.cent/400,(S.ihr??25)/4,(S.shr??-25)/4]}
@@ -641,7 +700,7 @@ function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.di
     // Soffiato il 28% delle voci soffiate con il 5% di falsi allarmi (prima nessuna: la chiarezza non scende cantando soffiato).
     belt=sg(-2.476-.057*h+.08*S.sf+1.616*ck+.02*m),airy0=sg(.42+.016*h-.071*S.sf-3.446*ck-.024*m),
     // Con la voce di riferimento: differenze dalla tua voce normale (GTSinger, 20 cantanti, tecnica annotata parola per parola).
-    rd=vref&&[h-vref.h,S.sf-vref.sf,ck-vref.ck,S.clar-vref.clar,m-vref.m],
+    rd=!LES&&vref&&[h-vref.h,S.sf-vref.sf,ck-vref.ck,S.clar-vref.clar,m-vref.m],
     airy=rd?sg(REFM.soff[0]+REFM.soff[1]*rd[0]+REFM.soff[2]*rd[1]+REFM.soff[3]*rd[2]+REFM.soff[4]*rd[3]):airy0,
     fals=rd?sg(REFM.falsetto[0]+REFM.falsetto.slice(1).reduce((a,w,i)=>a+w*rd[i],0)):sg((h-9)/1.5)*sg((-22-S.sf)/3);
   return{petto:sg((3.5-h)/1.5)*c*sg((72-m)/3),misto:Math.exp(-((h-5.5)**2)/6)*c,testa:sg((h-7)/1.5)*c*sg((S.sf+24)/3),falsetto:fals,
@@ -654,7 +713,7 @@ function rules(){const h=S.h1h2??6,m=S.m??60,c=Math.max(sg((S.clar-.8)/.04),S.di
 const CVTM={neutral:[.184,-.060,-3.306,.035,1.517],curbing:[.038,-.020,-.953,.038,-.222],overdrive:[-.117,-.002,.851,-.026,.299],edge:[-.105,.082,3.407,-.048,-1.594]};
 function cvtRules(h,m){const x=[h,S.sf,S.cent/1000,m],z={};let t=0;for(const k of CVT){const w=CVTM[k];z[k]=Math.exp(w[4]+w[0]*x[0]+w[1]*x[1]+w[2]*x[2]+w[3]*x[3]);t+=z[k]}
   for(const k of CVT)z[k]/=t;return z}
-function trained(){const ks=Object.keys(train);if(ks.length<2)return null;const v=vec(),o={};ks.forEach(k=>{if(train[k].length!==v.length){o[k]=0;return}const d=train[k].reduce((a,x,i)=>a+(x-v[i])**2,0);o[k]=Math.exp(-d/8)});const mx=Math.max(...Object.values(o))||1;ks.forEach(k=>o[k]/=mx);return o}
+function trained(){const ks=Object.keys(tset());if(ks.length<2)return null;const v=vec(),o={};ks.forEach(k=>{if(train[k].length!==v.length){o[k]=0;return}const d=train[k].reduce((a,x,i)=>a+(x-v[i])**2,0);o[k]=Math.exp(-d/8)});const mx=Math.max(...Object.values(o))||1;ks.forEach(k=>o[k]/=mx);return o}
 // Decisione su una finestra di 1,5 secondi (media dei punteggi, il silenzio conta zero). Sui sample CVT e VocalSet la precisione resta
 // uguale (±1 punto): gli errori sono sistematici, non salti. I punteggi grezzi cambiano vincitore 0,20 volte al secondo invece di 0,66;
 // con la tenuta di 600 ms di settle() le etichette mostrate cambiano circa il 10% in meno (da 0,09–0,14 a 0,08–0,13 al secondo).
@@ -662,7 +721,7 @@ const TW=[],TWIN=1500;
 function classify(now){if(teach){if(S.voiced){teach.s.push(vec())}if(now>teach.until){if(teach.s.length>20){const n=teach.s.length;train[teach.k]=teach.s[0].map((_,i)=>teach.s.reduce((a,x)=>a+x[i],0)/n);try{localStorage.setItem('vl-train',JSON.stringify(train))}catch(e){}$('tinfo').textContent='Imparato: '+TY.find(t=>t[0]===teach.k)[1]+'. Tipi insegnati: '+Object.keys(train).length+'.';if(teach.guided)setTimeout(()=>gAfter(true))}else{$('tinfo').textContent='Non ho sentito abbastanza voce, riprova cantando più a lungo.';if(teach.guided)setTimeout(()=>gAfter(false))}teach=null;buildTypes()}}
   if(chk){const tr=trained();if(S.voiced&&tr){let b=null;for(const k in tr)if(!b||tr[k]>tr[b])b=k;chk.c[b]=(chk.c[b]||0)+1;chk.n++}if(now>chk.until)gAfterCheck()}
   const tr=trained(),R=S.voiced?rules():{},r=S.voiced?(tr?{...tr}:R):{};if(S.voiced&&tr&&cvtTr()<2)CVT.forEach(k=>r[k]=R[k]);TW.push([now,r]);while(TW.length&&now-TW[0][0]>TWIN)TW.shift();TY.forEach(([k])=>{let s=0;for(const e of TW)s+=e[1][k]||0;TS[k]=s/TW.length})}
-function buildTypes(){const tr=Object.keys(train).length>=2,row=([k,l,g])=>(!tr||train[k]||(g==='c'&&cvtTr()<2))?`<div class="trow${train[k]?' tr':''}" id="r-${k}"><span>${l}</span><div><b></b></div></div>`:'';
+function buildTypes(){const train=tset(),tr=Object.keys(train).length>=2,row=([k,l,g])=>(!tr||train[k]||(g==='c'&&cvtTr()<2))?`<div class="trow${train[k]?' tr':''}" id="r-${k}"><span>${l}</span><div><b></b></div></div>`:'';
   $('treg').innerHTML=TY.filter(t=>t[2]==='r').map(row).join('');$('tqual').innerHTML=TY.filter(t=>t[2]==='q').map(row).join('');$('tdist').innerHTML=TY.filter(t=>t[2]==='d').map(row).join('');$('tcvt').innerHTML=TY.filter(t=>t[2]==='c').map(row).join('');
   $('tmode').textContent=tr?'Modalità: la tua taratura ('+Object.keys(train).length+' tipi). Confronto la voce con quello che mi hai insegnato.':'Modalità: regole generiche. Per risultati migliori insegna all\'app la tua voce qui sotto.'}
 $('tsel').innerHTML=TY.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
@@ -784,12 +843,12 @@ function tone(m,secs){try{if(!ctx||!ctx.createOscillator)return;const o=ctx.crea
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.05);g.gain.setValueAtTime(.2,t+secs-.15);g.gain.linearRampToValueAtTime(0,t+secs);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+secs)}catch(e){}}
 function xsave(){try{localStorage.setItem('vl-xopt',JSON.stringify(xo))}catch(e){}}
 function xopts(){$('xsel').innerHTML=Object.entries(EXS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
-  let o='';for(let m=40;m<=60;m++)o+=`<option value="${m}">Parti da ${nname(m)}</option>`;$('xstart').innerHTML=o;
+  let o='';for(let m=40;m<=72;m++)o+=`<option value="${m}">Parti da ${nname(m)}</option>`;$('xstart').innerHTML=o;
   $('xspd').innerHTML=Object.entries(SPD).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
   if(!EXS[xo.k])xo.k='scala5';$('xsel').value=xo.k;$('xstart').value=xo.st;$('xspd').value=xo.spd;$('xup').checked=xo.up;$('xref').checked=xo.ref;$('xdrone').checked=!!xo.drone;xinfo()}
 function xinfo(){if(X&&X.phase!=='fine')return;const p=plan(xo.k,xo.st,SPD[xo.spd][1],xo.drone),top=xo.up?Math.max(p.hi,Math.min(p.hi+7,BAR[1])):p.hi;
   let t=`Note da ${nname(p.st)} a ${nname(p.hi)}`+(xo.up&&top>p.hi?`, poi salendo fino a ${nname(top)}`:'')+'.';
-  if(p.hi>BAR[1])t+=` Attenzione: ${nname(p.hi)} è sopra l'estensione tipica da baritono (${nname(BAR[0])}–${nname(BAR[1])}). Scegli una partenza più bassa.`;
+  if(LES||HW);else if(p.hi>BAR[1])t+=` Attenzione: ${nname(p.hi)} è sopra l'estensione tipica da baritono (${nname(BAR[0])}–${nname(BAR[1])}). Scegli una partenza più bassa.`;
   else if(p.st<BAR[0]-5)t+=` Partenza molto grave per un baritono: se la voce si sfoca, sali di qualche nota.`;
   if(p.eco)t+=!xo.ref?' Senza nota di riferimento: canti a memoria.':xo.drone?` La nota suona mentre canti (${String(p.sing).replace('.',',')} s a nota): usa le cuffie, altrimenti il microfono sente il telefono invece della tua voce.`:` Per ogni nota ascolti 1 secondo, poi la canti per ${String(p.sing).replace('.',',')} secondi e vedi subito in alto se sei calante o crescente.`;
   $('xinfo').textContent=t}
@@ -820,8 +879,8 @@ const xpts=n=>n.miss?0:Math.max(0,100-2*Math.abs(n.c));
 function xFinish(){X.phase='fine';const all=X.rounds.flatMap(r=>r.res),sung=all.filter(n=>!n.miss),ok=sung.filter(n=>Math.abs(n.c)<=10).length,
     score=Math.round(all.reduce((a,n)=>a+xpts(n),0)/all.length),mean=sung.length?Math.round(sung.reduce((a,n)=>a+Math.abs(n.c),0)/sung.length):null,bias=sung.length?sung.reduce((a,n)=>a+n.c,0)/sung.length:0;
   X.sum={score,ok,n:all.length,sung:sung.length,mean,bias};
-  xh.unshift({d:Date.now(),k:X.k,st:X.rounds[0].st,score,mean});xh=xh.slice(0,20);try{localStorage.setItem('vl-exh',JSON.stringify(xh))}catch(e){}
-  {const D=dayRec(dkey(clock()));D.es+=score;D.en++;hSave();hRender()}if(stream)pathEx(score);
+  if(!LES){xh.unshift({d:Date.now(),k:X.k,st:X.rounds[0].st,score,mean});xh=xh.slice(0,20);try{localStorage.setItem('vl-exh',JSON.stringify(xh))}catch(e){}
+  {const D=dayRec(dkey(clock()));D.es+=score;D.en++;hSave();hRender()}if(stream)pathEx(score)}
   $('xgo').hidden=false;$('xgo').textContent='Rifai l\'esercizio';$('xstop').hidden=true;$('xnow').hidden=true;$('xhud').hidden=true;xinfo();xrender()}
 function xrender(){const L=X&&X.phase==='fine'?X:null;
   if(L){const s=L.sum,multi=L.rounds.length>1;
@@ -918,7 +977,7 @@ let days={},clock=()=>new Date(),hLast=0,hSaved=0,hKey=null,hSel=-1;const HZ={se
 try{days=JSON.parse(localStorage.getItem('vl-days')||'{}')}catch(e){}
 const dkey=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),dlab=k=>k.slice(8)+'/'+k.slice(5,7);
 const dayRec=k=>days[k]||(days[k]={v:0,x:0,h:0,n:{},dv:0,dt:0,es:0,en:0});
-function hTick(now){const live=running&&stream&&an;if(!live){hLast=0;if(HZ.seg||hKey)hFlush();return}
+function hTick(now){const live=running&&stream&&an&&!LES;if(!live){hLast=0;if(HZ.seg||hKey)hFlush();return}
   const dt=hLast?Math.min(.1,(now-hLast)/1000):0;hLast=now;const k=dkey(clock());if(hKey&&k!==hKey)hFlush();hKey=k;const D=dayRec(k);HZ.K=D;
   if(S.voiced){D.v+=dt;if(S.dist>.5)D.x+=dt;if(S.dtype&&S.loadNow>=LOADT[0])D.h+=dt;if(S.strain>.6)D.s=(D.s||0)+dt}
   sPush(HZ,S.voiced&&S.m!=null?S.m:null,dt);if(now-hSaved>5000){hSaved=now;hSave();hRender()}}
@@ -1078,7 +1137,7 @@ function pDone(o){PS.done[o.id]=Date.now();const L=LV[PS.lv];let m='Obiettivo ra
   if(L.ob.every(x=>PS.done[x.id])){PS.lv++;m=PS.lv<LV.length?`Fase ${PS.lv} completata! Si sblocca la fase ${PS.lv+1}: ${LV[PS.lv].n}.`:'Percorso completato: effetti CVT sopra le False Vocal Folds retracted, senza spinta.';figPick()}
   pFlash={m,until:performance.now()+5000};pSave();pRender();pathHud(performance.now());pathFig()}
 function pathFig(){if(PS.lv>=LV.length)return;const L=LV[PS.lv],o=L.ob.find(x=>x.days&&!PS.done[x.id]);if(o&&figDays(L)>=o.days)pDone(o)}
-function pathTick(now){const live=running&&stream&&an,dt=pLast&&live?Math.min(.1,(now-pLast)/1000):0;pLast=live?now:0;if(!live||PS.lv>=LV.length)return;
+function pathTick(now){const live=running&&stream&&an&&!LES,dt=pLast&&live?Math.min(.1,(now-pLast)/1000):0;pLast=live?now:0;if(!live||PS.lv>=LV.length)return;
   for(const o of LV[PS.lv].ob){if(!o.s||PS.done[o.id])continue;const q=PT[o.id]||(PT[o.id]={t:0,gap:0});
     if(o.ok()){q.t+=dt;q.gap=0}else{q.gap+=dt;if(q.gap>.4)q.t=0}if(q.t>=o.s){delete PT[o.id];pDone(o)}}}
 function pathEx(score){if(PS.lv>=LV.length)return;const o=LV[PS.lv].ob.find(x=>x.ex&&!PS.done[x.id]);if(o&&score>=o.ex)pDone(o)}
@@ -1146,12 +1205,12 @@ function wHear(){if(!W)return;const st=WU[W.k][1][W.i];
   $('whear').textContent=!running?'Microfono spento: il timer va lo stesso.':W.loud?'Troppo forte per questa fase: scendi di volume, adesso la voce si scalda, non lavora.':st[3]==null?(S.voiced?'Questo passo è senza voce: solo respiro.':'Bene, solo respiro.'):S.voiced?'Ti sento ✓ ('+mmss(W.hv)+' di voce in questo passo)':'Non ti sento ancora: canta piano.'}
 $('wgo').onclick=()=>wStart('wu');$('cgo').onclick=()=>wStart('cd');$('sgo').onclick=()=>wStart('ss');
 $('wnext').onclick=()=>{if(W)wNext(performance.now(),true)};$('wstop').onclick=()=>{if(!W)return;$('wres').textContent=WU[W.k][0]+' interrotto.';wStop()};
-function limMsg(){const D=today();return D.x>=LIM.x*60?`Limite di distorsione di oggi raggiunto (${LIM.x} minuti). Per oggi torna a voce pulita o riposa, e chiudi col defaticamento.`:D.v>=LIM.v*60?`Hai usato la voce per il tempo che ti sei dato oggi (${LIM.v} minuti). Riposa.`:''}
+function limMsg(){const D=today();return LES?'':D.x>=LIM.x*60?`Limite di distorsione di oggi raggiunto (${LIM.x} minuti). Per oggi torna a voce pulita o riposa, e chiudi col defaticamento.`:D.v>=LIM.v*60?`Hai usato la voce per il tempo che ti sei dato oggi (${LIM.v} minuti). Riposa.`:''}
 function useHud(){const D=today(),bar=(t,b,r,v,l)=>{$(t).textContent=mmss(v)+' di '+l+':00';$(b).style.width=Math.min(100,v/(l*60)*100)+'%';$(r).classList.toggle('over',v>=l*60)};
   bar('uvt','uvb','uvr',D.v,LIM.v);bar('uxt','uxb','uxr',D.x,LIM.x);
   const t=[D.wu?'Riscaldamento di oggi fatto ✓':'Riscaldamento di oggi non ancora fatto',D.cd?'defaticamento fatto ✓':D.x>=60?'hai usato la distorsione: chiudi col defaticamento':'defaticamento non ancora fatto'];
   $('uinfo').textContent=t.join(' · ')+'. Se superi i limiti compare un avviso in alto.';
-  const h=$('wuhint'),show=S.voiced&&S.dist>.5&&!D.wu&&!W;h.hidden=!show;if(show)h.textContent='Stai distorcendo senza riscaldamento: fai prima i 6 minuti di riscaldamento qui sotto.'}
+  const h=$('wuhint'),show=S.voiced&&S.dist>.5&&!D.wu&&!W&&!LES;h.hidden=!show;if(show)h.textContent='Stai distorcendo senza riscaldamento: fai prima i 6 minuti di riscaldamento qui sotto.'}
 $('ulimv').innerHTML=[20,30,45,60,90].map(v=>`<option value="${v}">Voce: massimo ${v} min al giorno</option>`).join('');
 $('ulimx').innerHTML=[5,10,15,20,30].map(v=>`<option value="${v}">Distorsione: massimo ${v} min al giorno</option>`).join('');
 $('ulimv').value=LIM.v;$('ulimx').value=LIM.x;
@@ -1185,8 +1244,114 @@ function miniHud(){const on=running&&(!heroOn||!$('histp').hidden);$('mini').hid
 let last=0;
 function loop(t){requestAnimationFrame(loop);if(running&&an){exTick(t);frame(t);drawSpec();classify(t)}else if(!running&&S.voiced){S.voiced=false}
   drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t);dbTick(t);refTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();dbHud();pathHud(t);useHud();wHear();miniHud();last=t}}
+// --- modalità lezione: allievi, segnalibri mentre l'allievo canta, Prima/Dopo e compiti ---
+// Tutto sta in localStorage 'vl-allievi' ({al: allievi, les: lezioni}); l'audio resta nell'archivio delle registrazioni.
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LK={ok:'Buono',riv:'Da rivedere',pri:'Prima',dop:'Dopo'};
+let LV0=null; // lezione mostrata (in corso o passata)
+// Ultima frase cantata prima del tocco: indietro fino a una pausa di 0,8 s, al massimo 20 s. Il tocco può arrivare fino a 5 s dopo la fine.
+function phrase(T,end){let e=Math.min(end,T.m.length-1);const lim=e-Math.round(5/T.dt);while(e>=0&&e>=lim&&T.m[e]==null)e--;if(e<0||e<lim)return null;
+  let a=e,gap=0,v=0;for(let i=e;i>=0&&e-i<20/T.dt;i--){if(T.m[i]!=null){a=i;gap=0;v++}else if(++gap>=.8/T.dt)break}return v*T.dt<.3?null:[a,e+1]}
+function meas(T,a,b){const v=[];for(let i=a;i<b;i++)if(T.m[i]!=null)v.push(i);const av=k=>T[k]?v.reduce((x,i)=>x+(T[k][i]||0),0)/v.length:0,n=v.map(i=>T.m[i]).sort((x,y)=>x-y),
+  s=tsum({dt:T.dt,m:T.m.slice(a,b),d:T.d.slice(a,b)});
+  return{n:n[n.length>>1],dev:s.dev==null?null:Math.round(s.dev),s:Math.round(av('s')),p:Math.round(av('p')),d:Math.round(av('d')),db:Math.round(av('db')*10)/10,t:Math.round((b-a)*T.dt*10)/10}}
+// Differenze ordinate per grandezza rispetto a un passo che si nota (8 cents, 12% di squillo, 15% di sforzo, 20% di distorsione, 4 dB, 2 s).
+const D1=v=>String(Math.round(v*10)/10).replace('.',',');
+function diff(A,B){const L=[],add=(k,x,y,step,up,dn,u)=>{const r=Math.abs(y-x)/step;if(r>=1)L.push({k,r,t:y>x?up:dn,h:`da ${D1(x)}${u} a ${D1(y)}${u}`})};
+  if(A.dev!=null&&B.dev!=null)add('dev',A.dev,B.dev,8,'Meno intonata','Più intonata',' cents di scarto');
+  add('s',A.s,B.s,12,'Più squillo','Meno squillo','%');add('p',A.p,B.p,15,'Più sforzo','Meno sforzo','%');add('d',A.d,B.d,20,'Più distorsione','Meno distorsione','%');
+  add('db',A.db,B.db,4,'Più forte','Più piano',' dBFS');add('t',A.t,B.t,2,'Frase più lunga','Frase più corta',' s');
+  return{L:L.sort((x,y)=>y.r-x.r),note:Math.abs(A.n-B.n)>=.8?`Le note sono diverse (${nname(Math.round(A.n))} e ${nname(Math.round(B.n))}): il confronto del timbro vale meno.`:''}}
+const lname=l=>(AL.al.find(a=>a.id===l.al)||{n:'Allievo'}).n,lmsg=t=>$('lmsg').textContent=t||'';
+const recOn=()=>!!(mr&&mr.state==='recording'&&trk&&LES);
+function lSel(){const v=$('lsel').value;$('lsel').innerHTML=AL.al.length?AL.al.map(a=>`<option value="${a.id}">${esc(a.n)}</option>`).join(''):'<option value="">Nessun allievo</option>';
+  if(AL.al.some(a=>a.id==v))$('lsel').value=v;$('lgo').disabled=!AL.al.length;if(!AL.al.length)$('ladd').open=true;lPast()}
+function lPast(){const a=AL.al.find(x=>x.id==$('lsel').value);if(!a){$('lpast').innerHTML='<p class="empty">Aggiungi il primo allievo per cominciare.</p>';return}
+  const L=AL.les.filter(l=>l.al===a.id).sort((x,y)=>y.id-x.id);
+  $('lpast').innerHTML=`<h3>Lezioni di ${esc(a.n)}</h3>`+(L.length?L.map(l=>`<div class="rrow"><span>${fdate(new Date(l.id))} <small>${l.marks.length} punti segnati${l.hw.g?' · '+esc(l.hw.g):''}</small></span><button data-l="${l.id}">Apri</button></div>`).join(''):'<p class="empty">Ancora nessuna lezione.</p>')+
+    `<p class="sample">Consenso segnato il ${new Date(a.c).toLocaleDateString('it-IT')}.</p><button class="plain" id="ldel">Elimina allievo e tutti i suoi dati</button>`}
+$('lsel').onchange=lPast;
+$('lsave').onclick=()=>{const n=$('lname').value.trim();if(!n){lmsg('Scrivi un nome o un soprannome.');return}if(!$('lcons').checked){lmsg('Per registrare la voce serve il consenso dell\'allievo, o dei genitori se è minorenne.');return}
+  const a={id:Date.now(),n,c:Date.now()};AL.al.push(a);lSave();$('lname').value='';$('lcons').checked=false;$('ladd').open=false;lmsg('');lSel();$('lsel').value=a.id;lPast();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}};
+$('lpast').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){lOpen(AL.les.find(l=>l.id==b.dataset.l));return}
+  if(b.id==='ldel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: elimina lezioni e registrazioni';return}
+    const id=+$('lsel').value,ids=AL.les.filter(l=>l.al===id).flatMap(l=>l.recs);if(P&&ids.includes(P.rec)){$('pbclose').onclick()}
+    for(const r of ids){if(db)await tx('readwrite',st=>st.delete(r));else{const i=mem.findIndex(x=>x.id===r);if(i>=0)mem.splice(i,1)}}
+    AL.les=AL.les.filter(l=>l.al!==id);AL.al=AL.al.filter(a=>a.id!==id);fbuf=null;lSave();lSel();renderRecs();lmsg('Allievo eliminato con tutte le sue registrazioni.')}};
+// Avvisi e carico ripartono da zero quando cambia chi canta.
+function whoChanged(){if(P)$('pbclose').onclick();fbuf=null;Object.keys(SES).forEach(k=>SES[k]=0);spOn=false;REST=null;$('spbox').hidden=$('rest').hidden=true;TW.length=0;buildTypes();renderRecs()}
+$('lgo').onclick=async()=>{const al=+$('lsel').value;if(!al||LES)return;if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');
+  if(W)$('wstop').onclick();if(guide)$('gstop').onclick();teach=null;RM=null;stop();if(recDone)await recDone;hFlush();
+  LES={id:Date.now(),al,recs:[],marks:[],hw:{g:'',x:[],m:null}};AL.les.push(LES);lSave();whoChanged();lOpen(LES);await $('rec').onclick();lBar();
+  if(!recOn())lmsg('La registrazione non è partita: controlla il microfono e premi "● Registra".')};
+$('lend').onclick=async()=>{if(!LES)return;const l=LES;stop();if(recDone)await recDone;LES=null;
+  if(!l.recs.length||!(await allRecs()).some(r=>l.recs.includes(r.id))){l.recs=[]}
+  lSave();whoChanged();lBar();lOpen(l);lmsg('Lezione salvata. Completa i compiti e condividili.')};
+$('lback').onclick=()=>{LV0=null;$('lview').hidden=true;$('lhome').hidden=false;lmsg('');lSel()};
+function lOpen(l){LV0=l;$('lhome').hidden=true;$('lview').hidden=false;lmsg('');$('hwmsg').textContent='';$('hwout').hidden=true;
+  $('hwx').innerHTML=[0,1,2].map(i=>{const x=l.hw.x[i]||{k:'',st:48,spd:'lento'};let o='';for(let m=40;m<=72;m++)o+=`<option value="${m}"${m===x.st?' selected':''}>Parti da ${nname(m)}</option>`;
+    return`<div class="hwx"><select data-f="k" aria-label="Esercizio ${i+1}"><option value="">Nessun esercizio</option>${Object.entries(EXS).map(([k,v])=>`<option value="${k}"${k===x.k?' selected':''}>${v[0]}</option>`).join('')}</select><select data-f="st" aria-label="Nota di partenza ${i+1}">${o}</select><select data-f="spd" aria-label="Velocità ${i+1}">${Object.entries(SPD).map(([k,v])=>`<option value="${k}"${k===x.spd?' selected':''}>${v[0]}</option>`).join('')}</select></div>`}).join('');
+  $('hwg').value=l.hw.g;hwVis();lDraw()}
+// Nota e velocità compaiono solo dopo aver scelto l'esercizio.
+function hwVis(){for(const r of $('hwx').children){const on=!!r.querySelector('[data-f=k]').value;r.querySelector('[data-f=st]').hidden=r.querySelector('[data-f=spd]').hidden=!on}}
+function lDraw(){const l=LV0;if(!l)return;const on=l===LES;$('ltit').textContent=lname(l)+' · '+fdate(new Date(l.id))+(on?' · in corso':'');$('lend').hidden=!on;$('lback').hidden=on;
+  $('lmarks').innerHTML=l.marks.length?l.marks.map((m,i)=>`<div class="mk"><div class="rrow"><span><b class="tag ${m.k}">${LK[m.k]}</b> ${nname(Math.round(m.q.n))} <small>${D1(m.q.t)} s</small></span><button data-p="${i}">Ascolta</button><button data-x="${i}">Togli</button></div><input type="text" data-n="${i}" maxlength="120" placeholder="Nota" aria-label="Nota sul punto ${i+1}" value="${esc(m.n||'')}"></div>`).reverse().join(''):
+    '<p class="empty">Quando l\'allievo finisce una frase tocca Buono, Da rivedere o Prima/Dopo nella barra in basso.</p>';
+  const c=l.marks.map((m,i)=>[m,i]).filter(([m])=>m.k==='ok'||m.k==='dop');if(!c.some(([,i])=>i===l.hw.m))l.hw.m=c.length?c[c.length-1][1]:null;
+  $('hwm').innerHTML=c.length?c.map(([m,i])=>`<option value="${i}"${i===l.hw.m?' selected':''}>${LK[m.k]} · ${nname(Math.round(m.q.n))} · ${D1(m.q.t)} s${m.n?' · '+esc(m.n):''}</option>`).join(''):'<option value="">Nessun tentativo buono segnato</option>';$('hwaud').disabled=!c.length;
+  lCmp()}
+function lCmp(){const M=LV0.marks;let b=M.length-1;while(b>=0&&M[b].k!=='dop')b--;let a=b-1;while(a>=0&&M[a].k!=='pri')a--;if(b<0||a<0){$('lcmp').innerHTML='';return}
+  const A=M[a].q,B=M[b].q,d=diff(A,B),x=d.L[0],row=(t,v,w)=>`<tr><td>${t}</td><td>${v}</td><td>${w}</td></tr>`,c=q=>q.dev==null?'—':q.dev+' cents';
+  $('lcmp').innerHTML=`<div class="lcmp"><p>Prima e dopo</p><b>${x?x.t:'Nessuna differenza chiara'}</b><p>${x?x.h:'Le misure sono simili: qui decide il tuo orecchio.'}</p>${d.note?`<p>${d.note}</p>`:''}<div class="teach"><button data-p="${a}">Ascolta prima</button><button data-p="${b}">Ascolta dopo</button></div>
+    <details><summary>Tutte le misure</summary><table><tr><th></th><th>Prima</th><th>Dopo</th></tr>${row('Nota centrale',nname(Math.round(A.n)),nname(Math.round(B.n)))+row('Scarto',c(A),c(B))+row('Squillo',A.s+'%',B.s+'%')+row('Sforzo',A.p+'%',B.p+'%')+row('Distorsione',A.d+'%',B.d+'%')+row('Volume',D1(A.db)+' dBFS',D1(B.db)+' dBFS')+row('Durata',D1(A.t)+' s',D1(B.t)+' s')}</table></details></div>`}
+let lNext='pri',lbFlash=null;
+function lBar(){const on=!!LES;$('lbar').hidden=!on;if(!on)return;const r=recOn();for(const i of['lok','lriv','lpd'])$(i).disabled=!r;$('lpd').textContent=lNext==='pri'?'Segna Prima':'Segna Dopo';
+  $('lbt').textContent=lbFlash&&performance.now()<lbFlash.u?lbFlash.t:lname(LES)+(r?': tocca appena finisce la frase':': premi ● Registra per continuare')}
+function lMark(k){if(!recOn())return;const w=phrase(trk,trk.m.length-1),say=t=>{lbFlash={t,u:performance.now()+2500};lBar()};if(!w){say('Non ho sentito una frase cantata.');return}
+  LES.marks.push({k,r:rid,a:w[0]*trk.dt,b:w[1]*trk.dt,q:meas(trk,w[0],w[1]),n:''});if(k==='pri')lNext='dop';if(k==='dop')lNext='pri';lSave();LV0=LES;lDraw();
+  const c=k==='dop'&&$('lcmp').querySelector('.lcmp>b');say(c?'Dopo: '+c.textContent.toLowerCase():LK[k]+' segnato: '+nname(Math.round(LES.marks.at(-1).q.n))+', '+D1(LES.marks.at(-1).q.t)+' s')}
+$('lok').onclick=()=>lMark('ok');$('lriv').onclick=()=>lMark('riv');$('lpd').onclick=()=>lMark(lNext);
+async function lRec(m){if(mr&&mr.state!=='inactive'){stop();if(recDone)await recDone;lBar()}return(await allRecs()).find(r=>r.id===m.r)}
+async function lPlay(m){const r=await lRec(m);if(!r){lmsg('La registrazione di questo punto non c\'è più.');return}
+  try{ensureCtx();fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());pbOpen(LK[m.k]+' · '+lname(LV0),fbuf.duration||r.dur,r.track);P.rec=r.id;P.until=m.b+.2;playFile(Math.max(0,m.a-.2))}catch(e){lmsg('Questo browser non riesce a rileggere la registrazione.')}}
+$('lview').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!LV0)return;if(b.dataset.p)lPlay(LV0.marks[b.dataset.p]);
+  if(b.dataset.x){const i=+b.dataset.x,h=LV0.hw;if(LV0.marks[i].k==='pri'&&LV0===LES&&i===LV0.marks.length-1)lNext='pri';LV0.marks.splice(i,1);if(h.m!=null)h.m=h.m===i?null:h.m>i?h.m-1:h.m;lSave();lDraw();lBar()}});
+$('lview').addEventListener('change',e=>{const t=e.target;if(!LV0)return;if(t.dataset.n)LV0.marks[t.dataset.n].n=t.value.trim();else if(t.id==='hwm')LV0.hw.m=t.value===''?null:+t.value;else{hwRead();hwVis()}lSave();if(t.dataset.n)lDraw()});
+$('hwg').oninput=()=>{if(LV0){LV0.hw.g=$('hwg').value.trim();lSave()}};
+function hwRead(){LV0.hw.g=$('hwg').value.trim();LV0.hw.x=[...$('hwx').children].map(r=>{const g=f=>r.querySelector(`[data-f=${f}]`).value;return{k:g('k'),st:+g('st'),spd:g('spd')}}).filter(x=>x.k)}
+// I compiti viaggiano nel link, dopo il #: non passano da nessun server e non contengono il nome dell'allievo.
+const b64u=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),ub64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+const hwLine=x=>`${EXS[x.k][0]}, parti da ${nname(x.st)}, ${SPD[x.spd][0].split(' (')[0].toLowerCase()}`;
+function hwText(h){return['Compiti di canto',h.g&&'Obiettivo: '+h.g,...h.x.map((x,i)=>`${i+1}. ${hwLine(x)}`),h.x.length&&'\nLa prima volta accedi con Google: se compare un codice, mandamelo e ti abilito.\nApri gli esercizi già pronti:\n'+location.origin+location.pathname+'#compiti='+b64u(JSON.stringify({g:h.g,x:h.x}))].filter(Boolean).join('\n')}
+// Un link può arrivare da chiunque: si accettano solo esercizi, note e velocità che l'app conosce, e testo semplice.
+function hwParse(t){try{const o=JSON.parse(ub64(t)),own=(O,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(O,k);if(!o||!Array.isArray(o.x))return null;
+  const x=o.x.slice(0,3).filter(v=>v&&own(EXS,v.k)&&own(SPD,v.spd)&&Number.isInteger(v.st)&&v.st>=40&&v.st<=72).map(v=>({k:v.k,st:v.st,spd:v.spd})),g=typeof o.g==='string'?o.g.slice(0,300):'';return x.length||g?{g,x}:null}catch(e){return null}}
+$('hwsend').onclick=async()=>{hwRead();lSave();const h=LV0.hw;if(!h.g&&!h.x.length){$('hwmsg').textContent='Scrivi un obiettivo o scegli almeno un esercizio.';return}
+  const text=hwText(h);$('hwout').value=text;$('hwout').hidden=false;$('hwmsg').textContent='';
+  if(navigator.share){try{await navigator.share({title:'Compiti di canto',text});$('hwmsg').textContent='Compiti condivisi.'}catch(e){if(e.name!=='AbortError')$('hwmsg').textContent='Condivisione non riuscita: copia il testo qui sotto.'}return}
+  try{await navigator.clipboard.writeText(text);$('hwmsg').textContent='Testo copiato: incollalo in un messaggio per l\'allievo.'}catch(e){$('hwmsg').textContent='Copia il testo qui sotto e mandalo all\'allievo.'}};
+function wavOf(x,fs){const b=new DataView(new ArrayBuffer(44+x.length*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');b.setUint32(4,36+x.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,fs,true);b.setUint32(28,fs*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,x.length*2,true);
+  for(let i=0;i<x.length;i++)b.setInt16(44+i*2,cl(x[i],-1,1)*32767,true);return b.buffer}
+$('hwaud').onclick=async()=>{const m=LV0.marks[LV0.hw.m];if(!m)return;$('hwmsg').textContent='Preparo l\'audio…';const r=await lRec(m);if(!r){$('hwmsg').textContent='La registrazione di questo punto non c\'è più.';return}
+  try{ensureCtx();const B=await ctx.decodeAudioData(await r.blob.arrayBuffer()),fs=B.sampleRate,x=B.getChannelData(0).slice(Math.max(0,Math.floor((m.a-.2)*fs)),Math.ceil((m.b+.2)*fs)),f=new File([wavOf(x,fs)],'modello.wav',{type:'audio/wav'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Modello'});$('hwmsg').textContent='Audio condiviso.';return}catch(e){if(e.name==='AbortError'){$('hwmsg').textContent='';return}}}
+    const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('hwmsg').textContent='Audio scaricato: mandalo all\'allievo insieme ai compiti.'}
+  catch(e){$('hwmsg').textContent='Non riesco a preparare l\'audio.'}};
+// In lezione non si tara e non si segna nulla di personale: canterebbe l'allievo.
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tgo,#tclr,#ggo,#rgo,#rclr,#cal,#fdone,#wgo,#sgo,#cgo,#pclr,#hclr,#bkx,#bki');if(LES&&b){e.preventDefault();e.stopImmediatePropagation();msg('Durante una lezione questa funzione è ferma, perché riguarda la tua voce. Termina prima la lezione.');window.scrollTo({top:0})}},true);
+// Compiti ricevuti (telefono dell'allievo)
+try{const o=localStorage.getItem('vl-comp');if(o)HW=hwParse(o)}catch(e){}
+function hwShow(){$('comp').hidden=!HW;if(!HW)return;$('cgoal').textContent=HW.g?'Obiettivo: '+HW.g:'';$('cxs').innerHTML=HW.x.map((x,i)=>`<div class="rrow"><span>${hwLine(x)}</span><button data-c="${i}">Inizia</button></div>`).join('')}
+function hwHash(){const m=/^#compiti=([\w-]+)$/.exec(location.hash);if(!m)return;const h=hwParse(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(!h){msg('Questo link dei compiti non è valido o è incompleto. Fattelo rimandare.');return}HW=h;try{localStorage.setItem('vl-comp',m[1])}catch(e){}hwShow();xinfo();setTab('allena',true)}
+$('cxs').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const x=HW.x[b.dataset.c];if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');Object.assign(xo,x,{up:false,ref:true,drone:false});xsave();xopts();$('xgo').onclick();window.scrollTo({top:0})};
+$('cdel').onclick=()=>{HW=null;try{localStorage.removeItem('vl-comp')}catch(e){}hwShow();xinfo()};
+$('notaz').addEventListener('change',()=>{lSel();if(LV0)lOpen(LV0);hwShow()});
+window.addEventListener('hashchange',hwHash);setInterval(()=>{if(LES)lBar()},300);
+lSel();hwShow();hwHash();
 requestAnimationFrame(loop);
-window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,get tab(){return curTab},histShow};
+window.VoiceLoud={S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,get tab(){return curTab},histShow,lez:{phrase,meas,diff,hwText,hwParse,wavOf,get les(){return LES},get al(){return AL},get hw(){return HW}}};
 // --- scomposizione: armoniche e formanti di un tratto della registrazione, da ascoltare da sole o insieme ---
 (()=>{
 const KMAX=40,FMAX=5000,SEG=20,mel=f=>Math.log(1+f/250),imel=m=>250*(Math.exp(m)-1);

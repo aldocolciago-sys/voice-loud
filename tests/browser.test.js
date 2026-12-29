@@ -184,7 +184,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
   const tabs=await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t));
-  assert.deepEqual(tabs,['live','qualita','corpo','allena','armo'],'tab visibili');
+  assert.deepEqual(tabs,['live','lezione','qualita','corpo','allena','armo'],'tab visibili');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
   for(const t of tabs){await tab(pg,t);
@@ -203,6 +203,31 @@ test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico
   await pg.keyboard.press('Escape');assert.equal(await pg.evaluate(()=>document.getElementById('histp').hidden),true,'Esc chiude lo Storico');
   await pg.reload();assert.equal(await pg.evaluate(()=>document.getElementById('main').dataset.tab),tabs.at(-1),'la tab scelta resta dopo il ricaricamento');
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('telefono: una lezione vera, dal primo allievo ai compiti aperti da un altro telefono',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true),shot=n=>pg.screenshot({path:path.join(ROOT,'test-results',n)});
+  await tab(pg,'lezione');await pg.fill('#lname','Anna');await pg.check('#lcons');await pg.click('#lsave');await pg.click('#lgo');
+  await pg.waitForFunction(()=>!document.getElementById('lok').disabled);await pg.waitForTimeout(2500);
+  await pg.click('#lok');await pg.click('#lpd');await pg.waitForTimeout(1500);await pg.click('#lpd');await pg.waitForSelector('.lcmp');
+  assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=360,'niente sbordamento');
+  assert.ok(await pg.evaluate(()=>['lok','lriv','lpd'].every(i=>document.getElementById(i).getBoundingClientRect().height>=56)),'pulsanti grandi');
+  await pg.evaluate(()=>document.getElementById('les').scrollIntoView());await shot('telefono-lezione.png');
+  await pg.click('#lcmp [data-p]');await pg.waitForFunction(()=>document.getElementById('st').textContent==='Analisi registrazione');
+  await pg.waitForFunction(()=>document.getElementById('st').textContent==='Frase finita',null,{timeout:25000});await pg.click('#pbclose');
+  await pg.click('#lend');await pg.waitForFunction(()=>document.getElementById('lbar').hidden);
+  await pg.fill('#hwg','Stessa frase con più squillo');await pg.selectOption('#hwx [data-f=k]','scala5');
+  await pg.evaluate(()=>{navigator.canShare=()=>false});
+  const [dl]=await Promise.all([pg.waitForEvent('download'),pg.click('#hwaud')]);const w=fs.readFileSync(await dl.path());
+  assert.equal(dl.suggestedFilename(),'modello.wav');assert.equal(w.toString('ascii',0,4),'RIFF');assert.ok(w.length>40000,'audio del modello '+w.length);
+  let pk=0;for(let i=44;i+1<w.length;i+=2)pk=Math.max(pk,Math.abs(w.readInt16LE(i)));assert.ok(pk>500,'il modello contiene voce, picco '+pk);
+  await pg.evaluate(()=>{navigator.share=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true})});await pg.click('#hwsend');
+  await pg.waitForSelector('#hwout',{state:'visible'});const txt=await pg.inputValue('#hwout');await pg.evaluate(()=>document.getElementById('hwg').scrollIntoView());await shot('telefono-compiti-insegnante.png');
+  await pg.reload();await tab(pg,'lezione');await pg.waitForSelector('#lpast [data-l]');assert.match(await pg.textContent('#lpast'),/3 punti segnati/);
+  await storico(pg);assert.equal(await pg.locator('#recs .rrow').count(),0,'non è tra le registrazioni del proprietario');
+  assert.deepEqual(errs,[]);await ctx.close();
+  const b=await page(360,780,true);await b.pg.goto(txt.match(/https?:\S+/)[0]);await b.pg.reload();await b.pg.waitForSelector('#comp',{state:'visible'});
+  assert.match(await b.pg.textContent('#cgoal'),/più squillo/);await b.pg.evaluate(()=>document.getElementById('comp').scrollIntoView());await b.pg.screenshot({path:path.join(ROOT,'test-results','telefono-compiti-allievo.png')});
+  assert.deepEqual(b.errs,[]);await b.ctx.close()});
 
 test('login Google: sul telefono a 360px si vede solo la schermata di accesso, senza sbordare',async()=>{
   const ctx=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:2});
