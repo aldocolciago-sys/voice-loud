@@ -452,8 +452,10 @@ test('spinta: rasp e growl appoggiati non danno segnali né avvisi',async()=>{
   p.mic(voice(P.pulita));await p.wait(1500);assert.match(p.text('spsig'),/compaiono quando distorci/);done(p)});
 for(const [prof,re] of [['stretta_instabile',/nota instabile/],['stretta_crollo',/volume che va e viene o crolla/],['stretta_rumore',/rumore irregolare/]])
   test(`spinta: ${prof.replace('stretta_','distorsione stretta con ')} viene riconosciuta e propone una pausa`,async()=>{
-    const p=await live(P[prof]);await p.wait(600);assert.match(p.text('spsig'),re);assert.ok(parseInt(smet(p,'Spinta in gola'))>60,smet(p,'Spinta in gola'));
-    await p.wait(3500);assert.equal(p.$('spbox').hidden,false,'avviso con proposta di pausa');assert.match(p.text('sptxt'),/stretta in gola invece che appoggiata/);assert.match(p.text('sptxt'),re);
+    const p=await live(P[prof]);await p.wait(600);
+    // La voce che crolla ha istanti quasi muti, in cui giustamente non c'è segnale: conta che ci sia per la maggior parte di un secondo.
+    let ok=0;for(let i=0;i<20;i++){await p.wait(50);if(re.test(p.text('spsig'))&&parseInt(smet(p,'Spinta in gola'))>60)ok++}assert.ok(ok>=14,'segnale presente '+ok+' volte su 20');
+    await p.wait(2500);assert.equal(p.$('spbox').hidden,false,'avviso con proposta di pausa');assert.match(p.text('sptxt'),/stretta in gola invece che appoggiata/);assert.match(p.text('sptxt'),re);
     assert.match(smet(p,'Con segnali di spinta'),/^0:0[2-9]/);done(p)});
 test('spinta: la pausa conta solo il silenzio, poi finisce; Continua zittisce l\'avviso per un minuto',async()=>{
   const p=await live(P.stretta_rumore);const V=p.w.VoiceLoud;V.CFG.rest=2;await p.wait(4000);assert.equal(p.$('spbox').hidden,false);
