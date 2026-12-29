@@ -5,7 +5,7 @@ test.afterEach(closeAll);const {voice,silence,P}=require('./synth');
 const NAMES={82.41:'Mi1',110:'La1',146.83:'Re2',196:'Sol2',220:'La2',293.66:'Re3',392:'Sol3'}; // notazione italiana, La3 = 440 Hz
 async function live(prof,o={}){const p=await open(o);p.mic(voice(prof));p.click('mic');await p.wait(1800);return p}
 const pct=el=>parseFloat(el.style.width)||0;
-function done(p){assert.deepEqual(p.errors,[],'errori JavaScript nella pagina');p.close()}
+function done(p){assert.deepEqual(p.errors,[],'errori JavaScript nella pagina');setTimeout(()=>p.close(),50)} // lascia finire il ridisegno delle registrazioni
 
 test('avvio: la pagina si carica senza errori e mostra lo stato iniziale',async()=>{
   const p=await open();
@@ -714,7 +714,7 @@ test('aree: Studio e Lezioni hanno le loro tab, ognuna ricorda la sua, e il vecc
   p.click('tab-corpo');p.click('hbtn');p.click('ar-lezioni');assert.equal(p.$('histp').hidden,true,'cambiare area chiude lo Storico');
   assert.equal(m.dataset.area,'lezioni');assert.equal(pr('lezioni'),'true');assert.equal(pr('studio'),'false');assert.equal(m.dataset.tab,'lezione');assert.equal(vis()[0],'lezione');assert.equal(p.text('tab-allena'),'Esercizi');
   p.click('tab-qualita');p.click('ar-studio');assert.equal(m.dataset.tab,'corpo','Studio ricorda Anatomia');assert.equal(p.text('tab-allena'),'Allenamento');
-  p.click('ar-lezioni');assert.equal(m.dataset.tab,'qualita','Lezioni ricorda Voce');assert.equal(p.w.localStorage.getItem('vl-area'),'lezioni');done(p);
+  p.click('ar-lezioni');assert.equal(m.dataset.tab,'qualita','Lezioni ricorda Voce');assert.equal(p.w.localStorage.getItem('vl-area'),'lezioni');await p.wait(20);done(p);
   const q=await open({storage:{'vl-area':'lezioni','vl-tab':'corpo','vl-tab-lez':'live'}});assert.equal(q.$('main').dataset.area,'lezioni');assert.equal(q.$('main').dataset.tab,'live');done(q);
   const z=await open({storage:{'vl-tab':'lezione'}});assert.equal(z.$('main').dataset.area,'lezioni');assert.equal(z.$('main').dataset.tab,'lezione');done(z)});
 
@@ -726,7 +726,7 @@ test('aree: in Lezioni nulla finisce nei dati del proprietario, anche prima di i
   p.click('tab-live');p.click('rec');await p.wait(50);assert.match(p.text('lmsg'),/Inizia lezione/);assert.equal(p.$('main').dataset.tab,'lezione');assert.equal(V.trk,null,'senza lezione non si registra');
   p.click('ggo');assert.match(p.text('msg'),/Studio/);assert.equal(V.guide,null);assert.match(p.text('recs'),/nelle sue lezioni/);
   p.click('lgo');await p.wait(300);p.click('ar-studio');assert.equal(p.$('main').dataset.area,'lezioni','durante una lezione non si cambia area');assert.match(p.text('msg'),/Anna\. Termina la lezione/);
-  p.click('lend');await p.wait(80);p.click('ar-studio');assert.equal(p.$('main').dataset.area,'studio');done(p)});
+  p.click('lend');await p.wait(80);p.click('ar-studio');assert.equal(p.$('main').dataset.area,'studio');await p.wait(20);done(p)});
 
 test('barra in basso: microfono, registra, riascolta e storico stanno fuori dalle tab, quindi ci sono in ogni tab',async()=>{
   const p=await open();
