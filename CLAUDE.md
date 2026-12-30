@@ -30,6 +30,12 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Allievi e lezioni stanno in localStorage `vl-allievi`, l'audio nell'archivio `recs`; `myRecs()` esclude le registrazioni degli allievi.
 - I compiti viaggiano nel link (`#compiti=`), senza nome dell'allievo; `hwParse` accetta solo valori conosciuti. Scelta di Aldo (29 dic 2026): nessuna apertura senza login, autorizza lui ogni allievo, dalla sezione Utenti.
 
+## Importare audio e video
+- `audioOf(file)` è l'unica porta per i file scelti da chi usa l'app (`#file` nello Storico, `#sfile` nella scheda dell'allievo, `#cffile` nel Confronto): restituisce l'audio decodificato e il blob da salvare. Le immagini di un video non si salvano mai.
+- MP4 e MOV: `mp4Audio` legge solo l'indice e i pezzi AAC con `slice`, quindi un video da gigabyte non finisce in memoria; massimo `AU.max` secondi (10 minuti). Tutto il resto lo decodifica il browser, fino a `AU.big` byte; l'audio di un video WebM si salva come WAV.
+- `importa` decide a chi va il file prima di leggerlo. In Insegno va all'allievo: `imp` nella lezione (`{r,n,d}`), `solo` se la scheda è nata solo per quel file. Le registrazioni importate hanno il campo `nome`.
+- I file in `tests/media` sono fatti con ffmpeg dalla voce sintetica. I test dell'importazione vogliono Chrome vero (`CHROME_PATH`, anche su GitHub Actions): il Chromium di Playwright può non avere il codec AAC. Provato solo in Chrome: Safari non è mai stato provato.
+
 ## Confronto con un riferimento
 - Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
 - La versione cantata resta in memoria. I riferimenti salvati stanno nell'archivio `recs` con il campo `ref` (nome): `allRecs()` li esclude, `rawRecs()` no.

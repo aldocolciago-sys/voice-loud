@@ -342,3 +342,45 @@ test('respiro: su telefono e computer il disegno, il conto e Interrompi stanno i
     const d0=await pg.getAttribute('#rsdia','d');await pg.waitForTimeout(1200);assert.notEqual(await pg.getAttribute('#rsdia','d'),d0,'il diaframma si muove');
     const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top);for(const id of ['rsv','rsct','rsstop']){const b=await pg.locator('#'+id).boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=top,w+': #'+id+' '+JSON.stringify(b)+' barra a '+top)}
     assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w);await pg.screenshot({path:path.join(ROOT,'test-results',`respiro-${w}.png`)});await pg.click('#rsstop');assert.equal(await pg.isVisible('#rsres'),true);assert.deepEqual(errs,[]);await ctx.close()}});
+
+// --- importazione di audio e video ---
+// File veri fatti con ffmpeg dalla voce sintetica (La2, 4 s): tests/media. Le impronte sono dell'audio estratto da ffmpeg con "-c copy -f adts".
+const DATA=path.join(__dirname,'media'),ADTS={'video-telefono.mp4':'6cba148928377e2e72379619832e51e40f69c1629f57b09e4d98adfb1a4aae86','video-iphone.mov':'d5bcbae7c1e147144187746b31cfcb2d65bde095c2da8eb8938fb12b59704965'};
+const sha=b=>require('crypto').createHash('sha256').update(b).digest('hex');
+test('importa: l\'audio di MP4 e MOV esce identico a quello estratto da ffmpeg, e un video da 2 GB non viene caricato in memoria',async()=>{
+  const {pg,ctx,errs}=await page(390,844,true);
+  for(const[n,h]of Object.entries(ADTS)){const b=fs.readFileSync(path.join(DATA,n)).toString('base64');
+    const r=await pg.evaluate(async b=>{const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0)),V=window.VoiceLoud,f=new Blob([u],{type:'video/mp4'}),o=await V.mp4Audio(f),x=new Uint8Array(await o.blob.arrayBuffer());let t='';for(const c of x)t+=String.fromCharCode(c);
+      // Stesso file con 2 GB (finti) tra le immagini e l'indice: si leggono solo indice e audio.
+      const D=new DataView(u.buffer);let p=0;while(String.fromCharCode(...u.slice(p+4,p+8))!=='moov')p+=D.getUint32(p);const G=2e9,gap=new Uint8Array(16);new DataView(gap.buffer).setUint32(0,G);gap.set([102,114,101,101],4);let read=0;
+      const big={size:u.length+G,type:'video/mp4',arrayBuffer(){throw new Error('letto intero')},slice(a,e){e=Math.min(e,this.size);read+=e-a;return a>=p+G?new Blob([u.slice(a-G,e-G)]):a>=p?new Blob([gap.slice(a-p,e-p)]):new Blob([u.slice(a,e)])}};
+      const a=await V.audioOf(big);V.AU.max=1;const c=await V.audioOf(f);V.AU.max=600;
+      return{v:o.v,cut:o.cut,type:o.blob.type,x:btoa(t),read,bigDur:a.buf.duration,bigSize:a.blob.size,cutDur:c.buf.duration,isCut:c.cut}},b);
+    assert.equal(sha(Buffer.from(r.x,'base64')),h,n+': audio identico');assert.equal(r.v,true);assert.equal(r.cut,false);assert.equal(r.type,'audio/aac');
+    assert.ok(Math.abs(r.bigDur-4)<.1,'durata '+r.bigDur);assert.ok(r.read<60000,'byte letti '+r.read);assert.ok(r.bigSize<40000);assert.equal(r.isCut,true);assert.ok(Math.abs(r.cutDur-1)<.1,'taglio '+r.cutDur)}
+  assert.deepEqual(errs,[]);await ctx.close()});
+
+test('importa: video e audio di formati diversi si salvano come audio, si ascoltano e l\'app riconosce la nota',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);await storico(pg);
+  await pg.locator('#recsec').screenshot({path:path.join(ROOT,'test-results','telefono-importa.png')});
+  const L=[['video-telefono.mp4','aac'],['video-iphone.mov','aac'],['video.webm','wav'],['memo.m4a','m4a'],['memo.mp3','mp3'],['memo.aac','aac'],['memo.opus','ogg']];
+  for(const[n,ext]of L){await storico(pg);await pg.setInputFiles('#file',path.join(DATA,n));await pg.waitForFunction(n=>document.getElementById('pbt').textContent===n&&!document.getElementById('pb').hidden,n,{timeout:8000});
+    await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});assert.equal(await pg.evaluate(()=>document.getElementById('histp').hidden),true,'si vede l\'analisi');
+    await pg.click('#stop');await storico(pg);const row=pg.locator('#recs .rrow',{hasText:n});assert.equal(await row.count(),1,n);assert.match(await row.textContent(),/importato il .* · 0:04/);
+    assert.match(await row.locator('a').getAttribute('download'),new RegExp('\\.'+ext+'$'),n)}
+  // Restano dopo il ricaricamento, solo come audio, e si riascoltano.
+  await pg.reload();await storico(pg);await pg.waitForSelector('#recs .rrow');assert.equal(await pg.locator('#recs .rrow').count(),L.length);
+  const types=await pg.evaluate(()=>new Promise(r=>{const q=indexedDB.open('voiceloud');q.onsuccess=()=>{const g=q.result.transaction('recs').objectStore('recs').getAll();g.onsuccess=()=>r(g.result.map(x=>x.blob.type))}}));assert.ok(!types.some(t=>/video/.test(t)),types.join());
+  await pg.locator('#recs .rrow',{hasText:'video-telefono.mp4'}).locator('[data-a]').click();await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2'&&document.getElementById('pbt').textContent==='video-telefono.mp4',null,{timeout:8000});
+  await storico(pg);assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=360);await pg.setInputFiles('#file',path.join(DATA,'video-muto.mp4'));await pg.waitForFunction(()=>/non c'è audio/.test(document.getElementById('immsg').textContent));assert.equal(await pg.locator('#recs .rrow').count(),L.length);
+  assert.deepEqual(errs,[]);await ctx.close()});
+
+test('importa: il video mandato da un allievo finisce nella sua scheda, e un video va bene anche come riferimento del Confronto',async()=>{
+  const {pg,ctx,errs}=await page(360,780,true);await allievo(pg);await pg.screenshot({path:path.join(ROOT,'test-results','telefono-importa-allievo.png'),fullPage:true});
+  assert.ok((await pg.locator('#simp .file').boundingBox()).height>=44);
+  await pg.setInputFiles('#sfile',path.join(DATA,'video-telefono.mp4'));await pg.waitForSelector('#limp .rrow');assert.equal(await pg.evaluate(()=>window.VoiceLoud.tab),'lezione');
+  await pg.click('#limp [data-i]');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});await pg.click('#stop');
+  await pg.screenshot({path:path.join(ROOT,'test-results','telefono-importa-scheda.png'),fullPage:true});assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=360);
+  await porta(pg,'studio');await storico(pg);assert.equal(await pg.locator('#recs .rrow').count(),0,'non è tra le registrazioni di Aldo');await pg.click('#hclose');
+  await tab(pg,'conf');await pg.setInputFiles('#cffile',path.join(DATA,'video-iphone.mov'));await pg.waitForFunction(()=>!document.getElementById('cfgo').disabled);assert.equal(await pg.textContent('#cfname'),'video-iphone.mov');
+  assert.deepEqual(errs,[]);await ctx.close()});

@@ -1328,3 +1328,38 @@ test('respiro in Insegno: i progressi vanno nella scheda dell\'allievo, non in q
 test('respiro in lezione: la prova col microfono non ferma la registrazione della lezione',async()=>{
   const p=await open({storage:{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[]})}});p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();p.mic(silence());p.click('lgo');await p.wait(300);p.click('ltools');p.click('tab-resp');
   const l=p.w.VoiceLoud.lez.les,n=l.recs.length;rsGo(p,'s');await p.wait(200);assert.equal(p.w.VoiceLoud.rs.run.ph,'va');assert.equal(p.$('rec').classList.contains('on'),true,'registrazione ancora in corso');assert.equal(l.recs.length,n);p.click('lend');await p.wait(100);assert.equal(p.w.VoiceLoud.rs.run,null);done(p)});
+
+// --- importazione di audio e video ---
+const imp=(p,id,name,o={})=>{const f=Object.assign(new p.w.Blob(['x'],{type:o.type||'audio/mpeg'}));Object.defineProperty(f,'name',{value:name});if(o.size)Object.defineProperty(f,'size',{value:o.size});
+  const i=p.$(id);Object.defineProperty(i,'files',{value:[f],configurable:true});i.dispatchEvent(new p.w.Event('change'))},impV=()=>voice({...P.pulita,f0:220});
+const impAL=()=>JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1},{id:2,n:'Luca',c:1}],les:[]}),impLes=p=>JSON.parse(p.w.localStorage.getItem('vl-allievi')).les;
+
+test('importa in Mi alleno: salva col nome del file, si apre, si elimina e viaggia nella copia di sicurezza',async()=>{
+  const p=await open();for(const id of['file','sfile','cffile'])for(const t of['audio/*','video/*','.mov','.opus'])assert.ok(p.$(id).accept.split(',').includes(t),id+' '+t);
+  p.nextFile(impV());imp(p,'file','<b>prova</b>.mp3');await p.wait(200);assert.equal(p.text('pbt'),'<b>prova</b>.mp3');assert.equal(p.text('st'),'Analisi registrazione');
+  assert.match(p.text('recs'),/<b>prova<\/b>\.mp3 importato il/);assert.match(p.$('recs').querySelector('a').download,/\.mp3$/);
+  const c=await p.w.VoiceLoud.backup.make();assert.equal(c.recs[0].nome,'<b>prova</b>.mp3');
+  const q=await open();await q.w.VoiceLoud.backup.restore(c);assert.match(q.text('recs'),/prova.*importato il/);done(q);
+  p.click('stop');const del=()=>p.$('recs').querySelector('[data-d]').click();del();del();await p.wait(50);assert.match(p.text('recs'),/Nessuna registrazione/);done(p)});
+
+test('importa: file troppo grande, troppo corto o illeggibile non lasciano nulla, e una registrazione in corso non si ferma',async()=>{
+  const p=await open();p.nextFile(impV());imp(p,'file','film.mkv',{type:'video/x-matroska',size:4e8});await p.wait(100);assert.match(p.text('immsg'),/troppo grande/);
+  p.nextFile(new Float32Array(4800));imp(p,'file','a.wav');await p.wait(100);assert.match(p.text('immsg'),/troppo corto/);
+  p.st.decodeFails=true;imp(p,'file','a.amr');await p.wait(100);assert.match(p.text('immsg'),/Non riesco a leggere/);p.st.decodeFails=false;assert.equal(p.$('recs').querySelector('.rrow'),null);
+  p.mic(impV());p.click('rec');await p.wait(200);p.nextFile(impV());imp(p,'file','base.mp3');await p.wait(200);assert.match(p.text('immsg'),/Importato: base\.mp3/);assert.match(p.text('rec'),/Ferma/,'continua a registrare');assert.equal(p.$('pb').hidden,true);
+  p.click('rec');await p.wait(100);assert.equal(p.$('recs').querySelectorAll('.rrow').length,2);done(p)});
+
+test('importa in Insegno: va all\'allievo scelto all\'inizio, mai ad Aldo, e sparisce con conferma',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}}),q=s=>p.d.querySelector(s);p.click('ar-lezioni');q('[data-al="1"]').click();
+  p.nextFile(impV());imp(p,'sfile','frase <i>.mp4',{type:'video/mp4'});await p.wait(200);let l=impLes(p);assert.equal(l.length,1);assert.equal(l[0].al,1);assert.equal(l[0].recs.length,1);assert.equal(l[0].imp[0].n,'frase <i>.mp4');
+  assert.equal(p.w.VoiceLoud.scr,'act');assert.match(p.text('ltit'),/^Audio importato il/);assert.match(p.text('limp'),/frase <i>\.mp4/);q('#limp [data-i]').click();await p.wait(100);assert.equal(p.text('st'),'Analisi registrazione');
+  p.w.VoiceLoud.go('stu');assert.match(p.text('lpast'),/audio importato: frase/);
+  // Allievo cambiato mentre il file si apre: resta al primo e non si apre la scheda sbagliata.
+  imp(p,'sfile','due.mp3');p.$('lsel').value='2';p.$('lsel').onchange();await p.wait(200);l=impLes(p);assert.equal(l.length,2);assert.ok(l.every(x=>x.al===1));assert.equal(p.w.VoiceLoud.scr,'stu');
+  p.$('lsel').value='1';p.$('lsel').onchange();q('#lpast [data-l]').click();q('#limp [data-k]').click();await p.wait(30);assert.equal(impLes(p).length,2,'serve la conferma');q('#limp [data-k]').click();await p.wait(50);assert.equal(impLes(p).length,1);assert.equal(p.w.VoiceLoud.scr,'stu');
+  p.w.VoiceLoud.setArea('studio');await p.wait(50);assert.match(p.text('recs'),/Nessuna registrazione/);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{},'niente nei progressi di Aldo');done(p)});
+
+test('importa durante una lezione: si aggiunge alla lezione senza fermarla',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}});p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();p.mic(impV());p.click('lgo');await p.wait(300);
+  p.nextFile(impV());imp(p,'file','casa.m4a');await p.wait(200);const l=impLes(p);assert.equal(l.length,1);assert.equal(l[0].imp.length,1);assert.equal(l[0].recs.length,2);assert.match(p.text('limp'),/casa\.m4a/);assert.ok(p.w.VoiceLoud.trk,'la lezione registra ancora');assert.equal(p.$('pb').hidden,true);
+  p.click('lend');await p.wait(150);assert.match(p.text('limp'),/casa\.m4a/);assert.equal(impLes(p)[0].recs.length,2);done(p)});
