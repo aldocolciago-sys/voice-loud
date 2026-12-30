@@ -132,7 +132,7 @@ test('taratura: troppo poca voce non viene salvata',async()=>{
 test('registrazione da file: analisi, riascolta, fine e file illeggibile',async()=>{
   const p=await open({fileMs:2000});p.nextFile(voice({...P.pulita,f0:196}));
   const inp=p.$('file');Object.defineProperty(inp,'files',{value:[new p.w.Blob(['x'])]});inp.dispatchEvent(new p.w.Event('change'));
-  await p.wait(1500);assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.text('nn'),'Sol2');assert.equal(p.$('replay').hidden,false);
+  await anFine(p);assert.match(p.text('anbig'),/Sol2/);p.click('anplay');await p.wait(1500);assert.equal(p.text('st'),'Analisi registrazione');assert.equal(p.text('nn'),'Sol2');assert.equal(p.$('replay').hidden,false);
   await p.wait(900);assert.equal(p.text('st'),'Registrazione finita');
   p.click('replay');await p.wait(800);assert.equal(p.text('st'),'Analisi registrazione');p.click('stop');assert.equal(p.text('st'),'Fermo');
   p.st.decodeFails=true;inp.dispatchEvent(new p.w.Event('change'));await p.wait(100);assert.match(p.text('msg'),/Non riesco a leggere/);done(p)});
@@ -324,7 +324,9 @@ test('esercizi: senza microfono spiega che serve',async()=>{
   const p=await open({mic:'deny'});p.click('xgo');await p.wait(100);assert.match(p.text('xinfo'),/serve il microfono/);assert.equal(p.w.VoiceLoud.ex,null);done(p)});
 
 // ---------- riascolto sincronizzato ----------
-const fileIn=(p,x)=>{p.nextFile(x);const inp=p.$('file');Object.defineProperty(inp,'files',{value:[new p.w.Blob(['x'])],configurable:true});inp.dispatchEvent(new p.w.Event('change'))};
+const fileIn=(p,x)=>{p.nextFile(x);const inp=p.$('file');Object.defineProperty(inp,'files',{value:[new p.w.Blob(['x'])],configurable:true});inp.dispatchEvent(new p.w.Event('change'));
+  // Dopo l'importazione si apre l'analisi: la chiudo e ascolto il file col pulsante Riascolta.
+  const t=setInterval(()=>{if(p.$('anp').hidden)return;clearInterval(t);p.click('anclose');p.click('replay')},10)};
 const clickAt=(p,id,x)=>p.$(id).dispatchEvent(new p.w.MouseEvent('click',{clientX:x,bubbles:true}));
 test('riascolto: la registrazione salva nota, volume e distorsione 20 volte al secondo',async()=>{
   const p=await open({fileMs:3000});p.mic(voice({...P.pulita220,secs:4}));p.click('rec');await p.wait(2500);
@@ -360,7 +362,8 @@ test('riascolto: file o registrazione senza dati salvati, il grafico si costruis
   assert.equal(p.$('pb').hidden,false);assert.match(p.text('pbsum'),/non ha i dati di analisi salvati/);
   const tr=p.w.VoiceLoud.player.track,got=tr.m.filter(v=>v!=null);assert.ok(tr.live&&got.length>10,'campioni raccolti ascoltando '+got.length);
   assert.ok(got.every(v=>Math.abs(v-48)<.3),'Do2');assert.ok(tr.d.filter(v=>v>50).length>got.length/2,'distorsione raccolta');
-  assert.match(p.text('pbnow'),/Do2 .* distorta/);done(p)});
+  // La distorsione di questa voce oscilla intorno alla soglia (46–62%): aspetto un punto in cui la supera.
+  for(let i=0;i<20&&!/distorta/.test(p.text('pbnow'));i++)await p.wait(20);assert.match(p.text('pbnow'),/Do2 .* distorta/);done(p)});
 
 // ---------- storico dei progressi ----------
 const D0=new Date(2026,11,16,20,0,0);
@@ -1334,9 +1337,14 @@ const imp=(p,id,name,o={})=>{const f=Object.assign(new p.w.Blob(['x'],{type:o.ty
   const i=p.$(id);Object.defineProperty(i,'files',{value:[f],configurable:true});i.dispatchEvent(new p.w.Event('change'))},impV=()=>voice({...P.pulita,f0:220});
 const impAL=()=>JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1},{id:2,n:'Luca',c:1}],les:[]}),impLes=p=>JSON.parse(p.w.localStorage.getItem('vl-allievi')).les;
 
+// Aspetta che l'analisi completa sia pronta.
+const anFine=async p=>{for(let i=0;i<300&&!p.$('anbig');i++)await p.wait(50);assert.ok(p.$('anbig'),'analisi non pronta: '+p.text('anwt')+p.text('anmsg'))};
+const cat=(...a)=>{const o=new Float32Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+
+
 test('importa in Mi alleno: salva col nome del file, si apre, si elimina e viaggia nella copia di sicurezza',async()=>{
   const p=await open();for(const id of['file','sfile','cffile'])for(const t of['audio/*','video/*','.mov','.opus'])assert.ok(p.$(id).accept.split(',').includes(t),id+' '+t);
-  p.nextFile(impV());imp(p,'file','<b>prova</b>.mp3');await p.wait(200);assert.equal(p.text('pbt'),'<b>prova</b>.mp3');assert.equal(p.text('st'),'Analisi registrazione');
+  p.nextFile(impV());imp(p,'file','<b>prova</b>.mp3');await anFine(p);assert.equal(p.text('ant'),'<b>prova</b>.mp3');assert.equal(p.$('anp').hidden,false,'si apre subito l\'analisi, senza ascoltare');assert.equal(p.st.starts.length,0);p.click('anplay');await p.wait(50);assert.equal(p.text('pbt'),'<b>prova</b>.mp3');assert.equal(p.text('st'),'Analisi registrazione');
   assert.match(p.text('recs'),/<b>prova<\/b>\.mp3 importato il/);assert.match(p.$('recs').querySelector('a').download,/\.mp3$/);
   const c=await p.w.VoiceLoud.backup.make();assert.equal(c.recs[0].nome,'<b>prova</b>.mp3');
   const q=await open();await q.w.VoiceLoud.backup.restore(c);assert.match(q.text('recs'),/prova.*importato il/);done(q);
@@ -1363,3 +1371,43 @@ test('importa durante una lezione: si aggiunge alla lezione senza fermarla',asyn
   const p=await open({storage:{'vl-allievi':impAL()}});p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();p.mic(impV());p.click('lgo');await p.wait(300);
   p.nextFile(impV());imp(p,'file','casa.m4a');await p.wait(200);const l=impLes(p);assert.equal(l.length,1);assert.equal(l[0].imp.length,1);assert.equal(l[0].recs.length,2);assert.match(p.text('limp'),/casa\.m4a/);assert.ok(p.w.VoiceLoud.trk,'la lezione registra ancora');assert.equal(p.$('pb').hidden,true);
   p.click('lend');await p.wait(150);assert.match(p.text('limp'),/casa\.m4a/);assert.equal(impLes(p)[0].recs.length,2);done(p)});
+
+// --- analisi completa ---
+test('analisi: estensione, note con durata, punto più alto, frasi e volume di un file noto, senza ascoltarlo',async()=>{
+  const p=await open(),n=(m,secs,o={})=>voice({...P.pulita,f0:hz(m),secs,...o});
+  p.nextFile(cat(silence(.5),n(48,2),n(52,1),silence(.8),n(57,1.5),silence(.5)));imp(p,'file','scala.mp3');await anFine(p);const o=p.w.VoiceLoud.an.res.o;
+  assert.deepEqual([...o.range],[48,57]);assert.deepEqual(Array.from(o.notes,x=>x.n),[57,52,48]);assert.ok(Math.abs(o.notes[2].t-2)<.3,'Do2 '+o.notes[2].t);assert.ok(Math.abs(o.notes[0].a-4.3)<.3,'La2 a '+o.notes[0].a);
+  assert.equal(o.ph,2);assert.ok(Math.abs(o.pl[1]-3)<.3);assert.ok(o.dev<=5);assert.equal(o.vib,null);assert.equal(o.noisy,false);assert.ok(Math.abs(o.pk- -14)<1,'picco vero del file: '+o.pk);
+  const t=p.text('anout');assert.match(t,/EstensioneDo2–La2/);assert.match(t,/9 semitoni/);assert.match(t,/Più alta: La2/);assert.match(t,/Nessuna distorsione/);assert.equal(p.$('annote').children.length,3);
+  assert.equal(p.st.starts.length,0,'nessun ascolto');assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});
+  p.$('anout').querySelector('[aria-label^="Ascolta la nota più alta"]').click();await p.wait(50);assert.ok(Math.abs(p.st.starts[0]-4.2)<.4,'parte da '+p.st.starts[0]);assert.equal(p.$('anp').hidden,false);assert.ok(p.w.VoiceLoud.player.until>4);
+  p.$('can').dispatchEvent(new p.w.MouseEvent('click',{clientX:197,bubbles:true}));await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-3.15)<.2,'tocco a metà: '+p.st.starts.at(-1));
+  p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.match(p.text('anbig'),/C3–A3/);p.click('anclose');assert.equal(p.$('anp').hidden,true);assert.match(p.text('recs'),/Do2–La2/,'l\'estensione compare anche nell\'elenco');done(p)});
+
+test('analisi: timbri con la parte di tempo e il tratto da riascoltare, vibrato, e voce spostata rispetto al La 440',async()=>{
+  const p=await open();p.nextFile(cat(voice({...P.overdrive,secs:4}),silence(.6),voice({...P.distorta,secs:4})));imp(p,'file','a.mp3');await anFine(p);let o=p.w.VoiceLoud.an.res.o;
+  assert.equal(o.ty.c[0].k,'overdrive');const d=o.ty.d[0];assert.ok(d&&d.p>=30&&d.p<=60,'distorsione '+JSON.stringify(d));assert.ok(d.a>4.4&&d.a<6.2,'inizia a '+d.a);assert.ok(p.$('anout').querySelector('[data-g=d] [data-k=dist] button'));
+  p.nextFile(voice({...P.vibrato,secs:4}));imp(p,'file','b.mp3');await p.wait(50);await anFine(p);o=p.w.VoiceLoud.an.res.o;assert.ok(o.vib&&Math.abs(o.vib.r-5.5)<.6&&o.vib.t>2,JSON.stringify(o.vib));
+  p.nextFile(cat(voice({...P.pulita,f0:hz(48.3),secs:2}),voice({...P.pulita,f0:hz(53.3),secs:2})));imp(p,'file','c.mp3');await p.wait(50);await anFine(p);o=p.w.VoiceLoud.an.res.o;assert.ok(Math.abs(o.off-30)<=4,'spostata '+o.off);assert.ok(o.dev2<=5);assert.match(p.text('anoff'),/cents sopra/);
+  p.nextFile(silence(3));imp(p,'file','d.mp3');for(let i=0;i<100&&!/non ho sentito/.test(p.text('anout'));i++)await p.wait(50);assert.match(p.text('anout'),/non ho sentito una voce/);done(p)});
+
+test('analisi: dalla registrazione appena fatta, dallo Storico e dal riascolto; si salva e si rifà solo se cambia la taratura',async()=>{
+  const p=await open();p.mic(impV());p.click('rec');await p.wait(200);p.click('pban');assert.equal(p.$('anlast').hidden,true);const x=impV();p.nextFile(x);p.click('rec');await p.wait(100);assert.equal(p.$('anlast').hidden,false);
+  p.click('anlast');await anFine(p);assert.match(p.text('anbig'),/La2–La2/);const a=p.w.VoiceLoud.an.res;p.click('anclose');
+  p.click('hbtn');p.$('recs').querySelector('[data-an]').click();await p.wait(10);assert.equal(p.w.VoiceLoud.an.res,a,'già pronta, senza ricalcolo');p.w.document.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(p.$('anp').hidden,true);assert.equal(p.$('histp').hidden,false,'torna allo Storico');
+  p.$('recs').querySelector('[data-a]').click();await p.wait(200);assert.equal(p.$('pban').hidden,false);p.click('pban');await p.wait(50);assert.equal(p.$('anp').hidden,false);assert.equal(p.w.VoiceLoud.an.res,a);p.click('hbtn');assert.equal(p.$('anp').hidden,true);assert.equal(p.$('histp').hidden,false);
+  p.w.VoiceLoud.train.belt=[1,1,1,1,1,1,1,1,1];p.$('recs').querySelector('[data-an]').click();await anFine(p);assert.notEqual(p.w.VoiceLoud.an.res,a,'taratura cambiata: si rifà');
+  // Con una registrazione in corso l'analisi non parte e la registrazione non si ferma.
+  p.click('anclose');p.click('rec');await p.wait(150);p.$('recs').querySelector('[data-an]').click();await p.wait(50);assert.equal(p.$('anp').hidden,true);assert.match(p.text('rec'),/Ferma/);assert.match(p.text('msg'),/Ferma prima/);done(p)});
+
+test('analisi: chiudere a metà ferma il calcolo, e lo stato dal vivo non cambia; un file illeggibile lo dice',async()=>{
+  const p=await open();p.click('ar-studio');p.d.querySelector('#m-al [data-act=prog]').click();p.nextFile(voice({...P.pulita,secs:8}));imp(p,'file','lungo.mp3');for(let i=0;i<40&&p.$('anw').hidden;i++)await p.wait(10);await p.wait(60);assert.equal(p.w.VoiceLoud.sr,48000);assert.equal(p.w.VoiceLoud.S.voiced,false);
+  p.click('anclose');await p.wait(300);assert.equal(p.w.VoiceLoud.an.res,null);assert.equal(p.$('anout').innerHTML,'');p.st.decodeFails=true;p.$('recs').querySelector('[data-an]').click();await p.wait(50);assert.match(p.text('anmsg'),/non riesce a leggere/);assert.equal(p.$('anw').hidden,true);
+  p.w.VoiceLoud.up();assert.equal(p.$('anp').hidden,true,'uscendo si chiude');done(p)});
+
+test('analisi in Insegno: audio importati e lezioni registrate, con la voce dell\'allievo e mai nei dati di Aldo',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}}),q=s=>p.d.querySelector(s);p.click('ar-lezioni');q('[data-al="1"]').click();p.mic(impV());p.click('lgo');await p.wait(300);
+  p.nextFile(impV());imp(p,'file','casa.m4a');await p.wait(200);assert.equal(q('#limp [data-an]'),null,'durante la lezione no');assert.equal(q('#recs [data-an]'),null);p.click('lend');await p.wait(150);
+  assert.equal(p.$('anlast').hidden,true);const b=p.d.querySelectorAll('#limp [data-an]');assert.equal(b.length,2,'importato e registrazione');assert.match(p.text('limp'),/Registrazione delle \d\d:\d\d/);
+  b[1].click();await p.wait(30);await anFine(p);assert.match(p.text('anbig'),/La2/);p.click('anplay');await p.wait(50);p.click('pban');await p.wait(50);assert.equal(p.$('anp').hidden,false);
+  p.w.VoiceLoud.go('stu');assert.equal(p.$('anp').hidden,true);p.w.VoiceLoud.setArea('studio');await p.wait(50);assert.match(p.text('recs'),/Nessuna registrazione/);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});done(p)});

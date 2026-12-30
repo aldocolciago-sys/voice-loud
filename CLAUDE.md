@@ -36,6 +36,11 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - `importa` decide a chi va il file prima di leggerlo. In Insegno va all'allievo: `imp` nella lezione (`{r,n,d}`), `solo` se la scheda è nata solo per quel file. Le registrazioni importate hanno il campo `nome`.
 - I file in `tests/media` sono fatti con ffmpeg dalla voce sintetica. I test dell'importazione vogliono Chrome vero (`CHROME_PATH`, anche su GitHub Actions): il Chromium di Playwright può non avere il codec AAC. Provato solo in Chrome: Safari non è mai stato provato.
 
+## Analisi completa
+- Pannello `#anp`, modulo prima della copia di sicurezza in `index.html` (`VoiceLoud.an`), aperto con `anHook.open(registrazione)`: dai pulsanti Analisi (Storico, scheda dell'allievo, riascolto), da `#anlast` dopo una registrazione, e da solo dopo un'importazione in Mi alleno. Mai durante una lezione o mentre si registra.
+- `calc` usa la stessa `ana` del Confronto e gli stessi punteggi dal vivo (`scores`, `tyOn`); `tagger` ripete finestra e tenuta di `settle`: se cambiano lì vanno cambiate anche qui. Le note tenute seguono la regola di `tsum`.
+- Il risultato resta nella registrazione (campo `an`: `k` impronta della taratura, `t` dati lungo il tempo, `o` misure) e si rifà se `k` cambia; se cambia il calcolo aumenta `VER`. Non viaggia nella copia di sicurezza. Massimo 10 minuti (`AU.max`). `trkOf(r)` dà i dati lungo il tempo da mostrare.
+
 ## Confronto con un riferimento
 - Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
 - La versione cantata resta in memoria. I riferimenti salvati stanno nell'archivio `recs` con il campo `ref` (nome): `allRecs()` li esclude, `rawRecs()` no.

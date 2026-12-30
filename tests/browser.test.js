@@ -229,8 +229,9 @@ test('telefono: riscaldamento, percorso e squillo con il microfono vero, senza s
 
 test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto di H1 e di F1',async()=>{
   const {pg,ctx,errs}=await page(390,844,true);
-  await storico(pg);await pg.setInputFiles('#file',path.join(tmp,'a3.wav'));await pg.waitForFunction(()=>!document.getElementById('pb').hidden);
+  await storico(pg);await pg.setInputFiles('#file',path.join(tmp,'a3.wav'));await pg.waitForSelector('#anbig');await pg.click('#anplay');await pg.waitForFunction(()=>!document.getElementById('pb').hidden);
   await pg.click('#pbdx');await pg.waitForFunction(()=>window.VoiceLoud.dx.model,null,{timeout:15000});
+  assert.equal(await pg.evaluate(()=>document.getElementById('anp').hidden&&document.getElementById('histp').hidden),true,'Scomponi porta alle armoniche');
   const m=await pg.evaluate(()=>{const m=window.VoiceLoud.dx.model;return{f:m.fmed,fs:m.fs,K:m.Kmax,F:[...m.fmeds]}});
   assert.ok(Math.abs(m.f/220-1)<.01,'nota '+m.f);assert.ok(m.fs===24000||m.fs===22050,'metà della frequenza del browser: '+m.fs);assert.ok(Math.abs(m.F[0]/700-1)<.15,'F1 '+m.F[0]);
   assert.match(await pg.textContent('#dxnow'),/Nota media La2/);
@@ -364,9 +365,9 @@ test('importa: video e audio di formati diversi si salvano come audio, si ascolt
   const {pg,ctx,errs}=await page(360,780,true);await storico(pg);
   await pg.locator('#recsec').screenshot({path:path.join(ROOT,'test-results','telefono-importa.png')});
   const L=[['video-telefono.mp4','aac'],['video-iphone.mov','aac'],['video.webm','wav'],['memo.m4a','m4a'],['memo.mp3','mp3'],['memo.aac','aac'],['memo.opus','ogg']];
-  for(const[n,ext]of L){await storico(pg);await pg.setInputFiles('#file',path.join(DATA,n));await pg.waitForFunction(n=>document.getElementById('pbt').textContent===n&&!document.getElementById('pb').hidden,n,{timeout:8000});
-    await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});assert.equal(await pg.evaluate(()=>document.getElementById('histp').hidden),true,'si vede l\'analisi');
-    await pg.click('#stop');await storico(pg);const row=pg.locator('#recs .rrow',{hasText:n});assert.equal(await row.count(),1,n);assert.match(await row.textContent(),/importato il .* · 0:04/);
+  for(const[n,ext]of L){await storico(pg);await pg.setInputFiles('#file',path.join(DATA,n));await pg.waitForSelector('#anbig');assert.equal(await pg.textContent('#ant'),n);await pg.click('#anplay');await pg.waitForFunction(n=>document.getElementById('pbt').textContent===n&&!document.getElementById('pb').hidden,n,{timeout:8000});
+    await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});assert.match(await pg.textContent('#anbig'),/EstensioneLa2–La2/,n);
+    await pg.click('#anclose');await pg.click('#stop');await storico(pg);const row=pg.locator('#recs .rrow',{hasText:n});assert.equal(await row.count(),1,n);assert.match(await row.textContent(),/importato il .* · 0:04/);
     assert.match(await row.locator('a').getAttribute('download'),new RegExp('\\.'+ext+'$'),n)}
   // Restano dopo il ricaricamento, solo come audio, e si riascoltano.
   await pg.reload();await storico(pg);await pg.waitForSelector('#recs .rrow');assert.equal(await pg.locator('#recs .rrow').count(),L.length);
@@ -384,3 +385,17 @@ test('importa: il video mandato da un allievo finisce nella sua scheda, e un vid
   await porta(pg,'studio');await storico(pg);assert.equal(await pg.locator('#recs .rrow').count(),0,'non è tra le registrazioni di Aldo');await pg.click('#hclose');
   await tab(pg,'conf');await pg.setInputFiles('#cffile',path.join(DATA,'video-iphone.mov'));await pg.waitForFunction(()=>!document.getElementById('cfgo').disabled);assert.equal(await pg.textContent('#cfname'),'video-iphone.mov');
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('analisi completa: su telefono e computer si legge senza sbordare, resta salvata e il grafico si disegna',async()=>{
+  const n=(m,secs,o={})=>voice({...P.pulita,f0:440*2**((m-69)/12),secs,...o}),parts=[n(45,1.5),n(48,1.5),n(52,1),n(55,1,P.curbing.h1?{h1:-10}:{}),new Float32Array(38400),voice({...P.overdrive,secs:2}),voice({...P.distorta,secs:2}),voice({...P.vibrato,secs:2})],x=new Float32Array(parts.reduce((a,p)=>a+p.length,0));let i=0;for(const p of parts){x.set(p,i);i+=p.length}
+  fs.writeFileSync(path.join(tmp,'brano di prova.wav'),wav(x));
+  await Promise.all([[360,780,true],[1280,800,false]].map(async([w,h,mob])=>{const {pg,ctx,errs}=await page(w,h,mob);await storico(pg);
+    await pg.setInputFiles('#file',path.join(tmp,'brano di prova.wav'));await pg.waitForSelector('#anbig',{timeout:20000});
+    assert.equal(await pg.evaluate(()=>document.getElementById('pb').hidden),true,'nessun ascolto necessario');assert.match(await pg.textContent('#anbig'),/La1–Sol2/);
+    await pg.waitForTimeout(300);assert.ok(await blank(pg,'can')>500,'grafico vuoto');
+    const o=await pg.evaluate(()=>{const p=document.getElementById('anp');return{sw:p.scrollWidth-p.clientWidth,doc:document.documentElement.scrollWidth,out:[...p.querySelectorAll('*')].filter(e=>e.offsetParent&&e.getBoundingClientRect().right>innerWidth+1).length,low:[...p.querySelectorAll('button')].filter(b=>b.offsetHeight<44).length}});
+    assert.deepEqual({sw:o.sw,out:o.out,low:o.low},{sw:0,out:0,low:0});assert.ok(o.doc<=w);
+    // Schermata di tutta la scheda, solo per guardarla.
+    await pg.addStyleTag({content:'.shot #anp{position:absolute;bottom:auto}.shot #dock,.shot #histp{visibility:hidden}'});await pg.evaluate(()=>document.documentElement.classList.add('shot'));await pg.locator('#anp').screenshot({path:path.join(ROOT,'test-results',`analisi-${w}.png`)});await pg.evaluate(()=>document.documentElement.classList.remove('shot'));
+    await pg.click('#anout [data-g=d] [data-k=dist] button');await pg.waitForFunction(()=>!document.getElementById('pb').hidden&&window.VoiceLoud.player.playing);assert.ok(await pg.isVisible('#anbig'));
+    await pg.reload();await storico(pg);await pg.click('#recs [data-an]');await pg.waitForSelector('#anbig',{timeout:700});assert.deepEqual(errs,[]);await ctx.close()}))});
