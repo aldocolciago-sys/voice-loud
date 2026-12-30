@@ -14,8 +14,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Chrome vero, già presente sul server: il Chromium di Playwright non ha il codec AAC dei video del telefono.
+      - run: google-chrome --version
       - run: npm test
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
       - uses: actions/upload-artifact@v4
         if: always()
         with:
