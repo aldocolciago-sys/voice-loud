@@ -226,7 +226,7 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 .mk{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.mk .rrow{border:0;padding:0}.hwx{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.hwx select{flex:1 1 9em}
 #comp{padding:14px;border-radius:10px;background:var(--card)}#comp h2{margin-top:0}
 
-#cfsec .file{border-color:var(--line);background:var(--card);color:var(--ink)}#cfsec h3{font-size:16px;margin:18px 0 6px}#cfref{max-width:100%}
+#cfsec .file,#simp .file{border-color:var(--line);background:var(--card);color:var(--ink)}#cfsec h3{font-size:16px;margin:18px 0 6px}#cfref{max-width:100%}
 #cfsec input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--coral)}.cfl{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}.cfl b{font-variant-numeric:tabular-nums}
 .cfe{height:90px;margin-top:10px;cursor:pointer;background:#0f1218}.cfg{height:220px;margin-top:10px;cursor:pointer;background:#0f1218}
 #cfwait{display:none}
@@ -302,7 +302,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <button class="act" data-act="resp"><span><b>Respiro</b><small id="mrs"></small></span></button>
     <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase e vedi dove cambia</small></span></button>
     <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
-    <button class="act" data-act="prog"><span><b>I miei progressi</b><small>Storico e registrazioni</small></span></button>
+    <button class="act" data-act="prog"><span><b>I miei progressi</b><small>Storico, registrazioni, importa un file</small></span></button>
   </div>
   <div id="m-in" hidden>
     <div id="stl" hidden><h3>Studenti assegnati a te</h3><p class="sample">Crea la scheda per fare lezione con loro. Lezioni e registrazioni restano solo in questo browser.</p><div id="stll"></div></div>
@@ -318,6 +318,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <div id="m-st" hidden>
     <button id="lgo" class="go">Inizia lezione</button>
     <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="srs"><span><b>Respiro</b><small id="srsx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
+    <div id="simp"><label class="file">Importa audio o video<input type="file" id="sfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"></label><p class="sample">Per una registrazione mandata dall'allievo. Di un video si tiene solo l'audio.</p></div>
     <div id="lpast"></div>
   </div>
 </div>
@@ -352,6 +353,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <p class="flag" id="lmsg" aria-live="polite"></p>
     <div id="lview" hidden>
       <div id="lcmp"></div>
+      <div id="limp"></div>
       <h3>Punti segnati</h3><div id="lmarks"></div>
       <details id="hwbox"><summary>Compiti</summary>
       <label for="hwg" class="sample">Obiettivo della settimana</label>
@@ -413,7 +415,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <p class="h">Scegli una frase da imitare, cantala e guarda dove la tua voce è diversa. Puoi cantarla nella tonalità comoda per te, anche un'ottava sopra o sotto. Al massimo 20 secondi, meglio se voce sola senza base. Tutto resta in questo browser.</p>
     <div class="cfin">
     <h3>1. Il riferimento</h3>
-    <div class="ctl"><label class="file">Apri un file audio<input type="file" id="cffile" accept="audio/*"></label><button id="cfrr" class="plain">Registra un riferimento</button><select id="cfref" aria-label="Riferimento già salvato"></select></div>
+    <div class="ctl"><label class="file">Apri un audio o un video<input type="file" id="cffile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"></label><button id="cfrr" class="plain">Registra un riferimento</button><select id="cfref" aria-label="Riferimento già salvato"></select></div>
     <div id="cfex"><label for="cfexs" class="sample">Oppure un esempio pronto</label><div class="ctl" style="margin-top:4px"><select id="cfexs"><option value="">Carico gli esempi…</option></select></div></div>
     <div id="cfe" hidden>
       <p class="res" id="cfname"></p><p class="sample" id="cfcred" hidden></p>
@@ -664,7 +666,9 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <h2 id="rech">Le tue registrazioni</h2>
     <p class="h">Restano salvate in questo browser del telefono. Riascolta mostra nella barra in basso la registrazione intera con nota, volume e distorsione, e la riga bianca segue l'ascolto: tocca il grafico per spostarti. Scarica le salva come file.</p>
     <div id="recs"></div>
-    <label class="file">Analizza un file audio<input type="file" id="file" accept="audio/*"></label>
+    <label class="file">Importa audio o video<input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"></label>
+    <p class="sample">Va bene anche un video girato col telefono: l'app prende solo l'audio e lo salva qui sopra. Il video non viene conservato.</p>
+    <p class="flag" id="immsg" aria-live="polite"></p>
   </section>
   <section id="bksec">
     <h2>Copia di sicurezza</h2>
@@ -745,7 +749,7 @@ $('mic').onclick=startMic;
 let rid=null,recDone=null,recOk=()=>{}; // rid: registrazione di una lezione
 let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
 function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
-function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}})}
+function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>res(null)}catch(e){res(null)}})}
 const rsHook={halt(){},draw(){}}; // Respiro: halt ferma l'esercizio in corso, draw ridisegna i progressi di chi canta adesso
 const mem=[],cfHook={recs(){},who(){}}; // cfHook: avvisa il confronto quando cambiano le registrazioni o chi canta
 let AL={v:1,al:[],les:[]};try{const o=JSON.parse(localStorage.getItem('vl-allievi')||'null');if(o&&Array.isArray(o.al)&&Array.isArray(o.les))AL=o}catch(e){}
@@ -791,10 +795,10 @@ async function myRecs(){const L=await allRecs(),z=lesIds();return LES?L.filter(r
 async function renderRecs(){cfHook.recs();$('rech').textContent=area==='lezioni'?'Registrazioni della lezione':'Le tue registrazioni';const L=await myRecs();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('replay').hidden=!L.length&&!fbuf;
   if(!L.length&&area==='lezioni'){$('recs').innerHTML='<p class="empty">Le registrazioni di ogni allievo sono nelle sue lezioni. Le tue sono in Mi alleno.</p>';return}
   if(!L.length){$('recs').innerHTML='<p class="empty">Nessuna registrazione. Premi "● Registra" nella barra in basso mentre canti.</p>';return}
-  $('recs').innerHTML=L.map(r=>{const u=URL.createObjectURL(r.blob);urls.push(u);const d=new Date(r.id),ext=(r.blob.type||'').includes('mp4')?'m4a':(r.blob.type||'').includes('ogg')?'ogg':'webm';
+  $('recs').innerHTML=L.map(r=>{const u=URL.createObjectURL(r.blob);urls.push(u);const d=new Date(r.id),ext=recExt(r);
     const sm=r.track?tsum(r.track):null;
-    return`<div class="rrow"><span>${fdate(d)} <small>${fdur(r.dur)}${sm&&sm.range?' · '+nname(sm.range[0])+'–'+nname(sm.range[1]):''}</small></span><button data-a="${r.id}">Riascolta</button><a href="${u}" download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
-async function playRec(r){ensureCtx();msg('Carico la registrazione…');try{fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());msg('');pbOpen('Registrazione del '+fdate(new Date(r.id)),fbuf.duration||r.dur,r.track);playFile(0);window.scrollTo({top:0,behavior:'smooth'})}catch(err){msg('Questo browser non riesce a rileggere la registrazione. Prova a scaricarla.')}}
+    return`<div class="rrow"><span>${r.nome?esc(r.nome)+' <small>importato il '+fdate(d)+' · ':fdate(d)+' <small>'}${fdur(r.dur)}${sm&&sm.range?' · '+nname(sm.range[0])+'–'+nname(sm.range[1]):''}</small></span><button data-a="${r.id}">Riascolta</button><a href="${u}" download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
+async function playRec(r){ensureCtx();msg('Carico la registrazione…');try{fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());msg('');pbOpen(recName(r),fbuf.duration||r.dur,r.track);playFile(0);window.scrollTo({top:0,behavior:'smooth'})}catch(err){msg('Questo browser non riesce a rileggere la registrazione. Prova a scaricarla.')}}
 $('recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const L=await myRecs();
   if(b.dataset.a){const r=L.find(x=>x.id==b.dataset.a);if(r){histShow(false);playRec(r)}}
   if(b.dataset.d){if(b.dataset.sure){const id=+b.dataset.d;if(db)await tx('readwrite',st=>st.delete(id));else mem.splice(mem.findIndex(x=>x.id===id),1);renderRecs()}else{b.dataset.sure=1;b.textContent='Conferma eliminazione'}}};
@@ -811,8 +815,64 @@ $('rec').onclick=async()=>{if(mr&&mr.state!=='inactive'){mr.stop();return}
   mr.start(1000);rt0=performance.now();trk={dt:.05,m:[],db:[],d:[],l:[],s:[],p:[]};if(LES){rid=Date.now();LES.recs.push(rid);lSave()}recDone=new Promise(r=>recOk=r);$('rec').classList.add('on');$('rec').textContent='■ Ferma 0:00';rtim=setInterval(()=>$('rec').textContent='■ Ferma '+fdur((performance.now()-rt0)/1000),500)};
 idb().then(d=>{db=d;renderRecs()});
 $('stop').onclick=stop;$('replay').onclick=async()=>{if(fbuf){if(!P)pbOpen('Ultimo ascolto',fbuf.duration,null);playFile(0);return}const L=await myRecs();if(L.length)playRec(L[0])};
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;ensureCtx();msg('Carico il file…');
-  try{fbuf=await ctx.decodeAudioData(await f.arrayBuffer());msg('');pbOpen(f.name||'File audio',fbuf.duration,null);playFile(0)}catch(err){msg('Non riesco a leggere questo file audio. Prova un formato MP3, WAV o M4A.')}};
+// --- importazione di audio e video registrati altrove ---
+// Di un video MP4/MOV si leggono solo l'indice e i pezzi di audio, senza caricare le immagini in memoria: un video del telefono può pesare gigabyte.
+// L'audio AAC viene copiato così com'è (stessi byte, con l'intestazione ADTS), senza ricomprimerlo.
+const AU={max:600,big:150e6}; // secondi presi da un file lungo; byte oltre i quali un file non si apre intero
+const recName=r=>r.nome||'Registrazione del '+fdate(new Date(r.id));
+function recExt(r){const t=r.blob.type||'',n=/\.(m4a|mp3|wav|aac|ogg|oga|opus|flac|webm)$/i.exec(r.nome||'');
+  return/mp4|m4a/.test(t)?'m4a':/aac/.test(t)?'aac':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/flac/.test(t)?'flac':/ogg|opus/.test(t)?'ogg':n?n[1].toLowerCase():'webm'}
+const b4=(d,o)=>String.fromCharCode(d.getUint8(o),d.getUint8(o+1),d.getUint8(o+2),d.getUint8(o+3));
+function mp4Kids(d){const L=[];for(let p=0;p+8<=d.byteLength;){let n=d.getUint32(p),z=8;if(n===1){n=Number(d.getBigUint64(p+8));z=16}else if(!n)n=d.byteLength-p;if(n<z||p+n>d.byteLength)break;L.push([b4(d,p+4),new DataView(d.buffer,d.byteOffset+p+z,n-z)]);p+=n}return L}
+const mp4Box=(d,...k)=>k.reduce((x,t)=>x&&(mp4Kids(x).find(b=>b[0]===t)||[])[1],d);
+const AFS=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];
+// Configurazione AAC dentro stsd > mp4a > esds (nei MOV sta in un livello in più, per questo si cerca il nome).
+function mp4Aac(d){if(d.byteLength<16||b4(d,12)!=='mp4a')return null;let p=16;while(p+8<d.byteLength&&b4(d,p)!=='esds')p++;p+=8;if(p>=d.byteLength)return null;
+  const len=()=>{let n=0,c;do{c=d.getUint8(p++);n=n<<7|c&127}while(c&128);return n};
+  if(d.getUint8(p++)!==3)return null;len();p+=3;if(d.getUint8(p++)!==4)return null;len();if(d.getUint8(p)!==0x40)return null;p+=13;if(d.getUint8(p++)!==5)return null;len();
+  let bit=0;const bits=n=>{let v=0;for(;n--;bit++)v=v<<1|d.getUint8(p+(bit>>3))>>7-(bit&7)&1;return v};
+  let o=bits(5);const f=bits(4),c=bits(4);if(f>12)return null;if(o===5||o===29){if(bits(4)===15)bits(24);o=bits(5)}
+  return o>=1&&o<=4&&c>=1&&c<=7?{o,f,c}:null}
+// null = non è un MP4/MOV leggibile; altrimenti v = c'è un video, a = c'è un audio, blob = l'audio estratto (null se non è AAC), cut = file più lungo del limite.
+async function mp4Audio(f){const rd=async(a,b)=>new DataView(await f.slice(a,b).arrayBuffer()),h=await rd(0,12);if(h.byteLength<12||!/^(ftyp|moov|mdat|wide|free|skip)$/.test(b4(h,4)))return null;
+  let m=null;for(let p=0,k=0;p+16<=f.size&&k<1000;k++){const d=await rd(p,p+16);let n=d.getUint32(0),z=8;if(n===1){n=Number(d.getBigUint64(8));z=16}else if(!n)n=f.size-p;if(n<z)break;if(b4(d,4)==='moov'){if(n>64e6)return null;m=await rd(p+z,p+n);break}p+=n}
+  if(!m)return null;const R={v:false,a:false,blob:null,cut:false};
+  for(const[t,k]of mp4Kids(m)){if(t!=='trak')continue;const hd=mp4Box(k,'mdia','hdlr'),ty=hd&&b4(hd,8);if(ty==='vide')R.v=true;if(ty!=='soun')continue;R.a=true;if(R.blob)continue;
+    const st=mp4Box(k,'mdia','minf','stbl'),g=n=>st&&mp4Box(st,n),sd=g('stsd'),sz=g('stsz'),sc=g('stsc'),c32=g('stco'),co=c32||g('co64'),A=sd&&mp4Aac(sd);if(!A||!sz||!sc||!co)continue;
+    const N=sz.getUint32(8),fix=sz.getUint32(4),lim=Math.ceil(AU.max*AFS[A.f]/1024),nc=co.getUint32(4),ns=sc.getUint32(4),C=[];let i=0,e=0;
+    for(let c=0;c<nc&&i<N&&i<lim;c++){while(e+1<ns&&sc.getUint32(8+12*(e+1))<=c+1)e++;const L=[];let q=0;for(let j=sc.getUint32(12+12*e);j-->0&&i<N&&i<lim;i++){const x=fix||sz.getUint32(12+4*i);L.push(x);q+=x}C.push({o:c32?co.getUint32(8+4*c):Number(co.getBigUint64(8+8*c)),L,q})}
+    if(!i)continue;const out=[],one=async c=>{const x=new Uint8Array(await f.slice(c.o,c.o+c.q).arrayBuffer());if(x.length!==c.q)throw new Error('file incompleto');const y=new Uint8Array(c.q+7*c.L.length);let a=0,b=0;
+      for(const n of c.L){const l=n+7;y.set([255,241,A.o-1<<6|A.f<<2|A.c>>2,(A.c&3)<<6|l>>11,l>>3&255,(l&7)<<5|31,252],b);y.set(x.subarray(a,a+n),b+7);a+=n;b+=l}return y};
+    for(let j=0;j<C.length;j+=16)out.push(...await Promise.all(C.slice(j,j+16).map(one)));
+    R.blob=new Blob(out,{type:'audio/aac'});R.cut=i<N}
+  return R.v||R.a?R:null}
+const auErr=t=>Object.assign(new Error(t),{it:t}),auMsg=e=>e&&e.it||'Non riesco a leggere l\'audio di questo file. Prova con MP3, WAV o M4A, oppure con un video MP4 o MOV.';
+const auCut=a=>a.cut?' Il file è lungo: ho preso i primi '+AU.max/60+' minuti.':'';
+// Da qualsiasi file audio o video: buf = audio pronto da ascoltare, blob = audio da salvare (mai le immagini).
+async function audioOf(f){ensureCtx();const dec=async b=>ctx.decodeAudioData(await b.arrayBuffer());let m=null;try{m=await mp4Audio(f)}catch(e){}
+  if(m&&!m.a)throw auErr('In questo video non c\'è audio.');const vid=!!(m&&m.v)||/^video\//.test(f.type||'');
+  if(m&&m.blob&&(vid||m.cut||f.size>AU.big))try{return{buf:await dec(m.blob),blob:m.blob,cut:m.cut}}catch(e){}
+  if(f.size>AU.big)throw auErr('Questo file è troppo grande per il browser. Taglialo, oppure esportalo come M4A, MP3 o video MP4.');
+  const buf=await dec(f);if(!vid)return{buf,blob:new Blob([f],{type:f.type||''}),cut:false};
+  const n=buf.numberOfChannels||1,x=Float32Array.from(buf.getChannelData(0));for(let c=1;c<n;c++){const y=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=y[i]}if(n>1)for(let i=0;i<x.length;i++)x[i]/=n;
+  return{buf,blob:new Blob([wavOf(x,buf.sampleRate||48000)],{type:'audio/wav'}),cut:false}}
+// Dove finisce l'audio importato si decide subito, non a lettura finita: nel frattempo chi canta può cambiare.
+let imBusy=false;async function importa(f,say){if(!f)return;if(imBusy){say('Sto ancora leggendo un altro file.');return}
+  const st=altrui()?LES?LES.al:LV0?LV0.al:+$('lsel').value||0:null,to=st?LES||LV0:null,from=scr;if(st===0){say('Scegli prima un allievo.');return}
+  imBusy=true;say('Preparo l\'audio…');
+  try{const a=await audioOf(f),dur=a.buf.duration||0;if(!(dur>.3))throw auErr('Questo audio è troppo corto.');
+    if(st&&!AL.al.some(x=>x.id===st))return;
+    const r={id:Date.now(),dur,blob:a.blob,track:null,nome:(f.name||'File audio').slice(0,80)},ok=!db||await tx('readwrite',s=>s.put(r))!=null;if(!db)mem.push(r);
+    if(!ok)throw auErr('Non c\'è abbastanza spazio nel browser per salvare questo audio. Elimina qualche registrazione e riprova.');
+    let l=null;if(st){l=to&&AL.les.includes(to)?to:{id:r.id,al:st,recs:[],marks:[],hw:{g:'',x:[],m:null},solo:1};if(!AL.les.includes(l))AL.les.push(l);l.recs.push(r.id);(l.imp=l.imp||[]).push({r:r.id,n:r.nome,d:dur});lSave();lPast()}
+    renderRecs();const fine='Importato: '+r.nome+' ('+fdur(dur)+').'+auCut(a);say(fine);
+    // Mai interrompere una registrazione, né far partire l'audio se intanto si è cambiato schermo o allievo.
+    if(mr&&mr.state!=='inactive'||LES||scr!==from){if(l&&l===LV0)lDraw();return}
+    if(!st){if(altrui())return;histShow(false);fbuf=a.buf;pbOpen(r.nome,dur,null);playFile(0);msg(fine);return}
+    if(+$('lsel').value!==st)return;histShow(false);lOpen(l);act('lezione');lmsg(fine)}
+  catch(e){say(auMsg(e))}finally{imBusy=false}}
+$('file').onchange=e=>{const f=e.target.files[0];importa(f,t=>{$('immsg').textContent=t;msg(t)});e.target.value=''};
+$('sfile').onchange=e=>{const f=e.target.files[0];importa(f,lmsg);e.target.value=''};
 // --- riascolto: dati di analisi salvati con la registrazione e sincronizzati con l'audio ---
 let trk=null,P=null;
 function trkSet(T,i){T.m[i]=S.voiced&&S.m!=null?Math.round(S.m*100)/100:null;T.db[i]=Math.round(S.db);T.d[i]=S.voiced?Math.round(S.dist*100):0;T.l[i]=Math.round((S.load||0)*100);if(T.s){T.s[i]=S.voiced?Math.round(S.tw*100):0;T.p[i]=S.voiced?Math.round((S.press||0)*100):0}}
@@ -1695,7 +1755,7 @@ function lSel(){const v=$('lsel').value;$('lsel').innerHTML=AL.al.length?AL.al.m
   if(AL.al.some(a=>a.id==v))$('lsel').value=v;$('lgo').disabled=!AL.al.length;if(!AL.al.length)$('ladd').open=true;lPast();menus()}
 function lPast(){const a=AL.al.find(x=>x.id==$('lsel').value);if(!a){$('lpast').innerHTML='';return}
   const L=AL.les.filter(l=>l.al===a.id).sort((x,y)=>y.id-x.id);
-  $('lpast').innerHTML=`<h3>Lezioni di ${esc(a.n)}</h3>`+(L.length?L.map(l=>`<div class="rrow"><span>${fdate(new Date(l.id))} <small>${l.marks.length} ${l.marks.length===1?'punto segnato':'punti segnati'}${l.hw.g?' · '+esc(l.hw.g):''}</small></span><button data-l="${l.id}">Apri</button></div>`).join(''):'<p class="empty">Ancora nessuna lezione.</p>')+
+  $('lpast').innerHTML=`<h3>Lezioni di ${esc(a.n)}</h3>`+(L.length?L.map(l=>`<div class="rrow"><span>${fdate(new Date(l.id))} <small>${l.solo?'audio importato: '+esc((l.imp||[]).map(x=>x.n).join(', ')):l.marks.length+(l.marks.length===1?' punto segnato':' punti segnati')}${l.hw.g?' · '+esc(l.hw.g):''}</small></span><button data-l="${l.id}">Apri</button></div>`).join(''):'<p class="empty">Ancora nessuna lezione.</p>')+
     `<p class="sample">Consenso segnato il ${new Date(a.c).toLocaleDateString('it-IT')}.</p><button class="plain" id="ldel">Elimina allievo e tutti i suoi dati</button>`}
 $('lsel').onchange=()=>{vtAbort('Test interrotto: è cambiato chi canta.');lPast();vtShow();xinfo()};
 // Studente assegnato dall'admin (ruoli in Firestore): la scheda ricorda il suo codice utente, così non si crea due volte.
@@ -1728,9 +1788,9 @@ function lOpen(l){LV0=l;$('lview').hidden=false;$('hwbox').open=l!==LES;lmsg('')
   $('hwg').value=l.hw.g;hwVis();lDraw()}
 // Nota e velocità compaiono solo dopo aver scelto l'esercizio.
 function hwVis(){for(const r of $('hwx').children){const on=!!r.querySelector('[data-f=k]').value;r.querySelector('[data-f=st]').hidden=r.querySelector('[data-f=spd]').hidden=!on}}
-function lDraw(){const l=LV0;if(!l)return;const on=l===LES;$('ltit').textContent=(on?'Lezione in corso, ':'Lezione del ')+fdate(new Date(l.id));$('lend').hidden=!on;
+function lDraw(){const l=LV0;if(!l)return;const I=l.imp||[];$('limp').innerHTML=I.length?'<h3>Audio importati</h3>'+I.map(x=>`<div class="rrow"><span>${esc(x.n)} <small>${fdur(x.d)}</small></span><button data-i="${x.r}">Ascolta</button><button data-k="${x.r}">Elimina</button></div>`).join(''):'';const on=l===LES;$('ltit').textContent=(on?'Lezione in corso, ':l.solo?'Audio importato il ':'Lezione del ')+fdate(new Date(l.id));$('lend').hidden=!on;
   $('lmarks').innerHTML=l.marks.length?l.marks.map((m,i)=>`<div class="mk"><div class="rrow"><span><b class="tag ${m.k}">${LK[m.k]}</b> ${nname(Math.round(m.q.n))} <small>${D1(m.q.t)} s</small></span><button data-p="${i}">Ascolta</button><button data-x="${i}">Togli</button></div><input type="text" data-n="${i}" maxlength="120" placeholder="Nota" aria-label="Nota sul punto ${i+1}" value="${esc(m.n||'')}"></div>`).reverse().join(''):
-    '<p class="empty">Quando l\'allievo finisce una frase tocca Buono, Da rivedere o Prima/Dopo nella barra in basso.</p>';
+    l.solo?'<p class="empty">I punti si segnano mentre l\'allievo canta dal vivo, in una lezione.</p>':'<p class="empty">Quando l\'allievo finisce una frase tocca Buono, Da rivedere o Prima/Dopo nella barra in basso.</p>';
   const c=l.marks.map((m,i)=>[m,i]).filter(([m])=>m.k==='ok'||m.k==='dop');if(!c.some(([,i])=>i===l.hw.m))l.hw.m=c.length?c[c.length-1][1]:null;
   $('hwm').innerHTML=c.length?c.map(([m,i])=>`<option value="${i}"${i===l.hw.m?' selected':''}>${LK[m.k]} · ${nname(Math.round(m.q.n))} · ${D1(m.q.t)} s${m.n?' · '+esc(m.n):''}</option>`).join(''):'<option value="">Nessun tentativo buono segnato</option>';$('hwaud').disabled=!c.length;
   lCmp()}
@@ -1748,7 +1808,13 @@ $('lok').onclick=()=>lMark('ok');$('lriv').onclick=()=>lMark('riv');$('lpd').onc
 async function lRec(m){if(mr&&mr.state!=='inactive'){stop();if(recDone)await recDone;lBar()}return(await allRecs()).find(r=>r.id===m.r)}
 async function lPlay(m){const r=await lRec(m);if(!r){lmsg('La registrazione di questo punto non c\'è più.');return}
   try{ensureCtx();fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());pbOpen(LK[m.k]+' · '+lname(LV0),fbuf.duration||r.dur,r.track);P.rec=r.id;P.until=m.b+.2;playFile(Math.max(0,m.a-.2))}catch(e){lmsg('Questo browser non riesce a rileggere la registrazione.')}}
-$('lview').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!LV0)return;if(b.dataset.p)lPlay(LV0.marks[b.dataset.p]);
+async function lImp(b){const l=LV0,id=+(b.dataset.i||b.dataset.k);if(b.dataset.i){const r=await lRec({r:id});if(!r){lmsg('Questo audio non c\'è più.');return}lmsg('');await playRec(r);if(P)P.rec=id;return}
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma eliminazione';return}
+  if(P&&P.rec===id){stop();$('pbclose').onclick();fbuf=null}if(db)await tx('readwrite',s=>s.delete(id));else{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)}
+  l.imp=l.imp.filter(x=>x.r!==id);l.recs=l.recs.filter(x=>x!==id);
+  // Una scheda nata solo per un file importato sparisce con lui, se dentro non c'è altro.
+  if(l.solo&&!l.recs.length&&!l.marks.length&&!l.hw.g&&!l.hw.x.length){AL.les=AL.les.filter(x=>x!==l);lSave();if(LV0===l)go('stu')}else{lSave();if(LV0===l)lDraw()}renderRecs()}
+$('lview').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!LV0)return;if(b.dataset.i||b.dataset.k){lImp(b);return}if(b.dataset.p)lPlay(LV0.marks[b.dataset.p]);
   if(b.dataset.x){const i=+b.dataset.x,h=LV0.hw;if(LV0.marks[i].k==='pri'&&LV0===LES&&i===LV0.marks.length-1)lNext='pri';LV0.marks.splice(i,1);if(h.m!=null)h.m=h.m===i?null:h.m>i?h.m-1:h.m;lSave();lDraw();lBar()}});
 $('lview').addEventListener('change',e=>{const t=e.target;if(!LV0)return;if(t.dataset.n)LV0.marks[t.dataset.n].n=t.value.trim();else if(t.id==='hwm')LV0.hw.m=t.value===''?null:+t.value;else{hwRead();hwVis()}lSave();if(t.dataset.n)lDraw()});
 $('hwg').oninput=()=>{if(LV0){LV0.hw.g=$('hwg').value.trim();lSave()}};
@@ -1785,7 +1851,7 @@ $('notaz').addEventListener('change',()=>{lSel();if(LV0)lOpen(LV0);hwShow()});
 window.addEventListener('hashchange',hwHash);setInterval(()=>{if(LES)lBar()},300);
 lSel();vtShow();hwShow();show('home');hist0(true);hwHash();
 requestAnimationFrame(loop);
-window.VoiceLoud={vt:{CFG:CFGV,STEPS:VTS,type:vType,brk:vtBreak,calc:vtCalc,start:vStart,note:vNote,base:baseV,get run(){return vtr},get prof(){return vp()},get own(){return VPR}},S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,setArea,get area(){return area},get tab(){return curTab},histShow,go,up,set areaOk(f){areaOk=f;if(!f(area)&&!LES){setArea('studio');show('home')}},get scr(){return scr},lez:{from:lezFrom,has:u=>AL.al.some(a=>a.uid===u),phrase,meas,diff,hwText,hwParse,wavOf,get les(){return LES},get al(){return AL},get hw(){return HW}}};
+window.VoiceLoud={AU,audioOf,mp4Audio,recExt,vt:{CFG:CFGV,STEPS:VTS,type:vType,brk:vtBreak,calc:vtCalc,start:vStart,note:vNote,base:baseV,get run(){return vtr},get prof(){return vp()},get own(){return VPR}},S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,setArea,get area(){return area},get tab(){return curTab},histShow,go,up,set areaOk(f){areaOk=f;if(!f(area)&&!LES){setArea('studio');show('home')}},get scr(){return scr},lez:{from:lezFrom,has:u=>AL.al.some(a=>a.uid===u),phrase,meas,diff,hwText,hwParse,wavOf,get les(){return LES},get al(){return AL},get hw(){return HW}}};
 // --- scomposizione: armoniche e formanti di un tratto della registrazione, da ascoltare da sole o insieme ---
 (()=>{
 const KMAX=40,FMAX=5000,SEG=20,mel=f=>Math.log(1+f/250),imel=m=>250*(Math.exp(m)-1);
@@ -2031,13 +2097,13 @@ const refX=()=>R.x||(R.x=level(mono(R.buf,R.a,R.d),R.buf.sampleRate||48000));
 function ui(){$('cfe').hidden=!R;$('cfgo').disabled=!R&&st!=='rec'||st==='calc'||cap&&cap.k==='ref';$('cfgo').textContent=st==='pre'?'Salta l\'ascolto e canta':st==='rec'&&cap.k==='tu'?'Ferma e confronta':st==='calc'?'Confronto…':B?'Riprova la tua versione':'Canta la tua versione';
   $('cfrr').disabled=!!st&&!(cap&&cap.k==='ref');$('cfrr').textContent=cap&&cap.k==='ref'?'Ferma':'Registra un riferimento';$('cffile').disabled=$('cfref').disabled=$('cfa').disabled=$('cfd').disabled=$('cfexs').disabled=!!st;$('cfsave').disabled=$('cfdel').disabled=!!st;
   if(R){$('cfname').textContent=R.name;$('cfav').textContent=sec(R.a)+' di '+sec(R.buf.duration);$('cfdv').textContent=sec(R.d);cred();$('cfsave').hidden=altrui()||!!R.id||!!R.ex;$('cfdel').hidden=!R.id}dirty=true}
-let lt=0;async function list(){const my=++lt,L=await rawRecs(),mine=await myRecs();if(my!==lt)return;const op=r=>`<option value="${r.id}">${r.ref?esc(r.ref):'Registrazione del '+fdate(new Date(r.id))} (${fdur(r.dur)})</option>`,refs=L.filter(r=>r.ref);
+let lt=0;async function list(){const my=++lt,L=await rawRecs(),mine=await myRecs();if(my!==lt)return;const op=r=>`<option value="${r.id}">${esc(r.ref||recName(r))} (${fdur(r.dur)})</option>`,refs=L.filter(r=>r.ref);
   $('cfref').innerHTML=`<option value="">${refs.length||mine.length?'Scegli tra i salvati':'Nessun audio salvato'}</option>`+(refs.length?`<optgroup label="Riferimenti">${refs.map(op).join('')}</optgroup>`:'')+(mine.length?`<optgroup label="${altrui()?'Registrazioni della lezione':'Le tue registrazioni'}">${mine.map(op).join('')}</optgroup>`:'');
   $('cfref').value=R&&R.id&&refs.some(r=>r.id===R.id)?String(R.id):''}
 async function decode(blob){ensureCtx();return ctx.decodeAudioData(await blob.arrayBuffer())}
-$('cffile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const my=++tok;say('Carico il file…');try{const b=await decode(f);if(my!==tok)return;$('cfref').value='';setRef(b,f.name||'File audio')}catch(x){if(my===tok)say('Non riesco a leggere questo file audio. Prova un formato MP3, WAV o M4A.')}e.target.value=''};
+$('cffile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const my=++tok;say('Carico il file…');try{const a=await audioOf(f);if(my!==tok)return;$('cfref').value='';setRef(a.buf,f.name||'File audio');if(a.cut&&R&&R.buf===a.buf)say(auCut(a).trim())}catch(x){if(my===tok)say(auMsg(x))}e.target.value=''};
 $('cfref').onchange=async()=>{const id=+$('cfref').value;if(!id)return;const my=++tok,les=altrui();say('Carico la registrazione…');const r=(await rawRecs()).find(x=>x.id===id);
-  try{const b=await decode(r.blob);if(my!==tok)return;setRef(b,r.ref||'Registrazione del '+fdate(new Date(r.id)),{id:r.ref?r.id:null,les:les&&!r.ref})}catch(e){if(my===tok)say('Questo browser non riesce a rileggere la registrazione.')}};
+  try{const b=await decode(r.blob);if(my!==tok)return;setRef(b,r.ref||recName(r),{id:r.ref?r.id:null,les:les&&!r.ref})}catch(e){if(my===tok)say('Questo browser non riesce a rileggere la registrazione.')}};
 $('cfa').oninput=()=>{if(+$('cfa').value+R.d>R.buf.duration)$('cfd').value=R.buf.duration-$('cfa').value;moved()};$('cfd').oninput=moved;
 $('ccfe').onclick=e=>{if(!R||st)return;const r=$('ccfe').getBoundingClientRect();$('cfa').value=cl((e.clientX-r.left)/(r.width||1),0,1)*R.buf.duration;$('cfa').oninput()};
 $('cfsave').onclick=async()=>{if(!R||altrui()||R.id)return;const me=R,x=refX(),fs=me.buf.sampleRate||48000,r={id:Date.now(),ref:me.name,dur:me.d,blob:new Blob([wavOf(x,fs)],{type:'audio/wav'}),track:null};if(db)await tx('readwrite',s=>s.put(r));else mem.push(r);
@@ -2216,13 +2282,13 @@ const b64=buf=>{const a=new Uint8Array(buf);let t='';for(let i=0;i<a.length;i+=3
 const unb64=t=>{const x=atob(t),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a};
 const readText=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsText(f)});
 async function makeBackup(){const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('vl-'))ls[k]=localStorage.getItem(k)}
-  const recs=[];for(const r of await rawRecs())recs.push({id:r.id,...(r.ref?{ref:r.ref}:{}),dur:r.dur,track:r.track||null,type:r.blob.type||'audio/webm',audio:b64(await r.blob.arrayBuffer())});
+  const recs=[];for(const r of await rawRecs())recs.push({id:r.id,...(r.ref?{ref:r.ref}:{}),...(r.nome?{nome:r.nome}:{}),dur:r.dur,track:r.track||null,type:r.blob.type||'audio/webm',audio:b64(await r.blob.arrayBuffer())});
   return{app:'voiceloud',v:1,saved:new Date().toISOString(),ls,recs}}
 async function restoreBackup(o){if(!o||o.app!=='voiceloud'||typeof o.ls!=='object'||!Array.isArray(o.recs))throw new Error('formato');
   let nk=0,nr=0;for(const[k,v]of Object.entries(o.ls))if(k.startsWith('vl-')&&typeof v==='string'){localStorage.setItem(k,v);nk++}
   const have=new Set((await rawRecs()).map(r=>r.id));
   for(const x of o.recs){if(!x||typeof x.id!=='number'||have.has(x.id)||typeof x.audio!=='string')continue;
-    const r={id:x.id,...(typeof x.ref==='string'&&x.ref?{ref:x.ref}:{}),dur:+x.dur||0,blob:new Blob([unb64(x.audio)],{type:x.type||'audio/webm'}),track:x.track||null};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);nr++}
+    const r={id:x.id,...(typeof x.ref==='string'&&x.ref?{ref:x.ref}:{}),...(typeof x.nome==='string'&&x.nome?{nome:x.nome}:{}),dur:+x.dur||0,blob:new Blob([unb64(x.audio)],{type:x.type||'audio/webm'}),track:x.track||null};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);nr++}
   await renderRecs();return{nk,nr}}
 const bm=t=>$('bkm').textContent=t;
 $('bkx').onclick=async()=>{bm('Preparo la copia…');try{const o=await makeBackup(),d=new Date(),u=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})),a=document.createElement('a');
