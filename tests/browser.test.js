@@ -160,6 +160,9 @@ test('telefono: confronto vero, da file al risultato, in 360px',async()=>{
   for(let i=0;i<3;i++)await pg.click('#mnn1');await pg.waitForTimeout(2500);assert.ok(await tir()<-13,'la laringe sale');assert.doesNotMatch(await pal(),/Altezza laringe/);
   for(let i=0;i<2;i++)await pg.click('#mnn1');await pg.waitForTimeout(2000);
   assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('#mnp button')].filter(e=>e.offsetParent).every(e=>e.getBoundingClientRect().height>=44)));assert.ok(await pg.evaluate(()=>{const f=document.getElementById('mnfr');return f.offsetHeight>400&&Math.abs(f.offsetHeight-f.contentDocument.documentElement.scrollHeight)<=4}));
+  // riprese reali: ogni video si apre davvero e sta nello schermo
+  await pg.evaluate(()=>document.querySelector('#mnrip details').open=true);const vid=await pg.evaluate(()=>Promise.all([...document.querySelectorAll('#mnrip video')].map(v=>new Promise(r=>{v.preload='auto';v.onloadeddata=()=>r([v.src,v.videoWidth,v.duration>15,v.getBoundingClientRect().right<=360]);v.onerror=()=>r([v.src,0]);v.load()}))));
+  assert.ok(vid.length>=9&&vid.every(v=>v[1]>0&&v[2]&&v[3]),JSON.stringify(vid));await pg.locator('#mnrip').screenshot({path:path.join(ROOT,'test-results','telefono-riprese.png')});await pg.evaluate(()=>document.querySelector('#mnrip details').open=false);
   await pg.locator('#mnp').screenshot({path:path.join(ROOT,'test-results','telefono-manuale.png')});await pg.click('#mnb');
   const s2=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(s2<=360,'larghezza con l\'esempio '+s2);await pg.locator('#cfsec').screenshot({path:path.join(ROOT,'test-results','telefono-confronto-esempio.png')});
   assert.deepEqual(errs,[]);await ctx.close()});

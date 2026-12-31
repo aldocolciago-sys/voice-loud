@@ -1073,6 +1073,23 @@ test('movimenti da manuale: scheda passo per passo per l\'esempio, stima dichiar
   p.click('mnb');assert.equal(p.$('mnp').hidden,true);assert.ok(!cf.man);assert.equal(p.text('mnb'),'Guarda i movimenti stimati dal suono');
   p.click('mnb');p.click('back');await p.wait(60);assert.ok(!cf.man,'uscendo il disegno si chiude');done(p)});
 
+test('riprese reali: crediti e licenza per ogni video, abbinate alla tecnica, link CVI mai copiati, una sola cosa suona',async()=>{
+  const ok={file:'a.mp3',titolo:'Scala',voce:'femminile',tecnica:'belting',autore:'X',licenza:'CC BY 4.0',licenzaUrl:'https://example.org/l',fonte:'https://example.org/a'},V=['belting','vocal fry','grunge'];
+  const p=await open({before:w=>{w.fetch=async()=>({ok:true,json:async()=>V.map((t,i)=>({...ok,file:i+'.mp3',tecnica:t})),blob:async()=>new w.Blob([new Uint8Array(8)])})}}),{RIP,RIPL,RIPT,MAN}=p.w.VoiceLoud.cf,ex=async v=>{p.nextFile(melody(M1));p.$('cfexs').value=v;p.$('cfexs').dispatchEvent(new p.w.Event('change'));await p.wait(80)};
+  assert.deepEqual(Object.keys(RIPT).sort(),Object.keys(MAN).sort());for(const [k,t] of Object.entries(RIPT)){assert.ok(t.v.length||t.l.length,k);t.v.forEach(x=>assert.ok(RIP[x],x));(t.l||[]).forEach(x=>assert.ok(RIPL[x],x))}
+  for(const x of Object.values(RIP)){assert.ok(x.t&&x.x&&x.a);assert.match(x.u,/^https:\/\/(zenodo\.org|pmc\.ncbi|www\.ncbi)/)}for(const l of Object.values(RIPL))assert.match(l[1],/^https:\/\/(cvtresearch|completevocalinstitute)\.com\//);
+  assert.doesNotMatch([...Object.values(RIP).map(x=>x.t+x.x),...Object.values(RIPT).map(x=>x.n)].join(' '),/\b(Do|Re|Mi|Fa|Sol|La|Si|[A-G])[♯♭]?\d/);
+  p.click('ar-studio');p.d.querySelector('#m-al [data-act=conf]').click();await p.wait(30);await ex('0');p.click('mnb');const q=s=>[...p.$('mnrip').querySelectorAll(s)];
+  assert.match(p.text('mnrip'),/non il cantante di questo audio/);assert.match(p.text('mnrip'),/Gli autori non la chiamano belting/);assert.equal(q('.rip').length,Object.keys(RIP).length);assert.equal(q(':scope>.rip').length,1);
+  assert.ok(q('video').every(v=>v.preload==='none'&&v.controls&&v.getAttribute('poster')));assert.ok(q('.rip small').every(e=>/CC BY 4\.0.*fonte/.test(e.textContent)));assert.equal(q(':scope>ul a').length,2);
+  // un video che parte ferma l'ascolto e gli altri video; l'ascolto ferma il video
+  const [a,b]=q('video');for(const v of [a,b]){let z=true;Object.defineProperty(v,'paused',{get:()=>z});v.pause=()=>{z=true};v.go=()=>{z=false;v.dispatchEvent(new p.w.Event('play'))}}
+  p.click('mna');assert.equal(p.text('cfpa'),'Ferma l\'ascolto');a.go();assert.equal(p.text('cfpa'),'Ascolta il riferimento');b.go();assert.equal(a.paused,true);assert.equal(b.paused,false);p.click('mna');await p.wait(100);assert.equal(b.paused,true);p.click('mna');
+  a.dispatchEvent(new p.w.Event('error'));a.dispatchEvent(new p.w.Event('error'));assert.equal(q('.flag').length,1);
+  a.go();p.click('mnb');assert.equal(a.paused,true,'chiudendo il pannello il video si ferma');
+  await ex('1');p.click('mnb');assert.match(p.text('mnrip'),/Non ho trovato una ripresa del fry/);assert.equal(q(':scope>.rip').length,0);assert.match(q(':scope>ul a')[0].href,/creak/);
+  await ex('2');assert.match(p.text('mnp'),/È una stima/);assert.equal(q('details .rip').length,Object.keys(RIP).length);done(p)});
+
 test('confronto: senza rete il posto degli esempi sparisce, il resto funziona',async()=>{
   const p=await open({before:w=>{w.fetch=async()=>{throw new Error('offline')}}});p.click('tab-conf');await p.wait(30);assert.equal(p.$('cfex').hidden,true);assert.equal(p.$('cffile').disabled,false);done(p)});
 

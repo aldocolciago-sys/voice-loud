@@ -51,3 +51,6 @@ test('esempi del Confronto: ogni voce ha autore, licenza e fonte, e il file c\'Ã
   for(const f of fs.readdirSync(R('esempi')))assert.ok(f==='esempi.json'||L.some(x=>x.file===f),f+' senza crediti')});
 test('ruoli: regole Firestore e pagina hanno lo stesso amministratore principale, e le regole non contengono email',()=>{const r=fs.readFileSync(R('firestore.rules'),'utf8'),h=fs.readFileSync(R('index.html'),'utf8');
   assert.equal(/return '(\w+)'/.exec(r)[1],/allow:\['(\w+)'\]/.exec(h)[1]);assert.doesNotMatch(r,/[\w.]+@[\w.]+\.\w+/)});
+test('riprese reali: file leggeri, con anteprima, tutti usati nella pagina',()=>{const h=fs.readFileSync(R('index.html'),'utf8'),L=fs.readdirSync(R('riprese')),v=L.filter(f=>f.endsWith('.mp4'));assert.ok(v.length>=9);
+  for(const f of L){assert.match(f,/^[a-z0-9-]+\.(mp4|jpg|png)$/);assert.ok(fs.statSync(R('riprese/'+f)).size<4e6,f+' troppo grande');if(!f.endsWith('.jpg'))assert.ok(h.includes(`f:'${f}'`),f+' senza crediti')}
+  for(const f of v)assert.ok(L.includes(f.replace('.mp4','.jpg')),f+' senza anteprima');for(const m of h.matchAll(/f:'([a-z0-9-]+\.(?:mp4|png))'/g))assert.ok(L.includes(m[1]),m[1]+' manca')});

@@ -57,6 +57,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - `MAN` ha una scheda per ogni `tecnica` dichiarata in `esempi.json`; un nuovo esempio con una tecnica nuova vuole la sua scheda. Ogni passo ha fonti (`FON`) e livello di accordo (`LIV`). Mai aggiungere un movimento, un muscolo o una fonte senza averla letta; dove le fonti tacciono si usa `nil` e la struttura resta in `unk` (tratteggiata).
 - Mai scrivere che il disegno mostra cosa ha fatto quel cantante. Grunge, rock e i file scelti da chi usa l'app non hanno tecnica dichiarata: `mnEst` dà una stima, chiamata stima.
 - `VoceVista.manual({pose,mus,unk,vib,from})` in `anatomia.html` accende solo i muscoli passati; `set` e `rest` tornano al modello stimato.
+- Riprese reali (scelta di Aldo del 31 dic 2026: «Sì, video e link»): in fondo a `#mnp`, `ripHtml`. File e anteprime `.jpg` in `riprese/`, crediti in `RIP`, abbinamento alle tecniche in `RIPT`. Solo file con licenza che permette di ripubblicarli; indicare sempre autori e modifiche. I video del Complete Vocal Institute (`RIPL`) sono protetti: solo link. Si scaricano solo quando si preme play. Mai scrivere che mostrano il cantante del sample, né chiamare belting le emissioni Estill.
 
 ## Voice test
 - Vista `test` in tutte e due le porte (`VTS` = prove, `vtr` = prova in corso, `VoiceLoud.vt` per i test). Profilo: `vl-voce` per il proprietario, campo `vt` dell'allievo in `vl-allievi`; `vp()` dà quello di chi canta adesso. Le prove sono salvate una per una.
