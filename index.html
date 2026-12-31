@@ -253,6 +253,7 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 #respsec h3{font-size:16px;margin:18px 0 6px}#rsrun h3{font-size:20px;margin:2px 0 4px}
 @media(min-width:900px){.rsg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.rsg .vtq{align-content:start}}
 
+html[data-area=lezioni] .solo-mio{display:none}
 /* Analisi completa di una registrazione */
 #anp{position:fixed;left:0;right:0;top:0;bottom:var(--dockh,90px);z-index:26;overflow-y:auto;background:var(--bg);padding:0 max(4vw,14px) 24px}#anp .hin{max-width:1100px;margin:0 auto}
 .hh h2{overflow-wrap:anywhere}#anp h3{font-size:18px;margin:22px 0 4px}#anp h4{font-size:14px;color:var(--mut);margin:14px 0 4px}#anp .h{margin:0 0 8px;color:var(--mut);font-size:14px}#anp .vtr{grid-template-columns:6em minmax(0,1fr)}
@@ -690,6 +691,8 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <p class="h">Restano salvate in questo browser del telefono. Riascolta mostra nella barra in basso la registrazione intera con nota, volume e distorsione, e la riga bianca segue l'ascolto: tocca il grafico per spostarti. Scarica le salva come file.</p>
     <div id="recs"></div>
     <label class="file">Importa audio o video<input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"></label>
+    <label class="chk solo-mio"><input type="checkbox" id="imst"> Conta nei miei progressi</label>
+    <p class="sample solo-mio">Spuntala se nel file canti tu: estensione, intonazione e minuti di voce entrano nei grafici qui sotto, nel giorno in cui lo importi. Puoi cambiare idea dalla sua Analisi.</p>
     <p class="sample">Va bene anche un video girato col telefono: l'app prende solo l'audio e lo salva qui sopra. Il video non viene conservato.</p>
     <p class="flag" id="immsg" aria-live="polite"></p>
   </section>
@@ -707,10 +710,10 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   </section>
   <section id="prog">
     <h2>I tuoi progressi</h2>
-    <p class="h">Giorno per giorno, da quando canti col microfono (le registrazioni riascoltate e i file importati non contano: per quelli c'è Analisi, qui sopra). Tocca un grafico per vedere i numeri di quel giorno.</p>
+    <p class="h">Giorno per giorno, dal canto col microfono e dai file importati che scegli di contare. Riascoltare una registrazione non aggiunge nulla. Tocca un grafico per vedere i numeri di quel giorno.</p>
     <p class="sample" id="hsum"></p>
     <div class="hgrid">
-      <div><h3>Estensione</h3><div class="fig hc"><canvas id="chr" aria-label="Estensione vocale per giorno"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>note tenute almeno mezzo secondo</span><span id="chrvt" hidden><i style="background:#263042"></i>zona del tuo Voice test<b></b></span></div></div>
+      <div><h3>Estensione</h3><div class="fig hc"><canvas id="chr" aria-label="Estensione vocale per giorno"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>note tenute almeno mezzo secondo<span id="chrim" hidden>; nei file importati, l'estensione dell'Analisi</span></span><span id="chrvt" hidden><i style="background:#263042"></i>zona del tuo Voice test<span></span></span></div></div>
       <div><h3>Intonazione: scarto medio</h3><div class="fig hc"><canvas id="chi" aria-label="Scarto medio dall'intonazione per giorno"></canvas></div><div class="leg"><span><i style="background:#3ccf7a"></i>entro 10 cents</span><span><i style="background:#ffd23f"></i>entro 25</span><span><i style="background:#ff5a4e"></i>oltre</span></div></div>
       <div><h3>Minuti di voce e di distorsione</h3><div class="fig hc"><canvas id="chd" aria-label="Minuti di voce e di distorsione per giorno"></canvas></div><div class="leg"><span><i style="background:#5b6475"></i>voce</span><span><i style="background:var(--coral)"></i>di cui distorta</span></div></div>
     </div>
@@ -823,14 +826,14 @@ async function renderRecs(){cfHook.recs();$('rech').textContent=area==='lezioni'
   if(!L.length){$('recs').innerHTML='<p class="empty">Nessuna registrazione. Premi "● Registra" nella barra in basso mentre canti.</p>';return}
   $('recs').innerHTML=L.map(r=>{const u=URL.createObjectURL(r.blob);urls.push(u);const d=new Date(r.id),ext=recExt(r);
     const tk=trkOf(r),sm=tk?tsum(tk):null;
-    return`<div class="rrow"><span>${r.nome?esc(r.nome)+' <small>importato il '+fdate(d)+' · ':fdate(d)+' <small>'}${fdur(r.dur)}${sm&&sm.range?' · '+nname(sm.range[0])+'–'+nname(sm.range[1]):''}</small></span>${LES?'':`<button data-an="${r.id}">Analisi</button>`}<button data-a="${r.id}">Riascolta</button><a href="${u}" download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
+    return`<div class="rrow"><span>${r.nome?esc(r.nome)+' <small>importato il '+fdate(d)+' · ':fdate(d)+' <small>'}${fdur(r.dur)}${sm&&sm.range?' · '+nname(sm.range[0])+'–'+nname(sm.range[1]):''}${IMP[r.id]?IMP[r.id].p?' · nei progressi dopo l\'Analisi':' · nei progressi':''}</small></span>${LES?'':`<button data-an="${r.id}">Analisi</button>`}<button data-a="${r.id}">Riascolta</button><a href="${u}" download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
 // Dati lungo il tempo: quelli dell'analisi completa se è già stata fatta, altrimenti quelli presi dal vivo.
 const trkOf=r=>r.an?r.an.t:r.track;
 async function playRec(r){ensureCtx();msg('Carico la registrazione…');try{fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());msg('');pbOpen(recName(r),fbuf.duration||r.dur,trkOf(r));P.rid=r.id;playFile(0);window.scrollTo({top:0,behavior:'smooth'})}catch(err){msg('Questo browser non riesce a rileggere la registrazione. Prova a scaricarla.')}}
 $('recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const L=await myRecs();
   if(b.dataset.an){const r=L.find(x=>x.id==b.dataset.an);if(r)anHook.open(r)}
   if(b.dataset.a){const r=L.find(x=>x.id==b.dataset.a);if(r){histShow(false);playRec(r)}}
-  if(b.dataset.d){if(b.dataset.sure){const id=+b.dataset.d;if(db)await tx('readwrite',st=>st.delete(id));else mem.splice(mem.findIndex(x=>x.id===id),1);renderRecs()}else{b.dataset.sure=1;b.textContent='Conferma eliminazione'}}};
+  if(b.dataset.d){if(b.dataset.sure){const id=+b.dataset.d;if(db)await tx('readwrite',st=>st.delete(id));else mem.splice(mem.findIndex(x=>x.id===id),1);if(IMP[id])impSet({id},false);renderRecs()}else{b.dataset.sure=1;b.textContent='Conferma eliminazione'}}};
 const recType=()=>['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
 $('rec').onclick=async()=>{if(mr&&mr.state!=='inactive'){mr.stop();return}
   if(area==='lezioni'&&!LES){setTab('lezione',true);go('stu');lmsg('Per registrare scegli l\'allievo e premi "Inizia lezione".');return}
@@ -887,19 +890,21 @@ async function audioOf(f){ensureCtx();const dec=async b=>ctx.decodeAudioData(awa
   return{buf,blob:new Blob([wavOf(x,buf.sampleRate||48000)],{type:'audio/wav'}),cut:false}}
 // Dove finisce l'audio importato si decide subito, non a lettura finita: nel frattempo chi canta può cambiare.
 let imBusy=false;async function importa(f,say){if(!f)return;if(imBusy){say('Sto ancora leggendo un altro file.');return}
-  const st=altrui()?LES?LES.al:LV0?LV0.al:+$('lsel').value||0:null,to=st?LES||LV0:null,from=scr;if(st===0){say('Scegli prima un allievo.');return}
+  const st=altrui()?LES?LES.al:LV0?LV0.al:+$('lsel').value||0:null,to=st?LES||LV0:null,from=scr,conta=$('imst').checked;if(st===0){say('Scegli prima un allievo.');return}
   imBusy=true;say('Preparo l\'audio…');
   try{const a=await audioOf(f),dur=a.buf.duration||0;if(!(dur>.3))throw auErr('Questo audio è troppo corto.');
     if(st&&!AL.al.some(x=>x.id===st))return;
     const r={id:Date.now(),dur,blob:a.blob,track:null,nome:(f.name||'File audio').slice(0,80)},ok=!db||await tx('readwrite',s=>s.put(r))!=null;if(!db)mem.push(r);
     if(!ok)throw auErr('Non c\'è abbastanza spazio nel browser per salvare questo audio. Elimina qualche registrazione e riprova.');
     let l=null;if(st){l=to&&AL.les.includes(to)?to:{id:r.id,al:st,recs:[],marks:[],hw:{g:'',x:[],m:null},solo:1};if(!AL.les.includes(l))AL.les.push(l);l.recs.push(r.id);(l.imp=l.imp||[]).push({r:r.id,n:r.nome,d:dur});lSave();lPast()}
-    renderRecs();const fine='Importato: '+r.nome+' ('+fdur(dur)+').'+auCut(a);say(fine);
+    if(!st&&!to&&conta)impSet(r,true);renderRecs();const fine='Importato: '+r.nome+' ('+fdur(dur)+').'+auCut(a);say(fine);
     // Mai interrompere una registrazione, né far partire l'audio se intanto si è cambiato schermo o allievo.
     if(mr&&mr.state!=='inactive'||LES||scr!==from){if(l&&l===LV0)lDraw();return}
     if(!st){if(altrui())return;if(P)$('pbclose').onclick();fbuf=null;msg(fine);anHook.open(r,a.buf);return}
     if(+$('lsel').value!==st)return;histShow(false);lOpen(l);act('lezione');lmsg(fine)}
   catch(e){say(auMsg(e))}finally{imBusy=false}}
+try{$('imst').checked=localStorage.getItem('vl-impst')==='1'}catch(e){}
+$('imst').onchange=()=>{try{localStorage.setItem('vl-impst',$('imst').checked?'1':'0')}catch(e){}};
 $('file').onchange=e=>{const f=e.target.files[0];importa(f,t=>{$('immsg').textContent=t;msg(t)});e.target.value=''};
 $('sfile').onchange=e=>{const f=e.target.files[0];importa(f,lmsg);e.target.value=''};
 // --- riascolto: dati di analisi salvati con la registrazione e sincronizzati con l'audio ---
@@ -909,7 +914,9 @@ function trkTick(t){if(trk&&mr&&mr.state==='recording'){const i=Math.floor((t-rt
   if(P&&P.playing&&P.until!=null&&pbPos()>=P.until){stop();status('Frase finita');pbUi()}
   if(P&&P.playing&&P.track.live&&running&&fsrc){const i=Math.floor(pbPos()/P.track.dt);if(P.track.m[i]===undefined)trkSet(P.track,i)}}
 function tsum(T){const K={n:{},dv:0,dt:0},Z={seg:null,K};let v=0,x=0;for(let i=0;i<T.m.length;i++){const m=T.m[i]??null;sPush(Z,m,T.dt);if(m!=null||T.u&&T.u[i]){v+=T.dt;if(T.d[i]>50)x+=T.dt}}sClose(Z);
-  return{range:T.r!==undefined?T.r:sRange(K.n),dev:K.dt>=1?K.dv/K.dt:null,voice:v,dist:x}}
+  // Dopo l'analisi estensione e scarto sono i suoi, uguali ovunque.
+  if(T.e!==undefined){if(T.e==null)K.dt=0;K.dv=(T.e||0)*K.dt}
+  return{range:T.r!==undefined?T.r:sRange(K.n),dv:K.dv,dt:K.dt,dev:K.dt>=1?K.dv/K.dt:null,voice:v,dist:x}}
 function pbPos(){if(!P)return 0;return P.playing&&ctx?Math.min(P.dur,P.off+ctx.currentTime-P.t0):P.off}
 function pbOpen(title,dur,track){P={title,dur:dur||0,track:track||{dt:.05,m:[],db:[],d:[],l:[],live:true},off:0,t0:0,playing:false};$('pb').hidden=false;$('pbt').textContent=title;
   const sm=track?tsum(track):null;
@@ -1326,16 +1333,22 @@ function hTick(now){const live=running&&stream&&an&&!altrui();if(!live){hLast=0;
 function hSave(){try{localStorage.setItem('vl-days',JSON.stringify(days))}catch(e){}}
 function hFlush(){if(HZ.K)sClose(HZ);hKey=null;hSave();hRender()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hFlush()});
-function hDays(){return Object.keys(days).filter(k=>days[k].v>=5||days[k].en).sort().slice(-14)}
-function hDesc(k){const D=days[k],r=sRange(D.n),dev=D.dt>=2?D.dv/D.dt:null;
-  return'voce '+mmss(D.v)+', distorta '+mmss(D.x)+(r?' · estensione '+nname(r[0])+'–'+nname(r[1])+' ('+(r[1]-r[0])+' semitoni)':'')+(dev!=null?' · scarto medio '+Math.round(dev)+' cents':'')+(D.en?' · esercizi '+Math.round(D.es/D.en)+'/100':'')+(D.s>=1?' · con spinta '+mmss(D.s):'')}
+// File importati che chi canta ha scelto di contare: vl-imp = {id registrazione: {k giorno, v, x, dv, dt, r estensione}}, p = manca ancora l'analisi.
+// Restano separati da days: si tolgono in qualsiasi momento, e non entrano nel carico di oggi, nei limiti e nel Percorso.
+let IMP={};try{IMP=JSON.parse(localStorage.getItem('vl-imp')||'{}')||{}}catch(e){}
+function impSave(){try{localStorage.setItem('vl-imp',JSON.stringify(IMP))}catch(e){}hRender()}
+function impSet(r,on,o){if(!on)delete IMP[r.id];else{const e={k:dkey(new Date(r.id)),p:1};if(r.an){if(o&&o.voice<.5){delete IMP[r.id];impSave();return}const t=tsum(r.an.t);delete e.p;Object.assign(e,{v:t.voice,x:t.dist,dv:t.dv,dt:t.dt,r:t.range})}IMP[r.id]=e}impSave()}
+function dayAll(k){const D={v:0,x:0,n:{},dv:0,dt:0,es:0,en:0,...days[k]};let r=sRange(D.n);D.im=0;for(const e of Object.values(IMP))if(e.k===k&&!e.p){D.im++;D.v+=e.v;D.x+=e.x;D.dv+=e.dv;D.dt+=e.dt;if(e.r)r=r?[Math.min(r[0],e.r[0]),Math.max(r[1],e.r[1])]:e.r}D.r=r;return D}
+function hDays(){return[...new Set([...Object.keys(days),...Object.values(IMP).filter(e=>!e.p).map(e=>e.k)])].filter(k=>{const D=dayAll(k);return D.v>=5||D.en||D.im}).sort().slice(-14)}
+function hDesc(k){const D=dayAll(k),r=D.r,dev=D.dt>=2?D.dv/D.dt:null;
+  return'voce '+mmss(D.v)+', distorta '+mmss(D.x)+(r?' · estensione '+nname(r[0])+'–'+nname(r[1])+' ('+(r[1]-r[0])+' semitoni)':'')+(dev!=null?' · scarto medio '+Math.round(dev)+' cents':'')+(D.en?' · esercizi '+Math.round(D.es/D.en)+'/100':'')+(D.s>=1?' · con spinta '+mmss(D.s):'')+(D.im?' · '+(D.im===1?'compreso un file importato':'compresi '+D.im+' file importati'):'')}
 function hRender(){const ks=hDays(),today=dkey(clock());
-  if(!ks.length){$('hsum').textContent='Ancora nessun dato: canta col microfono e qui vedrai i tuoi progressi giorno per giorno.';$('htab').innerHTML='';$('hsel').textContent='';hDraw();return}
+  if(!ks.length){$('hsum').textContent='Ancora nessun dato: canta col microfono, o conta un file importato, e qui vedrai i tuoi progressi giorno per giorno.';$('htab').innerHTML='';$('hsel').textContent='';hDraw();return}
   const lastK=ks[ks.length-1];let t=(lastK===today?'Oggi':'Ultimo giorno ('+dlab(lastK)+')')+': '+hDesc(lastK)+'.';
-  const wide=ks.map(k=>[k,sRange(days[k].n)]).filter(x=>x[1]).sort((a,b)=>(b[1][1]-b[1][0])-(a[1][1]-a[1][0]))[0];
+  const wide=ks.map(k=>[k,dayAll(k).r]).filter(x=>x[1]).sort((a,b)=>(b[1][1]-b[1][0])-(a[1][1]-a[1][0]))[0];
   if(wide&&ks.length>1)t+=' Estensione più ampia: '+nname(wide[1][0])+'–'+nname(wide[1][1])+' il '+dlab(wide[0])+'.';
   $('hsum').textContent=t;
-  $('htab').innerHTML='<table><thead><tr><th>Giorno</th><th>Estensione</th><th>Scarto</th><th>Voce</th><th>Distorta</th><th>Esercizi</th></tr></thead><tbody>'+ks.slice().reverse().map(k=>{const D=days[k],r=sRange(D.n);
+  $('htab').innerHTML='<table><thead><tr><th>Giorno</th><th>Estensione</th><th>Scarto</th><th>Voce</th><th>Distorta</th><th>Esercizi</th></tr></thead><tbody>'+ks.slice().reverse().map(k=>{const D=dayAll(k),r=D.r;
     return`<tr><td>${dlab(k)}</td><td>${r?nname(r[0])+'–'+nname(r[1]):'—'}</td><td class="n">${D.dt>=2?Math.round(D.dv/D.dt)+' c':'—'}</td><td class="n">${mmss(D.v)}</td><td class="n">${mmss(D.x)}</td><td class="n">${D.en?Math.round(D.es/D.en)+'/100':'—'}</td></tr>`}).join('')+'</tbody></table>';
   if(hSel>=ks.length)hSel=-1;hDraw()}
 // Tre grafici semplici, un giorno per colonna (ultimi 14 giorni con dati).
@@ -1346,24 +1359,24 @@ function hAxes(id,ks){const o=fits.get($(id));if(!o)return null;const{g,W,H}=o;g
   if(!ks.length){g.fillStyle='#6f7889';g.textAlign='center';g.fillText('Nessun dato',W/2,(H-B)/2);g.textAlign='left'}
   return{g,W,H,L,B,bw,cx}}
 function rbar(g,x,y0,y1,w,c){const h=Math.max(2,y1-y0),r=Math.min(4,w/2,h/2);g.fillStyle=c;g.beginPath();g.moveTo(x-w/2,y1);g.lineTo(x-w/2,y0+r);g.quadraticCurveTo(x-w/2,y0,x-w/2+r,y0);g.lineTo(x+w/2-r,y0);g.quadraticCurveTo(x+w/2,y0,x+w/2,y0+r);g.lineTo(x+w/2,y1);g.closePath();g.fill()}
-function hDraw(){const ks=hDays(),VT=vRange(VPR),BR=VT||BAR;$('chrvt').hidden=!VT;if(VT)$('chrvt').lastElementChild.textContent=' ('+nname(VT[0])+'–'+nname(VT[1])+')';let A=hAxes('chr',ks);
+function hDraw(){const ks=hDays(),A1=Object.fromEntries(ks.map(k=>[k,dayAll(k)])),VT=vRange(VPR),BR=VT||BAR;$('chrvt').hidden=!VT;if(VT)$('chrvt').lastElementChild.textContent=' ('+nname(VT[0])+'–'+nname(VT[1])+')';$('chrim').hidden=!ks.some(k=>A1[k].im);let A=hAxes('chr',ks);
   // La zona si disegna solo se viene da un Voice test vero: quella di partenza sembrava un risultato.
-  if(A&&(ks.length||VT)){const{g,H,W,L,B,bw,cx}=A,R=ks.map(k=>sRange(days[k].n)),all=R.filter(Boolean).flat(),lo=Math.min(BR[0],...all)-2,hi=Math.max(BR[1],...all)+2,Y=m=>6+(H-B-12)*(1-(m-lo)/(hi-lo));
+  if(A&&(ks.length||VT)){const{g,H,W,L,B,bw,cx}=A,R=ks.map(k=>A1[k].r),all=R.filter(Boolean).flat(),lo=Math.min(BR[0],...all)-2,hi=Math.max(BR[1],...all)+2,Y=m=>6+(H-B-12)*(1-(m-lo)/(hi-lo));
     if(VT){g.fillStyle='#263042';g.fillRect(L,Y(BR[1]+.5),W-L,Y(BR[0]-.5)-Y(BR[1]+.5))}
     for(let m=Math.ceil(lo);m<=hi;m++)if(((m%12)+12)%12===0||VT&&(m===BR[0]||m===BR[1])){g.fillStyle='#2f384a';g.fillRect(L,Math.round(Y(m)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(nname(m),2,Y(m))}
     R.forEach((r,i)=>{if(r)rbar(g,cx(i),Y(r[1]+.4),Y(r[0]-.4),bw,'#35c6e6')});if(!ks.length){g.fillStyle='#9aa3b2';g.textAlign='center';g.fillText('Nessun dato',W/2,(H-B)/2);g.textAlign='left'}}
   A=hAxes('chi',ks);
-  if(A){const{g,H,W,L,B,bw,cx}=A,V=ks.map(k=>days[k].dt>=2?days[k].dv/days[k].dt:null),mx=Math.max(30,...V.filter(v=>v!=null))*1.1,Y=v=>6+(H-B-6)*(1-v/mx);
+  if(A){const{g,H,W,L,B,bw,cx}=A,V=ks.map(k=>A1[k].dt>=2?A1[k].dv/A1[k].dt:null),mx=Math.max(30,...V.filter(v=>v!=null))*1.1,Y=v=>6+(H-B-6)*(1-v/mx);
     [10,25].forEach(v=>{g.fillStyle='#2f384a';g.fillRect(L,Math.round(Y(v)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(v+' c',2,Y(v))});g.fillStyle='#9aa3b2';g.fillText('0',2,Y(0));
     V.forEach((v,i)=>{if(v!=null)rbar(g,cx(i),Y(v),Y(0),bw,v<=10?'#3ccf7a':v<=25?'#ffd23f':'#ff5a4e')})}
   A=hAxes('chd',ks);
-  if(A){const{g,H,W,L,B,bw,cx}=A,mx=Math.max(5,...ks.map(k=>days[k].v/60))*1.1,Y=v=>6+(H-B-6)*(1-v/mx),st=mx>40?20:mx>15?10:5;
+  if(A){const{g,H,W,L,B,bw,cx}=A,mx=Math.max(5,...ks.map(k=>A1[k].v/60))*1.1,Y=v=>6+(H-B-6)*(1-v/mx),st=mx>40?20:mx>15?10:5;
     for(let v=0;v<=mx;v+=st){g.fillStyle='#2f384a';g.fillRect(L,Math.round(Y(v)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(v+' min',2,Y(v))}
-    ks.forEach((k,i)=>{const D=days[k],w=bw/2-1;rbar(g,cx(i)-w/2-1,Y(D.v/60),Y(0),w,'#5b6475');rbar(g,cx(i)+w/2+1,Y(D.x/60),Y(0),w,'#ff5a4e')})}}
+    ks.forEach((k,i)=>{const D=A1[k],w=bw/2-1;rbar(g,cx(i)-w/2-1,Y(D.v/60),Y(0),w,'#5b6475');rbar(g,cx(i)+w/2+1,Y(D.x/60),Y(0),w,'#ff5a4e')})}}
 ['chr','chi','chd'].forEach(id=>$(id).onclick=e=>{const ks=hDays();if(!ks.length)return;const r=$(id).getBoundingClientRect(),n=Math.max(ks.length,7),i=Math.floor(((e.clientX-r.left)-38)/((r.width-42)/n));
   hSel=i>=0&&i<ks.length?i:-1;$('hsel').textContent=hSel<0?'':dlab(ks[hSel])+': '+hDesc(ks[hSel])+'.';hDraw()});
 $('hclr').onclick=()=>{const b=$('hclr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella tutto lo storico';return}delete b.dataset.sure;b.textContent='Cancella storico';
-  days={};HZ.seg=null;HZ.K=null;hKey=null;try{localStorage.removeItem('vl-days')}catch(e){}hSel=-1;hRender()};
+  days={};IMP={};try{localStorage.removeItem('vl-imp')}catch(e){}renderRecs();HZ.seg=null;HZ.K=null;hKey=null;try{localStorage.removeItem('vl-days')}catch(e){}hSel=-1;hRender()};
 hRender();
 // --- decibel ---
 // Senza taratura: dBFS (piatto, come la barra del volume). Con taratura: dB(A) stimati = livello pesato A in dBFS + scarto misurato col fonometro.
@@ -2317,7 +2330,7 @@ window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=4,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=5,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
 let tok=0,R=null,A=null,buf=null,mt=0,vw='rie'; // R registrazione aperta, A sua analisi, buf audio decodificato, mt momento scelto (s), vw vista
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
 const say=t=>$('anmsg').textContent=t||'',sec=v=>v<59.95?D1(v)+' s':mmss(v),rd=(v,k)=>Math.round(v*k)/k,avg=v=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -2406,7 +2419,7 @@ async function calc(b,prog,alive){const fs=b.sampleRate||48000,x=mono(b,0,AU.max
   const T=await ana(x,fs,prog,alive,()=>{const l=tag();L.push(l);H.push(l);V.push(S.voiced&&S.vib?[S.vib.rate,S.vib.ext]:null);C.push(S.voiced?S.cent:0)});if(!T)return null;const R=await pitch(x,fs,T.m.length,T.dt,alive);if(!R)return null;
   let jp=0;for(let i=1;i<T.m.length;i++)if(T.m[i]!=null&&T.m[i-1]!=null&&Math.abs(T.m[i]-T.m[i-1])>3)jp++;merge(T,R);
   const t={dt:T.dt,m:T.m.map(v=>v==null?null:rd(v,100)),db:T.db.map(v=>Math.round(Math.max(-120,v-g))),d:T.d.map(Math.round),l:T.m.map(()=>0),s:T.s.map(Math.round)};
-  const o=summary({...t,c:T.c},L,V,C,jp);t.r=o.range||null;
+  const o=summary({...t,c:T.c},L,V,C,jp);t.r=o.range||null;t.e=o.dev??null;
   // Scheda e grafici dicono la stessa cosa: dove c'è voce ma la nota è fuori dall'estensione riconosciuta (picchi alla fine di un urlo,
   // attacchi) la nota non si mostra. u segna questi momenti, che restano contati come voce.
   if(t.m.some(m=>m!=null&&!dentro(m,t.r))){t.u=t.m.map(m=>m!=null&&!dentro(m,t.r)?1:0);t.m=t.m.map(m=>m!=null&&dentro(m,t.r)?m:null)}
@@ -2414,11 +2427,11 @@ async function calc(b,prog,alive){const fs=b.sampleRate||48000,x=mono(b,0,AU.max
 // Salvo solo se la registrazione esiste ancora: nel frattempo può essere stata eliminata.
 async function keep(id,a){const{x,...an}=a;if(db){an.z=pack(x);await tx('readwrite',st=>{const q=st.get(id);q.onsuccess=()=>{if(q.result)st.put({...q.result,an})};return q})}else{const r=mem.find(r=>r.id===id);if(r)r.an=a}}
 async function open(r,b){if(mr&&mr.state!=='inactive'){msg('Ferma prima la registrazione in corso.');return}const my=++tok,k=key();stop();R=r;A=null;buf=b||null;vw='rie';say('');wipe();$('anw').hidden=true;$('ant').textContent=recName(r);$('anp').hidden=false;$('anp').scrollTop=0;$('anclose').focus();
-  if(r.an&&r.an.k===k){const x=r.an.x||r.an.z&&await unpack(r.an.z);if(my!==tok)return;if(x){r.an.x=x;A=r.an;first();draw();return}}
+  if(r.an&&r.an.k===k){const x=r.an.x||r.an.z&&await unpack(r.an.z);if(my!==tok)return;if(x){r.an.x=x;A=r.an;first();conti();draw();return}}
   $('anw').hidden=false;$('anwt').textContent='Analizzo la registrazione…';$('anb').style.width='0%';wake(true); // schermo acceso: a schermo spento il telefono rallenta il calcolo
   try{if(!buf){ensureCtx();const d=await ctx.decodeAudioData(await r.blob.arrayBuffer());if(my!==tok)return;buf=d}
     const a=await calc(buf,p=>{if(my===tok){$('anb').style.width=Math.round(p*100)+'%';$('anwt').textContent='Analizzo la registrazione… '+Math.round(p*100)+'%'}},()=>my===tok);if(!a||my!==tok)return;
-    A=r.an={k,...a};$('anw').hidden=true;first();draw();await keep(r.id,A);renderRecs()}
+    A=r.an={k,...a};$('anw').hidden=true;first();conti();draw();await keep(r.id,A);renderRecs()}
   catch(e){if(my===tok){$('anw').hidden=true;say('Questo browser non riesce a leggere la registrazione.')}}
   finally{if(my===tok&&!running)wake(false)}}
 // I grafici tolti dalla pagina vanno tolti anche dall'elenco di quelli da ridimensionare.
@@ -2433,6 +2446,8 @@ const nm=k=>TY.find(t=>t[0]===k)[1].replace(' (rasp / grit)','');
 // Momento di partenza: a metà della nota tenuta più a lungo, altrimenti dove la voce è più forte.
 const top1=(v,ok)=>v.reduce((b,x,i)=>ok(i)&&(b<0||x>v[b])?i:b,-1),mid=(a,l)=>a+Math.min(l/2,.5);
 function first(){const T=A.t,g=segs(T).reduce((b,x)=>!b||x.t>b.t?x:b,null);mt=g?g.a+g.t/2:Math.max(0,top1(T.db,i=>T.m[i]!=null))*T.dt}
+// Se il file è tra quelli da contare, i progressi seguono sempre l'ultima analisi.
+const conti=()=>{if(R.nome&&!altrui()&&IMP[R.id])impSet(R,true,A.o)};
 function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`,line=(t,s,b)=>`<div class="an1"><span>${t}${s?` <small>${s}</small>`:''}</span>${b||''}</div>`;let h=`<p class="h">${R.nome?'Importato il ':'Registrata il '}${fdate(new Date(R.id))} · dura ${fdur(R.dur)} · voce per ${sec(o.voice)}</p>`;
   if(o.cut)h+=`<p class="flag">Registrazione lunga: ho analizzato i primi ${AU.max/60} minuti.</p>`;
   if(o.voice<.5){$('anout').innerHTML=h+'<p class="empty">In questa registrazione non ho sentito una voce che canta.</p>';return}
@@ -2440,6 +2455,7 @@ function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</
   if(o.sat)h+='<p class="flag">Il volume di registrazione era troppo alto e il suono è rovinato: distorsione e timbri possono risultare sbagliati.</p>';
   const E=o.range,at=n=>(o.notes.find(x=>x.n===n)||{a:0}).a,len=n=>{const x=o.notes.find(x=>x.n===n);return x?x.t:1},main=(o.ty.c[0]||o.ty.r[0]||{}).k;
   h+=`<div class="big" id="anbig">${box('Estensione',E?nname(E[0])+'–'+nname(E[1]):'—')}${box('Zona più usata',o.zone?nname(o.zone[0])+'–'+nname(o.zone[1]):'—')}${box('Timbro prevalente',main?nm(main):'Incerto')}${box('Scarto medio',o.dev!=null?o.dev+' cents':'—')}</div>
+  ${R.nome&&!altrui()?`<label class="chk"><input type="checkbox" id="ansto"${IMP[R.id]?' checked':''}> Conta nei miei progressi</label>`:''}
   <div class="teach"><button id="anplay">Ascolta tutto</button></div>
   <h3>Dall'inizio alla fine</h3><p class="h">Tocca un punto per ascoltarlo. La riga bianca è il momento mostrato in Spettro e Anatomia.${A.t.u?' Dove la linea si interrompe ma il volume c\'è, la nota non si riconosce.':''}</p><div class="fig pbf"><canvas id="can" aria-label="Nota, volume e distorsione lungo tutta la registrazione: tocca per ascoltare da quel punto"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:var(--coral)"></i>distorta</span><span><i style="background:#3a4252"></i>volume</span></div>
   <div class="antb" role="tablist" aria-label="Cosa vuoi vedere">${VS.map(([k,l])=>`<button role="tab" id="anv-${k}" data-w="${k}">${l}</button>`).join('')}</div>`;
@@ -2503,6 +2519,7 @@ function tick(){if(!A)return;const c=$('can'),f=c&&fits.get(c);if(!c)return;if(P
   const z=vw==='spe'&&fits.get($('ansp')),q=[mt,f&&f.W,f&&f.H,z&&z.W,vw,notaz].join('|');if(q===pt0)return;if(pt0===-1)sh0=-1;pt0=q;if(f)drawTrk(f,A.t,R.dur,mt);if(vw!=='rie')showAt()}
 $('anout').onclick=e=>{const b=e.target.closest('button');if(b&&b.id==='anplay'){listen(0);return}if(b&&b.dataset.w){view(b.dataset.w);return}if(b&&b.dataset.t){go(+b.dataset.t);return}if(b&&b.id==='anhere'){listen(mt);return}if(b&&b.dataset.p){listen(+b.dataset.p,+b.dataset.e);return}
   if(e.target.id==='can'||e.target.id==='ansp'){const q=e.target.getBoundingClientRect(),t=cl((e.clientX-q.left-34)/((q.width-34)||1),0,1)*Math.max(R.dur,A.t.m.length*A.t.dt);e.target.id==='can'?listen(t):go(t)}};
+$('anout').addEventListener('change',e=>{if(e.target.id==='ansto'&&R&&A&&!altrui()){impSet(R,e.target.checked,A.o);renderRecs()}});
 $('anout').addEventListener('input',e=>{if(e.target.id==='anr')go(+e.target.value)});
 $('anclose').onclick=()=>{close();if(!$('histp').hidden)$('hclose').focus()};
 const byId=async id=>{const r=(await myRecs()).find(x=>x.id==id)||(LV0&&!LES?(await allRecs()).find(x=>x.id==id&&LV0.recs.includes(x.id)):null);if(r)open(r);else msg('Questa registrazione non c\'è più.')};

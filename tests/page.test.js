@@ -1464,5 +1464,26 @@ test('note: nessun nome fisso nella pagina, tutto segue la notazione scelta',asy
   const src=[...p.d.querySelectorAll('script:not([src])')].map(e=>e.textContent).join('\n').split('\n').map(l=>l.replace(/(^|[ ;{}])\/\/ .*$/,'')).filter(l=>it.test(l));assert.deepEqual(src,[]);done(p)});
 
 test('storico vuoto: niente fascia che sembri un risultato, e i file importati hanno la loro Analisi',async()=>{
-  const p=await open();assert.equal(p.$('chrvt').hidden,true);assert.match(p.text('prog'),/file importati non contano/);done(p);
+  const p=await open();assert.equal(p.$('chrvt').hidden,true);assert.match(p.text('prog'),/file importati che scegli di contare/);done(p);
   const q=await open({storage:{'vl-voce':JSON.stringify(prof('m',41,65))}});assert.equal(q.$('chrvt').hidden,false);assert.match(q.text('chrvt'),/Voice test \(.+–.+\)/);const a=q.text('chrvt');q.$('notaz').value='en';q.$('notaz').dispatchEvent(new q.w.Event('change'));assert.notEqual(q.text('chrvt'),a);done(q)});
+
+test('importa: la casella decide se il file entra nei progressi; si cambia dall\'Analisi e si toglie eliminandolo',async()=>{
+  const p=await open(),V=p.w.VoiceLoud,flag=(id,v)=>{p.$(id).checked=v;p.$(id).dispatchEvent(new p.w.Event('change',{bubbles:true}))},I=()=>JSON.parse(p.w.localStorage.getItem('vl-imp')||'{}');
+  assert.equal(p.$('imst').checked,false,'di partenza non conta');p.nextFile(impV());imp(p,'file','altri.mp3');await anFine(p);assert.equal(p.$('ansto').checked,false);assert.deepEqual(I(),{});assert.match(p.text('hsum'),/Ancora nessun dato/);assert.equal(p.$('chrim').hidden,true);p.click('anclose');await p.wait(5);
+  flag('imst',true);assert.equal(p.w.localStorage.getItem('vl-impst'),'1','ricorda la scelta');p.nextFile(cat(voice({...P.pulita,f0:112,secs:2}),voice({...P.pulita,f0:224,secs:2})));imp(p,'file','io.mp3');await p.wait(50);await anFine(p);
+  assert.equal(p.$('ansto').checked,true);const o=V.an.res.o;assert.match(p.text('hsum'),/^Oggi: voce 0:0[34], distorta 0:00 · estensione La1–La2 \(12 semitoni\) · scarto medio \d+ cents · compreso un file importato\.$/);assert.equal(+p.text('hsum').match(/scarto medio (\d+)/)[1],o.dev,'stesso scarto della scheda');assert.ok(o.dev>25);p.click('anplay');await p.wait(50);assert.equal(+p.text('pbsum').match(/scarto medio (\d+)/)[1],o.dev,'stesso scarto nel riascolto');p.click('stop');assert.deepEqual([...o.range],[45,57]);assert.match(p.text('htab'),/La1–La2/);assert.equal(p.$('chrim').hidden,false);
+  const rows=()=>[...p.$('recs').querySelectorAll('.rrow')].map(e=>e.textContent);assert.ok(/nei progressi/.test(rows().find(x=>/io\.mp3/.test(x)))&&!/nei progressi/.test(rows().find(x=>/altri/.test(x))));
+  assert.deepEqual(JSON.parse(JSON.stringify(V.days)),{},'carico di oggi, limiti e Percorso non cambiano');
+  // Riaprire o rifare l'analisi non lo conta due volte.
+  const v=Object.values(I())[0].v;p.click('anclose');p.$('recs').querySelector('[data-an]').click();await p.wait(20);assert.equal(Object.values(I()).length,1);assert.equal(Object.values(I())[0].v,v);
+  flag('ansto',false);assert.match(p.text('hsum'),/Ancora nessun dato/);await p.wait(20);assert.ok(!rows().some(x=>/nei progressi/.test(x)));flag('ansto',true);assert.match(p.text('hsum'),/compreso un file/);
+  // Insieme al canto dal vivo dello stesso giorno le quantità si sommano.
+  const k=Object.values(I())[0].k;V.days[k]={v:60,x:0,h:0,n:{62:5},dv:0,dt:0,es:0,en:0};V.hRender();assert.match(p.text('hsum'),/voce 1:0[34].*estensione La1–Re3/);delete V.days[k];
+  p.click('anclose');const d=[...p.$('recs').querySelectorAll('.rrow')].find(e=>/io\.mp3/.test(e.textContent)).querySelector('[data-d]');d.click();d.click();await p.wait(50);assert.deepEqual(I(),{});assert.match(p.text('hsum'),/Ancora nessun dato/);done(p)});
+
+test('importa: se l\'analisi non è ancora fatta il file entra nei progressi appena è pronta; Cancella storico toglie anche i file; mai la voce di un allievo',async()=>{
+  const p=await open(),I=()=>JSON.parse(p.w.localStorage.getItem('vl-imp')||'{}');p.$('imst').checked=true;p.nextFile(voice({...P.pulita,secs:6}));imp(p,'file','io.mp3');for(let i=0;i<60&&p.$('anw').hidden;i++)await p.wait(10);p.click('anclose');
+  assert.match(p.text('recs'),/nei progressi dopo l'Analisi/);assert.match(p.text('hsum'),/Ancora nessun dato/);p.$('recs').querySelector('[data-an]').click();await anFine(p);await p.wait(20);assert.match(p.text('hsum'),/compreso un file/);assert.doesNotMatch(p.text('recs'),/dopo l'Analisi/);
+  p.click('hclr');p.click('hclr');await p.wait(20);assert.deepEqual(I(),{});assert.match(p.text('hsum'),/Ancora nessun dato/);assert.doesNotMatch(p.text('recs'),/nei progressi/);done(p);
+  const q=await open({storage:{'vl-allievi':impAL(),'vl-impst':'1'}});assert.equal(q.$('imst').checked,true);q.click('ar-lezioni');q.d.querySelector('#lstud [data-al]').click();q.nextFile(impV());imp(q,'sfile','anna.mp3');for(let i=0;i<60&&!q.$('lview').querySelector('[data-an]');i++)await q.wait(20);
+  q.$('lview').querySelector('[data-an]').click();await anFine(q);assert.equal(q.$('ansto'),null);assert.equal(q.w.localStorage.getItem('vl-imp'),null);done(q)});
