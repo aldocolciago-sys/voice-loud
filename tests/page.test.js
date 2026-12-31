@@ -1048,6 +1048,31 @@ test('confronto: gli esempi pronti mostrano autore, licenza e fonte; una voce in
   assert.ok(urls.includes('esempi/frase-1.mp3'));assert.match(p.text('cfcred'),/^Voce femminile · La2–La3Registrazione: Autrice Prova · licenza CC BY 4\.0 · fonte/);assert.equal(p.$('cfcred').querySelector('a').href,ok.licenzaUrl);assert.equal(p.$('cfsave').hidden,true);
   p.nextFile(melody(M1));setFile(p,'mio.wav');await until(p,()=>p.text('cfname')==='mio.wav','file');assert.equal(p.$('cfcred').hidden,true,'i crediti restano solo con l\'esempio');assert.equal(p.$('cfexs').value,'');done(p)});
 
+test('movimenti da manuale: ogni passo ha una fonte vera e ogni sample con tecnica dichiarata ha la sua scheda',async()=>{
+  const p=await open(),{MAN,FON,LIV}=p.w.VoiceLoud.cf,L=JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'..','esempi','esempi.json'),'utf8')),usate=new Set();
+  for(const [k,m] of Object.entries(MAN)){assert.ok(m.t&&m.n&&m.s.length>=4,k);m.s.forEach((s,i)=>{const q=k+' '+(i+1);assert.ok(LIV[s.l],q);assert.ok(s.f.length||s.l==='nil',q+' senza fonte');s.f.forEach(f=>{assert.ok(FON[f],q+' '+f);usate.add(f)});if(s.l==='no')assert.ok(s.f.length>1||/(due|sei) /i.test(s.x),q);
+    if(!m.s.slice(0,i+1).some(x=>/laringe (sale|può salire)/.test(x.t)))assert.ok(s.unk.includes('laringe'),q+': laringe disegnata senza fonte');assert.ok(s.unk.includes('velo'),q+': nessuna fonte dà la posizione del palato')})}
+  assert.deepEqual([...usate].sort(),Object.keys(FON).sort());for(const f of Object.values(FON))assert.match(f.u,/^https:\/\//);
+  assert.deepEqual([...new Set(L.map(x=>x.tecnica))].filter(t=>!Object.hasOwn(MAN,t)).sort(),['grunge','rock','rock ruvido'],'solo i brani senza tecnica dichiarata restano una stima');
+  assert.doesNotMatch(JSON.stringify(MAN),/(Do|Re|Mi|Fa|Sol|La|Si)[♯♭]?\d/);done(p)});
+
+test('movimenti da manuale: scheda passo per passo per l\'esempio, stima dichiarata per gli altri audio',async()=>{
+  const ok={file:'a.mp3',titolo:'Scala',voce:'femminile',tecnica:'belting',autore:'X',licenza:'CC BY 4.0',licenzaUrl:'https://example.org/l',fonte:'https://example.org/a'};
+  const p=await open({before:w=>{w.fetch=async()=>({ok:true,json:async()=>[ok,{...ok,file:'b.mp3',tecnica:'grunge'}],blob:async()=>new w.Blob([new Uint8Array(8)])})}}),cf=p.w.VoiceLoud.cf,ex=async v=>{p.nextFile(melody(M1));p.$('cfexs').value=v;p.$('cfexs').dispatchEvent(new p.w.Event('change'));await p.wait(80)};
+  p.click('ar-studio');p.d.querySelector('#m-al [data-act=conf]').click();await p.wait(30);await ex('0');assert.equal(p.text('mnb'),'Guarda i movimenti da manuale');assert.equal(p.$('mnp').hidden,true);p.click('mnb');
+  assert.match(p.text('mnp'),/Non mostra cosa ha fatto questo cantante/);assert.match(p.text('mns'),/^1 di 9\. Le corde restano chiuse a lungo/);assert.equal(p.$('mnp1').disabled,true);assert.ok(p.$('mns').querySelectorAll('a[href^="https://"]').length>=1);
+  const calls=[];Object.defineProperty(p.$('mnfr'),'contentWindow',{value:{VoceVista:{manual:o=>calls.push(['m',o]),set:o=>calls.push(['s',o]),rest:()=>{}}}});
+  for(let i=0;i<3;i++)p.click('mnn1');await p.wait(100);assert.match(p.text('mns'),/La laringe sale.*Le fonti non concordano/);assert.equal(calls.at(-1)[1].pose.lar,.8);assert.equal(calls.at(-1)[1].from,null);assert.deepEqual(Object.keys(calls.at(-1)[1].mus),[],'nessun muscolo acceso senza fonte');
+  p.click('mnr1');await p.wait(100);assert.ok(calls.at(-1)[1].from);assert.notEqual(calls.at(-1)[1].from.lar,.8);p.click('mnp1');assert.match(p.text('mns'),/^3 di 9/);for(let i=0;i<9;i++)p.click('mnn1');assert.equal(p.$('mnn1').disabled,true);
+  p.click('mna');assert.equal(p.text('cfpa'),'Ferma l\'ascolto');p.click('mna');assert.equal(p.text('cfpa'),'Ascolta il riferimento');
+  // senza tecnica dichiarata: niente manuale, solo una stima chiamata stima
+  await ex('1');assert.match(p.text('mnp'),/È una stima, non un manuale/);assert.ok(!p.$('mns'));assert.equal(p.text('mnb'),'Chiudi i movimenti');
+  const cs=[];Object.defineProperty(p.$('mnfr'),'contentWindow',{value:{VoceVista:{manual:()=>cs.push('m'),set:o=>cs.push(o),rest:()=>{}}}});
+  p.click('mne');await until(p,()=>!p.$('mna').hidden,'stima');assert.equal(cs.length,0,'fermo finché non si ascolta');p.click('mna');await p.wait(500);assert.ok(cs.some(o=>o.ct>0));assert.ok(!cs.includes('m'));assert.ok(cs.every(o=>o.nas===p.w.VoiceLoud.cf.man.Z.find(Boolean).nas),'il palato non si stima');
+  setFile(p,'mio.wav');await until(p,()=>p.text('cfname')==='mio.wav','file');assert.match(p.text('mnp'),/È una stima/);
+  p.click('mnb');assert.equal(p.$('mnp').hidden,true);assert.ok(!cf.man);assert.equal(p.text('mnb'),'Guarda i movimenti stimati dal suono');
+  p.click('mnb');p.click('back');await p.wait(60);assert.ok(!cf.man,'uscendo il disegno si chiude');done(p)});
+
 test('confronto: senza rete il posto degli esempi sparisce, il resto funziona',async()=>{
   const p=await open({before:w=>{w.fetch=async()=>{throw new Error('offline')}}});p.click('tab-conf');await p.wait(30);assert.equal(p.$('cfex').hidden,true);assert.equal(p.$('cffile').disabled,false);done(p)});
 
