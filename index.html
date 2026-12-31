@@ -904,7 +904,7 @@ function trkTick(t){if(trk&&mr&&mr.state==='recording'){const i=Math.floor((t-rt
   if(P&&P.playing&&P.until!=null&&pbPos()>=P.until){stop();status('Frase finita');pbUi()}
   if(P&&P.playing&&P.track.live&&running&&fsrc){const i=Math.floor(pbPos()/P.track.dt);if(P.track.m[i]===undefined)trkSet(P.track,i)}}
 function tsum(T){const K={n:{},dv:0,dt:0},Z={seg:null,K};let v=0,x=0;for(let i=0;i<T.m.length;i++){const m=T.m[i]??null;sPush(Z,m,T.dt);if(m!=null){v+=T.dt;if(T.d[i]>50)x+=T.dt}}sClose(Z);
-  return{range:sRange(K.n),dev:K.dt>=1?K.dv/K.dt:null,voice:v,dist:x}}
+  return{range:T.r!==undefined?T.r:sRange(K.n),dev:K.dt>=1?K.dv/K.dt:null,voice:v,dist:x}}
 function pbPos(){if(!P)return 0;return P.playing&&ctx?Math.min(P.dur,P.off+ctx.currentTime-P.t0):P.off}
 function pbOpen(title,dur,track){P={title,dur:dur||0,track:track||{dt:.05,m:[],db:[],d:[],l:[],live:true},off:0,t0:0,playing:false};$('pb').hidden=false;$('pbt').textContent=title;
   const sm=track?tsum(track):null;
@@ -2309,7 +2309,7 @@ window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,VER=1,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=2,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
 let tok=0,R=null,A=null,buf=null; // R registrazione aperta, A sua analisi, buf audio decodificato
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
 const say=t=>$('anmsg').textContent=t||'',sec=v=>v<59.95?D1(v)+' s':mmss(v),rd=(v,k)=>Math.round(v*k)/k,avg=v=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -2320,14 +2320,21 @@ function tagger(){const W=[],D=[],Z={},cur={},cand={},n={},ty=TY.filter(tyOn);re
   // La distorsione va e viene in fretta: media su mezzo secondo e stessa soglia del grafico.
   D.push(S.voiced?S.dist:0);if(D.length>10)D.shift();out.d=avg(D)>.5?'dist':null;return out}}
 // Note tenute almeno 0,4 s entro 0,8 semitoni: la stessa regola di tsum (estensione dello Storico e del riascolto).
-function segs(T,min=.4){const L=[];let g=null;const end=()=>{if(g&&g.c.length*T.dt>=min-1e-9)L.push({n:g.r,a:g.a*T.dt,t:g.c.length*T.dt,dev:q50(g.c)});g=null};
+function segs(T,min=.4){const L=[];let g=null;const end=()=>{if(g&&g.c.length*T.dt>=min-1e-9){const m=g.r+q50(g.c)/100,n=Math.round(m);L.push({n,a:g.a*T.dt,t:g.c.length*T.dt,dev:(m-n)*100})}g=null};
   T.m.forEach((m,i)=>{if(g&&m!=null&&Math.abs(m-g.r)<=.8){g.c.push((m-g.r)*100);return}end();if(m!=null){const r=Math.round(m);g={r,a:i,c:[(m-r)*100]}}});end();return L}
-function summary(T,L,V,C){const dt=T.dt,vi=[];T.m.forEach((m,i)=>{if(m!=null)vi.push(i)});const voice=vi.length*dt,o={voice};if(voice<.5)return o;
-  const G=segs(T),N={};for(const g of G){const x=N[g.n]=N[g.n]||{n:g.n,t:0,d:0,a:g.a,l:0};x.t+=g.t;x.d+=g.dev*g.t;if(g.t>x.l){x.l=g.t;x.a=g.a}}
-  o.range=sRange(Object.fromEntries(Object.values(N).map(x=>[x.n,x.t])));o.notes=Object.values(N).map(x=>({n:x.n,t:rd(x.t,100),d:Math.round(x.d/x.t),a:rd(x.a,100)})).sort((a,b)=>b.n-a.n);
-  const ms=vi.map(i=>T.m[i]);o.zone=[Math.round(qAt(ms,.1)),Math.round(qAt(ms,.9))];
-  // Note toccate per almeno 0,2 s ma non tenute: contano solo se escono dall'estensione.
-  const tc=segs(T,.2);if(tc.length){const hi=tc.reduce((a,b)=>b.n>a.n?b:a),lo=tc.reduce((a,b)=>b.n<a.n?b:a);if(!o.range||hi.n>o.range[1])o.hi=[hi.n,rd(hi.a,100)];if(!o.range||lo.n<o.range[0])o.lo=[lo.n,rd(lo.a,100)]}
+// Note toccate senza fermarsi (scale veloci, scivolate): tratti continui di almeno 0,2 s con una nota ben riconoscibile, senza i due estremi.
+const RC=.25; // quanto deve essere riconoscibile una nota toccata
+function glide(T){const L=[];let a=0;const ok=i=>i<T.m.length&&T.m[i]!=null&&T.c[i]>=RC;for(let i=0;i<=T.m.length;i++){if(ok(i)&&(i===a||Math.abs(T.m[i]-T.m[i-1])<=5))continue;if((i-a)*T.dt>=.2-1e-9)for(let j=a+1;j<i-1;j++)L.push(j);a=ok(i)?i:i+1}
+  // Note ferme ma brevi (0,25-0,4 s): basta che siano abbastanza chiare in media.
+  for(const g of segs(T,.25)){const i=Math.round(g.a/T.dt),n=Math.round(g.t/T.dt);if(avg(T.c.slice(i,i+n))>=.2)for(let j=i;j<i+n;j++)L.push(j)}return[...new Set(L)]}
+function summary(T,L,V,C,jumps=0){const dt=T.dt,vi=[];T.m.forEach((m,i)=>{if(m!=null)vi.push(i)});const voice=vi.length*dt,o={voice};if(voice<.5)return o;
+  // Estensione: note tenute e note toccate in modo riconoscibile. Contare solo quelle tenute dava zero semitoni a una scala veloce.
+  const G=segs(T),N={},at={},add=(n,i)=>{const x=N[n]=N[n]||{n,t:0,d:0,h:0,a:i*dt,l:0};x.t+=dt;return x};
+  for(const g of G){let x;const i0=Math.round(g.a/dt);for(let k=0;k<Math.round(g.t/dt);k++){at[i0+k]=1;x=add(g.n,i0+k)}x.d+=g.dev*g.t;x.h+=g.t;if(g.t>x.l){x.l=g.t;x.a=g.a}}
+  for(const i of glide(T))if(!at[i])add(Math.round(T.m[i]),i);
+  o.notes=Object.values(N).map(x=>({n:x.n,t:rd(x.t,100),d:x.h?Math.round(x.d/x.h):null,a:rd(x.a,100)})).sort((a,b)=>b.n-a.n);
+  o.range=o.notes.length?[o.notes[o.notes.length-1].n,o.notes[0].n]:null;o.held=G.length?[Math.min(...G.map(g=>g.n)),Math.max(...G.map(g=>g.n))]:null;
+  const ms=vi.map(i=>T.m[i]);o.zone=[Math.round(qAt(ms,.1)),Math.round(qAt(ms,.9))];if(o.range)o.zone=o.zone.map(z=>cl(z,...o.range));
   const w=G.reduce((a,g)=>a+g.t,0);if(w>=1){o.dev=Math.round(G.reduce((a,g)=>a+Math.abs(g.dev)*g.t,0)/w);o.ok=Math.round(G.filter(g=>Math.abs(g.dev)<=25).reduce((a,g)=>a+g.t,0)/w*100);
     // Chi canta senza base, o su una base accordata diversamente, è spostato tutto della stessa quantità: media circolare dello scarto.
     let c=0,s=0;for(const g of G){const p=g.dev/100*2*Math.PI;c+=Math.cos(p)*g.t;s+=Math.sin(p)*g.t}if(Math.hypot(c,s)/w>.6){const off=Math.atan2(s,c)/(2*Math.PI)*100;if(Math.abs(off)>=12){o.off=Math.round(off);o.dev2=Math.round(G.reduce((a,g)=>a+Math.abs(100*fold1((g.dev-off)/100))*g.t,0)/w)}}}
@@ -2336,18 +2343,49 @@ function summary(T,L,V,C){const dt=T.dt,vi=[];T.m.forEach((m,i)=>{if(m!=null)vi.
     for(let i=0;i<=L.length;i++){const v=i<L.length&&T.m[i]!=null?L[i][g]:null;if(v!==k){end(i);k=v;a=i}if(v)(Q[v]=Q[v]||{k:v,p:0,a:0,l:0}).p++}
     o.ty[g]=Object.values(Q).map(x=>({k:x.k,p:Math.round(x.p/vi.length*100),a:rd(x.a,100),l:rd(x.l,100)})).filter(x=>x.p>=1).sort((x,y)=>y.p-x.p)}
   const vb=V.filter(Boolean);o.vib=vb.length*dt>=.5?{t:rd(vb.length*dt,10),r:rd(avg(vb.map(v=>v[0])),10),e:Math.round(avg(vb.map(v=>v[1])))}:null;
-  const db=vi.map(i=>T.db[i]);o.db=Math.round(avg(db));o.dyn=Math.round(qAt(db,.95)-qAt(db,.1));o.tw=Math.round(avg(vi.map(i=>T.s[i])));o.cent=Math.round(avg(C.filter(Boolean)));
+  const db=vi.map(i=>T.db[i]);o.db=Math.round(avg(db));o.dyn=Math.round(qAt(db,.95)-qAt(db,.1));o.tw=Math.round(avg([0,...vi.filter(i=>C[i]).map(i=>T.s[i])].slice(vi.some(i=>C[i])?1:0)));o.cent=C.some(Boolean)?Math.round(avg(C.filter(Boolean))):0;
   // Frasi: tratti cantati separati da almeno 0,4 s di silenzio.
   const F=[];for(const i of vi){const f=F[F.length-1];if(f&&(i-f[1])*dt<.4)f[1]=i;else F.push([i,i])}const P1=F.map(f=>[f[0]*dt,(f[1]-f[0]+1)*dt]).filter(f=>f[1]>=.5);o.ph=P1.length;if(P1.length){const b=P1.reduce((x,y)=>y[1]>x[1]?y:x);o.pl=[rd(b[0],100),rd(b[1],10)]}
-  // Troppi salti di nota da un ventesimo di secondo all'altro: di solito c'è musica insieme alla voce.
-  let jp=0;for(let i=1;i<T.m.length;i++)if(T.m[i]!=null&&T.m[i-1]!=null&&Math.abs(T.m[i]-T.m[i-1])>3)jp++;o.noisy=jp/vi.length>.04;return o}
+  // Voci sole negli esempi: fino a 0,25 (distorte); due voci insieme: da 0,35 in su.
+  // Troppi salti nella nota presa dal vivo da un ventesimo di secondo all'altro: voce molto distorta, oppure musica insieme alla voce.
+  o.noisy=jumps/vi.length>.3;return o}
 const fold1=d=>d-Math.round(d);
+// Nota di tutta la registrazione, guardandola intera. Nelle voci distorte le false corde vibrano a metà o a un terzo della nota: dal vivo l'app
+// salta tra la nota vera e queste sotto-armoniche, e nessuna nota sembra tenuta. Qui ogni candidato si confronta con lo spettro usando solo le
+// armoniche prime (SWIPE', Camacho e Harris 2008: una sotto-armonica ne trova poche), poi si sceglie il percorso più continuo nel tempo.
+// Sui 45 esempi del Confronto le note nella zona attesa passano dal 90 al 96%; in quelle distorte più difficili dal 9-38% a circa il 90%.
+const PT={lo:35,hi:89,st:.25,n:4096,fm:6000,jump:.8,slide:.08};let PK=null;
+function kern(){if(PK)return PK;const E=[],e0=21.4*Math.log10(1+50/229),e1=21.4*Math.log10(1+PT.fm/229),K=[];for(let e=e0;e<e1;e+=.1)E.push((10**(e/21.4)-1)*229);
+  for(let m=PT.lo;m<=PT.hi;m+=PT.st){const f=440*2**((m-69)/12),n=PT.fm/f-.75,w=new Float64Array(E.length);let s=0;for(const i of[1,2,3,5,7,11,13,17,19,23,29,31]){if(i>1&&i>n)break;E.forEach((x,j)=>{const a=Math.abs(x/f-i);if(a<.25)w[j]=Math.cos(2*Math.PI*x/f);else if(a<.75)w[j]+=Math.cos(2*Math.PI*x/f)/2})}
+    E.forEach((x,j)=>{w[j]/=Math.sqrt(x);if(w[j]>0)s+=w[j]**2});s=Math.sqrt(s);K.push(w.map(v=>v/s))}
+  return PK={E,K,W:Float64Array.from({length:PT.n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/PT.n))}}
+// m = nota (MIDI) ogni dt secondi, c = quanto lo spettro le somiglia (0-1), o = armoniche dispari dell'ottava sotto rispetto a quelle della nota (dB).
+async function pitch(x,fs,n,dt,alive){const{E,K,W}=kern(),N=PT.n,Q=K.length,S=[],B=[],A=[],re=new Float64Array(N),im=new Float64Array(N);let prev=new Float64Array(Q),t0=performance.now();
+  for(let i=0;i<n;i++){const c=Math.round((i+1)*dt*fs)-1024-N/2;for(let j=0;j<N;j++){re[j]=(x[c+j]||0)*W[j];im[j]=0}fftc(re,im);const a=new Float32Array(N/2);for(let k=0;k<a.length;k++)a[k]=Math.hypot(re[k],im[k]);A.push(a.slice(0,Math.ceil(PT.fm/fs*N)+2));
+    let e=0;const L=E.map(f=>{const p=f*N/fs,k=Math.floor(p),v=Math.sqrt(a[k]||0)*(k+1-p)+Math.sqrt(a[k+1]||0)*(p-k);e+=v*v;return v});e=Math.sqrt(e)||1;
+    const s=Float64Array.from(K,w=>{let t=0;for(let j=0;j<w.length;j++)t+=w[j]*L[j];return t/e}),cur=new Float64Array(Q),b=new Int16Array(Q);let g=0;for(let q=1;q<Q;q++)if(prev[q]>prev[g])g=q;
+    for(let q=0;q<Q;q++){let m=prev[g]-PT.jump,k=g;for(let r=Math.max(0,q-12);r<=Math.min(Q-1,q+12);r++){const v=prev[r]-PT.slide*PT.st*Math.abs(q-r);if(v>m){m=v;k=r}}cur[q]=m+s[q];b[q]=k}
+    prev=cur;S.push(s);B.push(b);if(performance.now()-t0>25){await pause();if(alive&&!alive())return null;t0=performance.now()}}
+  let q=0;for(let k=1;k<Q;k++)if(prev[k]>prev[q])q=k;const R={m:new Array(n),c:new Array(n),o:new Array(n)};
+  for(let i=n-1;i>=0;i--){const s=S[i],d=q>0&&q<Q-1?s[q-1]-2*s[q]+s[q+1]:0,m=PT.lo+(q+(d<0?cl(.5*(s[q-1]-s[q+1])/d,-.5,.5):0))*PT.st,f=440*2**((m-69)/12)*N/fs;
+    const P=h=>{const k=Math.round(f*h);let v=0;for(let j=k-1;j<=k+1;j++)v=Math.max(v,A[i][j]||0);return v*v};R.m[i]=m;R.c[i]=s[q];R.o[i]=10*Math.log10((P(.5)+P(1.5)+P(2.5)+1e-20)/(P(1)+P(2)+P(3)+1e-20));q=B[i][q]}
+  return R}
+const pause=()=>new Promise(r=>setTimeout(r,0));
+// Metto insieme la nota così trovata e i momenti in cui l'app sente la voce (S.voiced), chiudendo i buchi fino a 0,1 s sulla stessa nota.
+function merge(T,R){const n=T.m.length,on=T.m.map((m,i)=>T.db[i]>-55&&(m!=null&&R.c[i]>.03||R.c[i]>.2)),m=R.m.slice(),c=R.c.slice();
+  // Ottava dubbia: sopra il Fa4 (698 Hz), se l'ottava sotto ha armoniche proprie abbastanza forti per tutto il tratto, vale quella, per non
+  // gonfiare l'estensione, e il tratto conta solo se la nota è tenuta (c = 0). Più in basso no: negli esempi rock la voce distorta ha spesso l'ottava sotto e la nota giusta è quella sopra.
+  for(let i=0;i<n;){let e=i+1;while(e<n&&Math.abs(R.m[e]-R.m[e-1])<=1)e++;const v=[];for(let j=i;j<e;j++)if(on[j])v.push(R.o[j]);if(v.length>=4&&R.m[i]>=77&&q50(v)>-16)for(let j=i;j<e;j++){m[j]-=12;c[j]=0}i=e}
+  for(let i=1;i<n;i++)if(!on[i]&&on[i-1]){let e=i;while(e<n&&!on[e])e++;if(e<n&&e-i<=2&&Math.abs(m[e]-m[i-1])<=1)for(let j=i;j<e;j++){on[j]=true;m[j]=m[i-1]+(m[e]-m[i-1])*(j-i+1)/(e-i+1)}i=e}
+  T.m=m.map((v,i)=>on[i]?v:null);T.c=c}
 async function calc(b,prog,alive){const fs=b.sampleRate||48000,x=mono(b,0,AU.max);let pk=0,sat=0;for(let i=0;i<x.length;i++){const v=Math.abs(x[i]);if(v>pk)pk=v;if(v>.995)sat++}
   // Tutte le registrazioni si analizzano allo stesso volume medio; i dBFS mostrati sono quelli veri del file.
   level(x,fs);let p2=0;for(let i=0;i<x.length;i++)p2=Math.max(p2,Math.abs(x[i]));const g=pk>0?20*Math.log10(p2/pk):0,L=[],V=[],C=[],tag=tagger();
-  const T=await ana(x,fs,prog,alive,()=>{L.push(tag());V.push(S.voiced&&S.vib?[S.vib.rate,S.vib.ext]:null);C.push(S.voiced?S.cent:0)});if(!T)return null;
+  const T=await ana(x,fs,prog,alive,()=>{L.push(tag());V.push(S.voiced&&S.vib?[S.vib.rate,S.vib.ext]:null);C.push(S.voiced?S.cent:0)});if(!T)return null;const R=await pitch(x,fs,T.m.length,T.dt,alive);if(!R)return null;
+  let jp=0;for(let i=1;i<T.m.length;i++)if(T.m[i]!=null&&T.m[i-1]!=null&&Math.abs(T.m[i]-T.m[i-1])>3)jp++;merge(T,R);
   const t={dt:T.dt,m:T.m.map(v=>v==null?null:rd(v,100)),db:T.db.map(v=>Math.round(Math.max(-120,v-g))),d:T.d.map(Math.round),l:T.m.map(()=>0),s:T.s.map(Math.round)};
-  return{t,o:{...summary(t,L,V,C),pk:pk>0?rd(20*Math.log10(pk),10):null,sat:sat/Math.max(1,x.length)>2e-4,cut:(b.duration||0)>AU.max+1}}}
+  const o=summary({...t,c:T.c},L,V,C,jp);t.r=o.range||null;
+  return{t,o:{...o,pk:pk>0?rd(20*Math.log10(pk),10):null,sat:sat/Math.max(1,x.length)>2e-4,cut:(b.duration||0)>AU.max+1}}}
 // Salvo solo se la registrazione esiste ancora: nel frattempo può essere stata eliminata.
 async function keep(id,an){if(db)await tx('readwrite',st=>{const q=st.get(id);q.onsuccess=()=>{if(q.result)st.put({...q.result,an})};return q});else{const r=mem.find(r=>r.id===id);if(r)r.an=an}}
 async function open(r,b){if(mr&&mr.state!=='inactive'){msg('Ferma prima la registrazione in corso.');return}const my=++tok,k=key();stop();R=r;A=null;buf=b||null;say('');$('anout').innerHTML='';$('ant').textContent=recName(r);$('anp').hidden=false;$('anp').scrollTop=0;$('anclose').focus();
@@ -2368,7 +2406,7 @@ const nm=k=>TY.find(t=>t[0]===k)[1].replace(' (rasp / grit)','');
 function draw(){const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`,line=(t,s,b)=>`<div class="an1"><span>${t}${s?` <small>${s}</small>`:''}</span>${b||''}</div>`;let h=`<p class="h">${R.nome?'Importato il ':'Registrata il '}${fdate(new Date(R.id))} · dura ${fdur(R.dur)} · voce per ${sec(o.voice)}</p>`;
   if(o.cut)h+=`<p class="flag">Registrazione lunga: ho analizzato i primi ${AU.max/60} minuti.</p>`;
   if(o.voice<.5){$('anout').innerHTML=h+'<p class="empty">In questa registrazione non ho sentito una voce che canta.</p>';return}
-  if(o.noisy)h+='<p class="flag" id="annoisy">La nota salta spesso: forse c\'è musica insieme alla voce, o più persone. In questo caso estensione e timbri sono poco affidabili. Meglio un file con la sola voce.</p>';
+  if(o.noisy)h+='<p class="flag" id="annoisy">La nota è difficile da seguire: succede con la voce molto distorta, oppure se insieme c\'è musica o un\'altra persona. Prendi estensione e timbri come indicativi; se c\'è musica, meglio un file con la sola voce.</p>';
   if(o.sat)h+='<p class="flag">Il volume di registrazione era troppo alto e il suono è rovinato: distorsione e timbri possono risultare sbagliati.</p>';
   const E=o.range,at=n=>(o.notes.find(x=>x.n===n)||{a:0}).a,len=n=>{const x=o.notes.find(x=>x.n===n);return x?x.t:1},main=(o.ty.c[0]||o.ty.r[0]||{}).k;
   h+=`<div class="big" id="anbig">${box('Estensione',E?nname(E[0])+'–'+nname(E[1]):'—')}${box('Zona più usata',nname(o.zone[0])+'–'+nname(o.zone[1]))}${box('Timbro prevalente',main?nm(main):'Incerto')}${box('Scarto medio',o.dev!=null?o.dev+' cents':'—')}</div>
@@ -2377,12 +2415,11 @@ function draw(){const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div
   // Estensione
   h+='<h3>Estensione</h3>';const vr=vRange(vp());
   if(E){const lo=Math.min(E[0],o.zone[0],vr?vr[0]:99)-1,hi=Math.max(E[1],o.zone[1],vr?vr[1]:0)+1,X=m=>(m-lo)/(hi-lo)*100,bar=(a,b,c)=>`<i class="${c}" style="left:${X(a-.5)}%;width:${X(b+.5)-X(a-.5)}%"></i>`;
-    h+=`<p class="h">${E[1]-E[0]} semitoni, contando le note tenute.</p><div class="vtr tu"><span>Qui</span><div>${bar(E[0],E[1],'')}</div></div><div class="vtr tu"><span>Più usata</span><div>${bar(o.zone[0],o.zone[1],'lg')}</div></div>${vr?`<div class="vtr" id="anvt"><span>Voice test</span><div>${bar(vr[0],vr[1],'')}</div></div><p class="h">Voice test: ${nname(vr[0])}–${nname(vr[1])}.${E[1]>vr[1]?` Qui la nota più alta è ${E[1]-vr[1]===1?'un semitono':E[1]-vr[1]+' semitoni'} oltre.`:''}</p>`:''}`+
+    h+=`<p class="h">${E[1]-E[0]===1?'Un semitono':E[1]-E[0]+' semitoni'}, dalla nota più bassa alla più alta che si riconosce.${o.held?o.held[0]===o.held[1]?' Nota tenuta: '+nname(o.held[0])+'.':' Note tenute: '+nname(o.held[0])+'–'+nname(o.held[1])+'.':' Nessuna nota tenuta.'}</p><div class="vtr tu"><span>Qui</span><div>${bar(E[0],E[1],'')}</div></div><div class="vtr tu"><span>Più usata</span><div>${bar(o.zone[0],o.zone[1],'lg')}</div></div>${vr?`<div class="vtr" id="anvt"><span>Voice test</span><div>${bar(vr[0],vr[1],'')}</div></div><p class="h">Voice test: ${nname(vr[0])}–${nname(vr[1])}.${E[1]>vr[1]?` Qui la nota più alta è ${E[1]-vr[1]===1?'un semitono':E[1]-vr[1]+' semitoni'} oltre.`:''}</p>`:''}`+
       line('Più alta: <b>'+nname(E[1])+'</b>','',play(at(E[1]),2,'la nota più alta'))+line('Più bassa: <b>'+nname(E[0])+'</b>','',play(at(E[0]),2,'la nota più bassa'))}
-  else h+='<p class="h">Nessuna nota tenuta abbastanza a lungo per misurarla.</p>';
-  if(o.hi)h+=line('Toccata di passaggio: <b>'+nname(o.hi[0])+'</b>','la più alta',play(o.hi[1],1,'la nota di passaggio'));if(o.lo)h+=line('Toccata di passaggio: <b>'+nname(o.lo[0])+'</b>','la più bassa',play(o.lo[1],1,'la nota di passaggio'));
+  else h+='<p class="h">Nessuna nota abbastanza chiara per misurarla.</p>';
   // Note
-  const mx=Math.max(...o.notes.map(x=>x.t),.1);h+='<h3>Note raggiunte</h3><p class="h">Secondi su ogni nota tenuta, e di quanto è in media crescente (+) o calante (−), in cents.</p><div class="ann" id="annote">'+(o.notes.map(x=>`<div class="anr"><span>${nname(x.n)}</span><div><b style="width:${x.t/mx*100}%"></b></div><em>${D1(x.t)} s</em><em>${x.d>0?'+':x.d<0?'−':''}${Math.abs(x.d)} cents</em></div>`).join('')||'<p class="h">Nessuna nota tenuta.</p>')+'</div>';
+  const mx=Math.max(...o.notes.map(x=>x.t),.1);h+='<h3>Note raggiunte</h3><p class="h">Secondi su ogni nota. Per quelle tenute, anche di quanto sono in media crescenti (+) o calanti (−), in cents.</p><div class="ann" id="annote">'+(o.notes.map(x=>`<div class="anr"><span>${nname(x.n)}</span><div><b style="width:${x.t/mx*100}%"></b></div><em>${D1(x.t)} s</em><em>${x.d==null?'':(x.d>0?'+':x.d<0?'−':'')+Math.abs(x.d)+' cents'}</em></div>`).join('')||'<p class="h">Nessuna nota riconoscibile.</p>')+'</div>';
   // Timbri
   h+='</div><div><h3>Timbri vocali</h3><p class="h">Parte del tempo cantato. Il pulsante fa sentire il tratto più lungo.</p>';
   for(const[g,t]of GR){const L=o.ty[g],p=100-L.reduce((a,x)=>a+x.p,0);h+=`<h4>${t}</h4><div data-g="${g}">`+(L.length?L.map(x=>`<div class="anr" data-k="${x.k}"><span>${nm(x.k)}</span><div><b style="width:${x.p}%"></b></div><em>${x.p}%</em>${play(x.a,x.l,nm(x.k))}</div>`).join(''):`<p class="h">${g==='d'?'Nessuna distorsione.':'Niente di riconoscibile con sicurezza.'}</p>`)+(g!=='d'&&g!=='q'&&L.length&&p>=5?`<p class="h">Incerto per il ${p}% del tempo.</p>`:'')+'</div>'}
@@ -2400,7 +2437,7 @@ $('pban').onclick=()=>{if(P&&P.rid)byId(P.rid)};$('anlast').onclick=()=>byId($('
 let pt0=-1;setInterval(()=>{const c=A&&$('can'),f=c&&fits.get(c);if(!f)return;const t=P&&R&&P.rid===R.id?pbPos():null,q=t+'|'+f.W+'|'+f.H+'|'+notaz;if(q===pt0)return;pt0=q;drawTrk(f,A.t,R.dur,t)},100);
 $('notaz').addEventListener('change',()=>{if(A)draw()});
 anHook.open=open;anHook.close=close;
-window.VoiceLoud.an={calc,segs,summary,open,close,get res(){return A},get rec(){return R}};
+window.VoiceLoud.an={calc,pitch,segs,summary,open,close,get res(){return A},get rec(){return R}};
 })();
 
 // Copia di sicurezza: localStorage 'vl-*' e registrazioni (audio in base64) in un file JSON, e ripristino.

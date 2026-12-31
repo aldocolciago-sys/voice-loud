@@ -190,6 +190,8 @@ test('telefono: lo storico si riempie cantando e i grafici si vedono',async()=>{
   await pg.evaluate(()=>localStorage.setItem('vl-days',JSON.stringify({'2026-12-10':{v:600,x:60,h:20,n:{50:30,62:12},dv:1500,dt:60,es:0,en:0},'2026-12-12':{v:900,x:240,h:100,n:{45:10,64:3},dv:900,dt:60,es:150,en:2}})));
   await pg.reload();await tab(pg,'live');await pg.click('#mic');await pg.waitForTimeout(6500);await pg.click('#stop');await storico(pg);
   const t=await pg.textContent('#hsum');assert.match(t,/^Oggi: voce 0:0[5-7], distorta 0:00 · estensione La2–La2 \(0 semitoni\)/);
+  // i grafici si disegnano un fotogramma dopo l'apertura del pannello (ResizeObserver): si aspetta la misura, poi si contano i punti
+  await pg.waitForFunction(()=>['chr','chi','chd'].every(i=>document.getElementById(i).width>1),null,{timeout:3000});await pg.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,50))));
   for(const id of ['chr','chi','chd'])assert.ok(await blank(pg,id)>300,'grafico '+id);
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,'larghezza '+sw);
   await pg.locator('#prog').screenshot({path:path.join(ROOT,'test-results','telefono-progressi.png')});

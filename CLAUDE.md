@@ -38,7 +38,9 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 
 ## Analisi completa
 - Pannello `#anp`, modulo prima della copia di sicurezza in `index.html` (`VoiceLoud.an`), aperto con `anHook.open(registrazione)`: dai pulsanti Analisi (Storico, scheda dell'allievo, riascolto), da `#anlast` dopo una registrazione, e da solo dopo un'importazione in Mi alleno. Mai durante una lezione o mentre si registra.
-- `calc` usa la stessa `ana` del Confronto e gli stessi punteggi dal vivo (`scores`, `tyOn`); `tagger` ripete finestra e tenuta di `settle`: se cambiano lì vanno cambiate anche qui. Le note tenute seguono la regola di `tsum`.
+- `calc` usa la stessa `ana` del Confronto e gli stessi punteggi dal vivo (`scores`, `tyOn`); `tagger` ripete finestra e tenuta di `settle`: se cambiano lì vanno cambiate anche qui. I timbri usano la nota presa dal vivo (le tarature sono fatte così).
+- Le note no: `pitch` (SWIPE' più percorso continuo) le ricalcola su tutta la registrazione, perché con la voce distorta la nota dal vivo salta sulle sotto-armoniche (caso reale del 31 dic 2026: urlo a Do♯4 letto come Fa♯2, estensione zero). `merge` unisce nota e momenti con voce. Verificato sui 45 file di `esempi/` con le note attese in `esempi.json` (campi da/a). Dal vivo il difetto c'è ancora.
+- L'estensione conta anche le note toccate senza fermarsi (`glide`), non solo quelle tenute 0,4 s. `t.r` la passa a `tsum`, così Storico e riascolto dicono la stessa cosa.
 - Il risultato resta nella registrazione (campo `an`: `k` impronta della taratura, `t` dati lungo il tempo, `o` misure) e si rifà se `k` cambia; se cambia il calcolo aumenta `VER`. Non viaggia nella copia di sicurezza. Massimo 10 minuti (`AU.max`). `trkOf(r)` dà i dati lungo il tempo da mostrare.
 
 ## Confronto con un riferimento
