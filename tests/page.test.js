@@ -1449,3 +1449,20 @@ test('analisi: Spettro e Anatomia si leggono a file fermo, nel momento scelto',a
   // L'ascolto parte dal momento scelto e lo segue; la vista resta aperta cambiando notazione.
   rng(1);p.click('anhere');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-1)<.06,'parte da '+p.st.starts.at(-1));p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.ok(vis('cor'));assert.match(p.text('anmo'),/A2|A1/);
   p.click('anclose');assert.equal(p.$('anan'),null);p.$('recs').querySelector('[data-an]').click();await p.wait(20);assert.ok(vis('rie'),'si riapre dal riepilogo');done(p)});
+
+test('analisi: grafico, scheda ed elenco concordano; la nota non riconosciuta non si disegna ma resta voce',async()=>{
+  // Una nota tenuta e, attaccato, uno schizzo di 0,16 s due ottave sopra: come la fine di un urlo.
+  const p=await open(),n=(m,secs)=>voice({...P.pulita,f0:hz(m),secs});p.nextFile(cat(silence(.4),n(57,1.5),n(83,.16),silence(.5),n(60,1),silence(.4)));imp(p,'file','picco.mp3');await anFine(p);
+  const {t,o}=p.w.VoiceLoud.an.res,m=[...t.m].filter(v=>v!=null).map(Math.round);assert.deepEqual([Math.min(...m),Math.max(...m)],[...o.range],'il grafico non esce dall\'estensione');assert.deepEqual([...o.range],[57,60]);
+  const i=[...t.u].indexOf(1);assert.ok(i>30&&i<44,'momento segnato: '+i);assert.ok(Math.abs(p.w.VoiceLoud.tsum(t).voice-o.voice)<.01,'stessa durata della voce');
+  p.click('anv-spe');p.$('anr').value=(i+.5)*t.dt;p.$('anr').dispatchEvent(new p.w.Event('input',{bubbles:true}));assert.match(p.text('anmo'),/nota non riconoscibile/);assert.match(p.text('anff'),/la nota non si riconosce/);assert.match(p.text('anout'),/Dove la linea si interrompe/);done(p)});
+
+test('note: nessun nome fisso nella pagina, tutto segue la notazione scelta',async()=>{
+  const p=await open(),it=/(^|[^\p{L}])(Do|Re|Mi|Fa|Sol|La|Si)[♯#]?[1-6](?![\p{L}\d])/u,set=v=>{p.$('notaz').value=v;p.$('notaz').dispatchEvent(new p.w.Event('change'))},page=()=>{const b=p.d.body.cloneNode(true);b.querySelectorAll('script,style,#notaz').forEach(e=>e.remove());return b.textContent};
+  assert.match(page(),/da Do3 senza Voice test/);assert.match(p.text('plist')+p.w.VoiceLoud.LV.map(l=>l.tip).join(''),/\{72\}/);set('en');const m=page().match(it);assert.equal(m,null,m&&page().slice(m.index-40,m.index+30));assert.match(page(),/da C4 senza Voice test/);
+  // Nemmeno nei testi che compaiono più tardi: nel codice le note si scrivono {numero}.
+  const src=[...p.d.querySelectorAll('script:not([src])')].map(e=>e.textContent).join('\n').split('\n').map(l=>l.replace(/(^|[ ;{}])\/\/ .*$/,'')).filter(l=>it.test(l));assert.deepEqual(src,[]);done(p)});
+
+test('storico vuoto: niente fascia che sembri un risultato, e i file importati hanno la loro Analisi',async()=>{
+  const p=await open();assert.equal(p.$('chrvt').hidden,true);assert.match(p.text('prog'),/file importati non contano/);done(p);
+  const q=await open({storage:{'vl-voce':JSON.stringify(prof('m',41,65))}});assert.equal(q.$('chrvt').hidden,false);assert.match(q.text('chrvt'),/Voice test \(.+–.+\)/);const a=q.text('chrvt');q.$('notaz').value='en';q.$('notaz').dispatchEvent(new q.w.Event('change'));assert.notEqual(q.text('chrvt'),a);done(q)});

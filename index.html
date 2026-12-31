@@ -662,7 +662,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
         <li><b>Carico vocale</b> (verde, giallo, rosso): somma pesata di sforzo delle corde, volume, rugosità e subarmoniche, più un aumento dopo minuti di distorsione forte. Le soglie sono euristiche scelte su voci sintetiche: misura l'impegno, non il danno. Distorsioni fatte bene sopra le corde (false corde, ariepiglottici) possono restare in giallo a lungo senza problemi, una voce pulita ma spinta va in rosso.</li>
         <li><b>Spinta in gola</b>: solo mentre distorci, cerco quattro segnali: nota instabile (oscillazioni rapide e irregolari oltre circa 20 cents, il vibrato regolare non conta), volume che va e viene o crolla (oltre circa 2 dB di variazione in poco più di un secondo), rumore irregolare (voce periodica meno del 60%) e corde troppo chiuse con volume alto. Se i segnali durano circa 3 secondi ti propongo 30 secondi di pausa in silenzio; il tempo si ferma se canti. Soglie scelte su voci sintetiche: una frase con crescendo forte può sembrare spinta.</li>
         <li><b>Squillo</b>: lo stesso rapporto tra l'energia 2–4 kHz e quella 80–2000 Hz usato per il twang, da 0% a 100% (sopra il 60% è squillante). Il picco è la frequenza più forte in quella zona, di solito la "formante del cantante". Se lo squillo è alto ma le corde sono molto chiuse e il volume alto, lo segnalo come squillo con spinta.</li>
-        <li><b>Percorso CVT + Estill</b>: cinque fasi ricavate da fonti pubbliche sui due metodi (Complete Vocal Technique di Cathrine Sadolin ed Estill Voice Training), non dal testo dei libri. Gli obiettivi a tempo contano i secondi in cui la condizione resta vera (una pausa di oltre 0,4 secondi azzera il conteggio) e valgono solo col microfono dal vivo. Gli obiettivi a giorni contano i giorni diversi in cui hai segnato almeno una figura della fase. Belting: voce piena con H1–H2 basso, squillo, volume alto e una nota alta per la tua voce (da Do3 senza Voice test, altrimenti secondo il tipo di voce e la tua nota più alta). "Senza spinta" significa spinta in gola sotto il 40% e sforzo sotto il 60%. I progressi restano salvati in questo browser; quelli del vecchio percorso a livelli non valgono più.</li>
+        <li><b>Percorso CVT + Estill</b>: cinque fasi ricavate da fonti pubbliche sui due metodi (Complete Vocal Technique di Cathrine Sadolin ed Estill Voice Training), non dal testo dei libri. Gli obiettivi a tempo contano i secondi in cui la condizione resta vera (una pausa di oltre 0,4 secondi azzera il conteggio) e valgono solo col microfono dal vivo. Gli obiettivi a giorni contano i giorni diversi in cui hai segnato almeno una figura della fase. Belting: voce piena con H1–H2 basso, squillo, volume alto e una nota alta per la tua voce (da <span data-nota="60"></span> senza Voice test, altrimenti secondo il tipo di voce e la tua nota più alta). "Senza spinta" significa spinta in gola sotto il 40% e sforzo sotto il 60%. I progressi restano salvati in questo browser; quelli del vecchio percorso a livelli non valgono più.</li>
         <li><b>Modalità CVT</b> (Neutral, Curbing, Overdrive, Edge): modello tarato su 3.723 vocali di quattro cantanti esperti CVT (dataset aperto dell'Università di Hannover, etichette concordate da tre insegnanti), con misure che non dipendono dal volume del microfono: H1–H2, squillo, baricentro dello spettro e nota. Su cantanti esclusi dalla taratura indovina il 65% delle modalità (a caso il 25%); gli errori sono quasi sempre tra modalità vicine (Neutral e Curbing, Curbing e Overdrive, Overdrive ed Edge). La decisione è la media degli ultimi 1,5 secondi, per non saltare da una modalità all'altra. Non è verificato sulla tua voce. Puoi insegnare all'app le quattro modalità nella taratura: con almeno due modalità insegnate usa la tua taratura. La qualità Estill indicata accanto è la più vicina secondo le ricette pubblicate, non un'equivalenza ufficiale.</li>
         <li><b>Riscaldamento e uso giornaliero</b>: il riscaldamento conta come fatto se completi almeno metà dei passi. I minuti di voce e di distorsione di oggi sono gli stessi dello storico; i limiti giornalieri li scegli tu e sono indicativi, non regole mediche.</li>
         <li><b>TA, CT e qualità vocale</b>: euristiche ispirate ai modelli Estill, con soglie provvisorie da tarare sulla tua voce.</li>
@@ -707,10 +707,10 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   </section>
   <section id="prog">
     <h2>I tuoi progressi</h2>
-    <p class="h">Giorno per giorno, da quando canti col microfono (le registrazioni riascoltate non contano). Tocca un grafico per vedere i numeri di quel giorno.</p>
+    <p class="h">Giorno per giorno, da quando canti col microfono (le registrazioni riascoltate e i file importati non contano: per quelli c'è Analisi, qui sopra). Tocca un grafico per vedere i numeri di quel giorno.</p>
     <p class="sample" id="hsum"></p>
     <div class="hgrid">
-      <div><h3>Estensione</h3><div class="fig hc"><canvas id="chr" aria-label="Estensione vocale per giorno"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>note tenute almeno mezzo secondo</span><span><i style="background:#263042"></i>zona del tuo Voice test (se non l'hai fatto: La1–Sol3)</span></div></div>
+      <div><h3>Estensione</h3><div class="fig hc"><canvas id="chr" aria-label="Estensione vocale per giorno"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>note tenute almeno mezzo secondo</span><span id="chrvt" hidden><i style="background:#263042"></i>zona del tuo Voice test<b></b></span></div></div>
       <div><h3>Intonazione: scarto medio</h3><div class="fig hc"><canvas id="chi" aria-label="Scarto medio dall'intonazione per giorno"></canvas></div><div class="leg"><span><i style="background:#3ccf7a"></i>entro 10 cents</span><span><i style="background:#ffd23f"></i>entro 25</span><span><i style="background:#ff5a4e"></i>oltre</span></div></div>
       <div><h3>Minuti di voce e di distorsione</h3><div class="fig hc"><canvas id="chd" aria-label="Minuti di voce e di distorsione per giorno"></canvas></div><div class="leg"><span><i style="background:#5b6475"></i>voce</span><span><i style="background:var(--coral)"></i>di cui distorta</span></div></div>
     </div>
@@ -745,6 +745,8 @@ const $=id=>document.getElementById(id);
 const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],IT=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
 let notaz='it';try{notaz=localStorage.getItem('vl-not')||'it'}catch(e){}
 function nname(r,alt){const n=((r%12)+12)%12,it=IT[n]+(Math.floor(r/12)-2),en=NN[n]+(Math.floor(r/12)-1);return(notaz==='it')!==!!alt?it:en}
+// Note scritte dentro un testo: {72} nelle stringhe, data-nota nella pagina. Mai un nome fisso: la notazione la sceglie chi usa l'app.
+const noteIn=t=>t.replace(/\{(\d+)\}/g,(_,n)=>nname(+n)),notePage=()=>document.querySelectorAll('[data-nota]').forEach(e=>e.textContent=nname(+e.dataset.nota));
 const sg=x=>1/(1+Math.exp(-x)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,k)=>a==null||isNaN(a)?b:a+(b-a)*k;
 let ctx=null,an=null,src=null,stream=null,fsrc=null,fbuf=null,running=false,sr=48000,td,fd,dec=4;
 const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null,rough:0,subh:0,load:0,loadNow:0,ringHz:null,strain:0,strainK:null,jit:null,dbsd:null,dba:-100,dbaRaw:-100};
@@ -906,7 +908,7 @@ function trkSet(T,i){T.m[i]=S.voiced&&S.m!=null?Math.round(S.m*100)/100:null;T.d
 function trkTick(t){if(trk&&mr&&mr.state==='recording'){const i=Math.floor((t-rt0)/50);for(let j=trk.m.length;j<=i;j++)trkSet(trk,j)}
   if(P&&P.playing&&P.until!=null&&pbPos()>=P.until){stop();status('Frase finita');pbUi()}
   if(P&&P.playing&&P.track.live&&running&&fsrc){const i=Math.floor(pbPos()/P.track.dt);if(P.track.m[i]===undefined)trkSet(P.track,i)}}
-function tsum(T){const K={n:{},dv:0,dt:0},Z={seg:null,K};let v=0,x=0;for(let i=0;i<T.m.length;i++){const m=T.m[i]??null;sPush(Z,m,T.dt);if(m!=null){v+=T.dt;if(T.d[i]>50)x+=T.dt}}sClose(Z);
+function tsum(T){const K={n:{},dv:0,dt:0},Z={seg:null,K};let v=0,x=0;for(let i=0;i<T.m.length;i++){const m=T.m[i]??null;sPush(Z,m,T.dt);if(m!=null||T.u&&T.u[i]){v+=T.dt;if(T.d[i]>50)x+=T.dt}}sClose(Z);
   return{range:T.r!==undefined?T.r:sRange(K.n),dev:K.dt>=1?K.dv/K.dt:null,voice:v,dist:x}}
 function pbPos(){if(!P)return 0;return P.playing&&ctx?Math.min(P.dur,P.off+ctx.currentTime-P.t0):P.off}
 function pbOpen(title,dur,track){P={title,dur:dur||0,track:track||{dt:.05,m:[],db:[],d:[],l:[],live:true},off:0,t0:0,playing:false};$('pb').hidden=false;$('pbt').textContent=title;
@@ -920,7 +922,7 @@ $('pbclose').onclick=()=>{if(P&&P.playing)stop();P=null;$('pb').hidden=true};
 $('cpb').onclick=e=>{if(!P)return;const r=$('cpb').getBoundingClientRect();pbSeek((e.clientX-r.left)/(r.width||1)*P.dur)};
 function pbUi(){if(!P)return;$('pban').hidden=!P.rid||!!LES;const t=pbPos(),T=P.track,i=Math.min(T.m.length-1,Math.floor(t/T.dt)),m=i>=0?T.m[i]:undefined;
   $('pbtime').textContent=fdur(t)+' / '+fdur(P.dur);$('pbplay').textContent=P.playing?'Pausa':t>=P.dur-.1?'Da capo':'Riprendi';
-  $('pbnow').textContent=m===undefined?'':m==null?'In questo punto: silenzio.':'In questo punto: '+nname(Math.round(m))+' '+((m-Math.round(m))*100>=0?'+':'')+Math.round((m-Math.round(m))*100)+' cents · '+T.db[i]+' dBFS'+(T.d[i]>50?' · distorta ('+T.d[i]+'%)':'')+'.';
+  $('pbnow').textContent=m===undefined?'':m==null?T.u&&T.u[i]?'In questo punto: nota non riconoscibile.':'In questo punto: silenzio.':'In questo punto: '+nname(Math.round(m))+' '+((m-Math.round(m))*100>=0?'+':'')+Math.round((m-Math.round(m))*100)+' cents · '+T.db[i]+' dBFS'+(T.d[i]>50?' · distorta ('+T.d[i]+'%)':'')+'.';
   drawTrk(fits.get($('cpb')),P.track,P.dur,t)}
 // Grafico di tutta la registrazione (riascolto e analisi completa); t = punto di ascolto, null se non c'è.
 function drawTrk(o,T,len,t){if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
@@ -1020,7 +1022,7 @@ const TY=[['petto','Petto','r'],['misto','Misto','r'],['testa','Testa','r'],['fa
 const CVT=['neutral','curbing','overdrive','edge'],cvtTr=()=>CVT.filter(k=>tset()[k]).length;
 const CVTH={neutral:'Neutral: nessun metal. In Estill è vicino a Falsetto, Sob o Speech leggera (Body-Cover thin o stiff).',
   curbing:'Curbing: metal parziale, suono trattenuto. In Estill è vicino a Speech con Thyroid in parte tilted, Larynx mid e AES narrow.',
-  overdrive:'Overdrive: metal pieno, suono aperto e "gridato" (per gli uomini fino a circa Do4). In Estill è vicino a Speech piena verso Belting: Body-Cover thick, Thyroid vertical.',
+  overdrive:'Overdrive: metal pieno, suono aperto e "gridato" (per gli uomini fino a circa {72}). In Estill è vicino a Speech piena verso Belting: Body-Cover thick, Thyroid vertical.',
   edge:'Edge: metal pieno con twang distinto, brillante e tagliente. In Estill è vicino a Belting e Twang: AES narrow, Larynx high, Cricoid tilted.'};
 const TS={};let train={};const tset=()=>altrui()?{}:train; // in lezione canta l'allievo: la taratura del proprietario non vale
 try{train=JSON.parse(localStorage.getItem('vl-train')||'{}')}catch(e){}
@@ -1072,7 +1074,7 @@ function settle(now){for(const g of['r','q','c']){const b=best(g),k=b?b[0]:null,
 function top(g){return cur[g]}
 function drawTypes(){TY.forEach(([k])=>{const e=document.getElementById('r-'+k);if(e)e.querySelector('b').style.width=Math.round((TS[k]||0)*100)+'%'});
   ['r','q','c'].forEach(g=>{const t=top(g);TY.forEach(x=>{if(x[2]===g){const e=document.getElementById('r-'+x[0]);if(e)e.classList.toggle('top',!!t&&t[0]===x[0])}})});
-  const c=S.voiced&&top('c');$('tcvth').textContent=c?CVTH[c[0]]:'Canta per vedere la modalità CVT stimata e la qualità Estill più vicina.'}
+  const c=S.voiced&&top('c');$('tcvth').textContent=c?noteIn(CVTH[c[0]]):'Canta per vedere la modalità CVT stimata e la qualità Estill più vicina.'}
 // Soglia 0,4: con 0,5 sui sample CVT il Curbing passava solo nel 23% dei momenti (il modello lo vede spesso a metà tra Neutral e Overdrive), con 0,4 nel 46%.
 const cvtIs=k=>{const b=S.voiced&&best('c');return!!b&&b[0]===k&&(TS[k]||0)>.4};
 function modeOf(){if(!S.voiced)return['—','Tipo di voce stimato'];const a=top('r'),b=top('q'),c=top('c');return[[c&&c[1],a&&a[1],b&&b[1],(TS.dist||0)>.5&&'Distortion'].filter(Boolean).join(' · ')||'Incerto',Object.keys(train).length>=2?'Secondo la tua taratura':'Stima con regole generiche (ipotesi)']}
@@ -1138,7 +1140,7 @@ let wl=null;async function wake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake(true)});
 try{if('serviceWorker'in navigator&&/^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 // --- notazione ---
-$('notaz').value=notaz;$('notaz').onchange=()=>{notaz=$('notaz').value;try{localStorage.setItem('vl-not',notaz)}catch(e){}xopts();xrender();pRender();if(vtr)vtDraw();vtShow();hud()};
+$('notaz').value=notaz;notePage();$('notaz').onchange=()=>{notaz=$('notaz').value;try{localStorage.setItem('vl-not',notaz)}catch(e){}notePage();hRender();xopts();xrender();pRender();if(vtr)vtDraw();vtShow();hud()};
 // --- taratura guidata ---
 const GS=[['speech','parla o canta rilassato, come quando parli.'],['petto','una nota comoda di petto, piena.'],['falsetto','leggero e sottile, in falsetto.'],['twang','squillante e stretto, come una papera, senza spingere.'],['belt','forte e pieno, su una nota medio-alta.'],['dist','la tua distorsione, rasp o growl, senza stringere la gola.']];
 const lab=k=>TY.find(t=>t[0]===k)[1];let guide=null,chk=null;
@@ -1344,11 +1346,12 @@ function hAxes(id,ks){const o=fits.get($(id));if(!o)return null;const{g,W,H}=o;g
   if(!ks.length){g.fillStyle='#6f7889';g.textAlign='center';g.fillText('Nessun dato',W/2,(H-B)/2);g.textAlign='left'}
   return{g,W,H,L,B,bw,cx}}
 function rbar(g,x,y0,y1,w,c){const h=Math.max(2,y1-y0),r=Math.min(4,w/2,h/2);g.fillStyle=c;g.beginPath();g.moveTo(x-w/2,y1);g.lineTo(x-w/2,y0+r);g.quadraticCurveTo(x-w/2,y0,x-w/2+r,y0);g.lineTo(x+w/2-r,y0);g.quadraticCurveTo(x+w/2,y0,x+w/2,y0+r);g.lineTo(x+w/2,y1);g.closePath();g.fill()}
-function hDraw(){const ks=hDays(),BR=vRange(VPR)||BAR;let A=hAxes('chr',ks);
-  if(A){const{g,H,W,L,B,bw,cx}=A,R=ks.map(k=>sRange(days[k].n)),all=R.filter(Boolean).flat(),lo=Math.min(BR[0],...all)-2,hi=Math.max(BR[1],...all)+2,Y=m=>6+(H-B-12)*(1-(m-lo)/(hi-lo));
-    g.fillStyle='#263042';g.fillRect(L,Y(BR[1]+.5),W-L,Y(BR[0]-.5)-Y(BR[1]+.5));
-    for(let m=Math.ceil(lo);m<=hi;m++)if(((m%12)+12)%12===0||m===BR[0]||m===BR[1]){g.fillStyle='#2f384a';g.fillRect(L,Math.round(Y(m)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(nname(m),2,Y(m))}
-    R.forEach((r,i)=>{if(r)rbar(g,cx(i),Y(r[1]+.4),Y(r[0]-.4),bw,'#35c6e6')})}
+function hDraw(){const ks=hDays(),VT=vRange(VPR),BR=VT||BAR;$('chrvt').hidden=!VT;if(VT)$('chrvt').lastElementChild.textContent=' ('+nname(VT[0])+'–'+nname(VT[1])+')';let A=hAxes('chr',ks);
+  // La zona si disegna solo se viene da un Voice test vero: quella di partenza sembrava un risultato.
+  if(A&&(ks.length||VT)){const{g,H,W,L,B,bw,cx}=A,R=ks.map(k=>sRange(days[k].n)),all=R.filter(Boolean).flat(),lo=Math.min(BR[0],...all)-2,hi=Math.max(BR[1],...all)+2,Y=m=>6+(H-B-12)*(1-(m-lo)/(hi-lo));
+    if(VT){g.fillStyle='#263042';g.fillRect(L,Y(BR[1]+.5),W-L,Y(BR[0]-.5)-Y(BR[1]+.5))}
+    for(let m=Math.ceil(lo);m<=hi;m++)if(((m%12)+12)%12===0||VT&&(m===BR[0]||m===BR[1])){g.fillStyle='#2f384a';g.fillRect(L,Math.round(Y(m)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(nname(m),2,Y(m))}
+    R.forEach((r,i)=>{if(r)rbar(g,cx(i),Y(r[1]+.4),Y(r[0]-.4),bw,'#35c6e6')});if(!ks.length){g.fillStyle='#9aa3b2';g.textAlign='center';g.fillText('Nessun dato',W/2,(H-B)/2);g.textAlign='left'}}
   A=hAxes('chi',ks);
   if(A){const{g,H,W,L,B,bw,cx}=A,V=ks.map(k=>days[k].dt>=2?days[k].dv/days[k].dt:null),mx=Math.max(30,...V.filter(v=>v!=null))*1.1,Y=v=>6+(H-B-6)*(1-v/mx);
     [10,25].forEach(v=>{g.fillStyle='#2f384a';g.fillRect(L,Math.round(Y(v)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(v+' c',2,Y(v))});g.fillStyle='#9aa3b2';g.fillText('0',2,Y(0));
@@ -1455,7 +1458,7 @@ const LV=[
     {id:'f2fig',t:'Figure della fase allenate in 3 giorni diversi',days:3},
     {id:'tw4',t:'AES narrow: squillo oltre il 60% per 4 secondi senza spingere',s:4,ok:()=>S.voiced&&S.tw>=.6&&S.dist<.3&&free()},
     {id:'tw60',get t(){return'AES narrow su una nota da '+nname(vNote(0))+' in su per 3 secondi'},s:3,ok:()=>S.voiced&&S.tw>=.6&&S.dist<.3&&free()&&S.m>=vNote(0)-.5}]},
-  {n:'Modalità vocali CVT',tip:'CVT, in quest\'ordine: Neutral, Curbing (vocali UH, O, OO), Overdrive (EH, OH; per gli uomini fino a circa Do4), Edge (I, EH, A, OE). Estill: Speech, Falsetto, Sob/Cry. Obiettivo: la stessa frase in tutte e quattro le modalità.',fig:['speech','falsetto','sob'],ob:[
+  {n:'Modalità vocali CVT',tip:'CVT, in quest\'ordine: Neutral, Curbing (vocali UH, O, OO), Overdrive (EH, OH; per gli uomini fino a circa {72}), Edge (I, EH, A, OE). Estill: Speech, Falsetto, Sob/Cry. Obiettivo: la stessa frase in tutte e quattro le modalità.',fig:['speech','falsetto','sob'],ob:[
     {id:'cv_n',t:'Neutral per 3 secondi',s:3,ok:()=>S.dist<.3&&cvtIs('neutral')},
     {id:'cv_c',t:'Curbing per 3 secondi',s:3,ok:()=>cvtFree('curbing')},
     {id:'cv_o',t:'Overdrive per 3 secondi, senza spinta',s:3,ok:()=>cvtFree('overdrive')},
@@ -1485,7 +1488,7 @@ const fs1=v=>v.toFixed(1).replace('.',',');
 function pRender(){const cur=PS.lv;
   $('psum').textContent=cur>=LV.length?'Percorso completato! Continua con le figure e i tre principi generali: sono loro che tengono sana la distorsione.':`Fase ${cur+1} di ${LV.length}: ${LV[cur].n}.`;
   $('plist').innerHTML=LV.map((L,i)=>{const st=i<cur?'ok':i===cur?'cur':'lock';
-    return`<div class="lvl ${st}"><h3>${st==='ok'?'✓ ':st==='lock'?'🔒 ':''}Fase ${i+1} · ${L.n} <small>${st==='ok'?'completato':st==='cur'?'in corso':'bloccato'}</small></h3>`+(st==='cur'?`<p>${L.tip}</p>`:'')+
+    return`<div class="lvl ${st}"><h3>${st==='ok'?'✓ ':st==='lock'?'🔒 ':''}Fase ${i+1} · ${L.n} <small>${st==='ok'?'completato':st==='cur'?'in corso':'bloccato'}</small></h3>`+(st==='cur'?`<p>${noteIn(L.tip)}</p>`:'')+
       (st==='lock'?'':L.ob.map(o=>{const d=!!PS.done[o.id],q=PT[o.id],fd=o.days?Math.min(figDays(L),o.days):0,t=d?o.s||1:q?Math.min(q.t,o.s):0,pc=d?100:o.s?Math.round(t/o.s*100):o.days?Math.round(fd/o.days*100):0;
         return`<div class="obj${d?' ok':''}" data-o="${o.id}"><span>${o.t}</span><em>${d?'fatto':o.s?fs1(t)+' / '+o.s+' s':o.days?fd+' / '+o.days+' giorni':'da fare'}</em><div><b style="width:${pc}%"></b></div></div>`}).join(''))+'</div>'}).join('')}
 function pathHud(now){const e=$('phud');if(pFlash&&now<pFlash.until){e.hidden=false;e.textContent='✓ '+pFlash.m;return}pFlash=null;
@@ -2314,7 +2317,7 @@ window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=3,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=4,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
 let tok=0,R=null,A=null,buf=null,mt=0,vw='rie'; // R registrazione aperta, A sua analisi, buf audio decodificato, mt momento scelto (s), vw vista
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
 const say=t=>$('anmsg').textContent=t||'',sec=v=>v<59.95?D1(v)+' s':mmss(v),rd=(v,k)=>Math.round(v*k)/k,avg=v=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -2339,7 +2342,7 @@ function summary(T,L,V,C,jumps=0){const dt=T.dt,vi=[];T.m.forEach((m,i)=>{if(m!=
   for(const i of glide(T))if(!at[i])add(Math.round(T.m[i]),i);
   o.notes=Object.values(N).map(x=>({n:x.n,t:rd(x.t,100),d:x.h?Math.round(x.d/x.h):null,a:rd(x.a,100)})).sort((a,b)=>b.n-a.n);
   o.range=o.notes.length?[o.notes[o.notes.length-1].n,o.notes[0].n]:null;o.held=G.length?[Math.min(...G.map(g=>g.n)),Math.max(...G.map(g=>g.n))]:null;
-  const ms=vi.map(i=>T.m[i]);o.zone=[Math.round(qAt(ms,.1)),Math.round(qAt(ms,.9))];if(o.range)o.zone=o.zone.map(z=>cl(z,...o.range));
+  const ms=vi.map(i=>T.m[i]).filter(m=>dentro(m,o.range));o.zone=o.range?[Math.round(qAt(ms,.1)),Math.round(qAt(ms,.9))]:null;
   const w=G.reduce((a,g)=>a+g.t,0);if(w>=1){o.dev=Math.round(G.reduce((a,g)=>a+Math.abs(g.dev)*g.t,0)/w);o.ok=Math.round(G.filter(g=>Math.abs(g.dev)<=25).reduce((a,g)=>a+g.t,0)/w*100);
     // Chi canta senza base, o su una base accordata diversamente, è spostato tutto della stessa quantità: media circolare dello scarto.
     let c=0,s=0;for(const g of G){const p=g.dev/100*2*Math.PI;c+=Math.cos(p)*g.t;s+=Math.sin(p)*g.t}if(Math.hypot(c,s)/w>.6){const off=Math.atan2(s,c)/(2*Math.PI)*100;if(Math.abs(off)>=12){o.off=Math.round(off);o.dev2=Math.round(G.reduce((a,g)=>a+Math.abs(100*fold1((g.dev-off)/100))*g.t,0)/w)}}}
@@ -2354,6 +2357,7 @@ function summary(T,L,V,C,jumps=0){const dt=T.dt,vi=[];T.m.forEach((m,i)=>{if(m!=
   // Voci sole negli esempi: fino a 0,25 (distorte); due voci insieme: da 0,35 in su.
   // Troppi salti nella nota presa dal vivo da un ventesimo di secondo all'altro: voce molto distorta, oppure musica insieme alla voce.
   o.noisy=jumps/vi.length>.3;return o}
+const dentro=(m,r)=>!!r&&Math.round(m)>=r[0]&&Math.round(m)<=r[1];
 const fold1=d=>d-Math.round(d);
 // Nota di tutta la registrazione, guardandola intera. Nelle voci distorte le false corde vibrano a metà o a un terzo della nota: dal vivo l'app
 // salta tra la nota vera e queste sotto-armoniche, e nessuna nota sembra tenuta. Qui ogni candidato si confronta con lo spettro usando solo le
@@ -2403,6 +2407,9 @@ async function calc(b,prog,alive){const fs=b.sampleRate||48000,x=mono(b,0,AU.max
   let jp=0;for(let i=1;i<T.m.length;i++)if(T.m[i]!=null&&T.m[i-1]!=null&&Math.abs(T.m[i]-T.m[i-1])>3)jp++;merge(T,R);
   const t={dt:T.dt,m:T.m.map(v=>v==null?null:rd(v,100)),db:T.db.map(v=>Math.round(Math.max(-120,v-g))),d:T.d.map(Math.round),l:T.m.map(()=>0),s:T.s.map(Math.round)};
   const o=summary({...t,c:T.c},L,V,C,jp);t.r=o.range||null;
+  // Scheda e grafici dicono la stessa cosa: dove c'è voce ma la nota è fuori dall'estensione riconosciuta (picchi alla fine di un urlo,
+  // attacchi) la nota non si mostra. u segna questi momenti, che restano contati come voce.
+  if(t.m.some(m=>m!=null&&!dentro(m,t.r))){t.u=t.m.map(m=>m!=null&&!dentro(m,t.r)?1:0);t.m=t.m.map(m=>m!=null&&dentro(m,t.r)?m:null)}
   delete H.push;return{t,x:H,o:{...o,pk:pk>0?rd(20*Math.log10(pk),10):null,sat:sat/Math.max(1,x.length)>2e-4,cut:(b.duration||0)>AU.max+1}}}
 // Salvo solo se la registrazione esiste ancora: nel frattempo può essere stata eliminata.
 async function keep(id,a){const{x,...an}=a;if(db){an.z=pack(x);await tx('readwrite',st=>{const q=st.get(id);q.onsuccess=()=>{if(q.result)st.put({...q.result,an})};return q})}else{const r=mem.find(r=>r.id===id);if(r)r.an=a}}
@@ -2432,9 +2439,9 @@ function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</
   if(o.noisy)h+='<p class="flag" id="annoisy">La nota è difficile da seguire: succede con la voce molto distorta, oppure se insieme c\'è musica o un\'altra persona. Prendi estensione e timbri come indicativi; se c\'è musica, meglio un file con la sola voce.</p>';
   if(o.sat)h+='<p class="flag">Il volume di registrazione era troppo alto e il suono è rovinato: distorsione e timbri possono risultare sbagliati.</p>';
   const E=o.range,at=n=>(o.notes.find(x=>x.n===n)||{a:0}).a,len=n=>{const x=o.notes.find(x=>x.n===n);return x?x.t:1},main=(o.ty.c[0]||o.ty.r[0]||{}).k;
-  h+=`<div class="big" id="anbig">${box('Estensione',E?nname(E[0])+'–'+nname(E[1]):'—')}${box('Zona più usata',nname(o.zone[0])+'–'+nname(o.zone[1]))}${box('Timbro prevalente',main?nm(main):'Incerto')}${box('Scarto medio',o.dev!=null?o.dev+' cents':'—')}</div>
+  h+=`<div class="big" id="anbig">${box('Estensione',E?nname(E[0])+'–'+nname(E[1]):'—')}${box('Zona più usata',o.zone?nname(o.zone[0])+'–'+nname(o.zone[1]):'—')}${box('Timbro prevalente',main?nm(main):'Incerto')}${box('Scarto medio',o.dev!=null?o.dev+' cents':'—')}</div>
   <div class="teach"><button id="anplay">Ascolta tutto</button></div>
-  <h3>Dall'inizio alla fine</h3><p class="h">Tocca un punto per ascoltarlo. La riga bianca è il momento mostrato in Spettro e Anatomia.</p><div class="fig pbf"><canvas id="can" aria-label="Nota, volume e distorsione lungo tutta la registrazione: tocca per ascoltare da quel punto"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:var(--coral)"></i>distorta</span><span><i style="background:#3a4252"></i>volume</span></div>
+  <h3>Dall'inizio alla fine</h3><p class="h">Tocca un punto per ascoltarlo. La riga bianca è il momento mostrato in Spettro e Anatomia.${A.t.u?' Dove la linea si interrompe ma il volume c\'è, la nota non si riconosce.':''}</p><div class="fig pbf"><canvas id="can" aria-label="Nota, volume e distorsione lungo tutta la registrazione: tocca per ascoltare da quel punto"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:var(--coral)"></i>distorta</span><span><i style="background:#3a4252"></i>volume</span></div>
   <div class="antb" role="tablist" aria-label="Cosa vuoi vedere">${VS.map(([k,l])=>`<button role="tab" id="anv-${k}" data-w="${k}">${l}</button>`).join('')}</div>`;
   h+=moment(at)+views()+'<div data-v="rie"><div class="angr"><div>';
   // Estensione
@@ -2444,7 +2451,7 @@ function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</
       line('Più alta: <b>'+nname(E[1])+'</b>','',play(at(E[1]),2,'la nota più alta'))+line('Più bassa: <b>'+nname(E[0])+'</b>','',play(at(E[0]),2,'la nota più bassa'))}
   else h+='<p class="h">Nessuna nota abbastanza chiara per misurarla.</p>';
   // Note
-  const mx=Math.max(...o.notes.map(x=>x.t),.1);h+='<h3>Note raggiunte</h3><p class="h">Secondi su ogni nota. Per quelle tenute, anche di quanto sono in media crescenti (+) o calanti (−), in cents.</p><div class="ann" id="annote">'+(o.notes.map(x=>`<div class="anr"><span>${nname(x.n)}</span><div><b style="width:${x.t/mx*100}%"></b></div><em>${D1(x.t)} s</em><em>${x.d==null?'':(x.d>0?'+':x.d<0?'−':'')+Math.abs(x.d)+' cents'}</em></div>`).join('')||'<p class="h">Nessuna nota riconoscibile.</p>')+'</div>';
+  const mx=Math.max(...o.notes.map(x=>x.t),.1);h+='<h3>Note raggiunte</h3><p class="h">Secondi su ogni nota. Per quelle tenute, anche di quanto sono in media crescenti (+) o calanti (−), in cents.'+(o.off?' Qui tutto è spostato di circa '+Math.abs(o.off)+' cents dal La 440: '+(Math.abs(o.off)>=35?'ogni nota cade quasi a metà tra due nomi, e può prendere l\'uno o l\'altro.':'conta soprattutto quanto le note differiscono tra loro.'):'')+'</p><div class="ann" id="annote">'+(o.notes.map(x=>`<div class="anr"><span>${nname(x.n)}</span><div><b style="width:${x.t/mx*100}%"></b></div><em>${D1(x.t)} s</em><em>${x.d==null?'':(x.d>0?'+':x.d<0?'−':'')+Math.abs(x.d)+' cents'}</em></div>`).join('')||'<p class="h">Nessuna nota riconoscibile.</p>')+'</div>';
   // Timbri
   h+='</div><div><h3>Timbri vocali</h3><p class="h">Parte del tempo cantato. Il pulsante fa sentire il tratto più lungo.</p>';
   for(const[g,t]of GR){const L=o.ty[g],p=100-L.reduce((a,x)=>a+x.p,0);h+=`<h4>${t}</h4><div data-g="${g}">`+(L.length?L.map(x=>`<div class="anr" data-k="${x.k}"><span>${nm(x.k)}</span><div><b style="width:${x.p}%"></b></div><em>${x.p}%</em>${play(x.a,x.l,nm(x.k))}</div>`).join(''):`<p class="h">${g==='d'?'Nessuna distorsione.':'Niente di riconoscibile con sicurezza.'}</p>`)+(g!=='d'&&g!=='q'&&L.length&&p>=5?`<p class="h">Incerto per il ${p}% del tempo.</p>`:'')+'</div>'}
@@ -2466,13 +2473,13 @@ function views(){
   <h3>Misure in questo momento</h3><dl class="met" id="anmt"></dl></div>
   <div data-v="cor" hidden><div><h3>Nel momento scelto</h3><p class="h">È un modello che segue le stime dall'audio, non un'immagine reale dei tuoi muscoli. Il palato molle resta fermo: da una registrazione non si misura.</p><p class="flag" id="ananm"></p><div id="ananb"></div></div></div>`}
 // Muscoli in media, solo mentre c'è voce.
-function muscoli(){const x=A.x,T=A.t,V=[];for(let i=0;i<T.m.length;i++)if(T.m[i]!=null)V.push(i);const K=k=>{const j=QN.indexOf(k),v=V.map(i=>x.q[i*QN.length+j]).filter(v=>v!==QM);return v.length?avg(v)/QK[k]:null},ct=avg(V.map(i=>ctOf(T.m[i]))),ta=K('ta')||0,tw=K('tw')||0,cq=K('cq')||0,vl=K('vtl'),ly=vl?(vl-baseV())*12:0;
+function muscoli(){const x=A.x,T=A.t,V=[];if(!A.o.range)return'';for(let i=0;i<T.m.length;i++)if(T.m[i]!=null)V.push(i);const K=k=>{const j=QN.indexOf(k),v=V.map(i=>x.q[i*QN.length+j]).filter(v=>v!==QM);return v.length?avg(v)/QK[k]:null},ct=avg(V.map(i=>ctOf(T.m[i]))),ta=K('ta')||0,tw=K('tw')||0,cq=K('cq')||0,vl=K('vtl'),ly=vl?(vl-baseV())*12:0;
   const bar=(l,t,v,c='')=>`<div class="bar ${c}"><label>${l} <em>${t}</em></label><div><b style="width:${Math.round(v*100)}%"></b></div></div>`;
   return`<h3>Muscoli e laringe, in media</h3><p class="h">Stime dall'audio mentre c'è voce. In Anatomia li vedi momento per momento.</p><div class="bars" id="anmus">${bar('Tiroaritenoideo (TA)',ta>.6?'corde spesse':ta<.35?'corde sottili':'intermedio',ta)}${bar('Cricotiroideo (CT)',ct>.6?'molto attivo':ct<.3?'poco attivo':'medio',ct,'ct')}${bar('Twang (restringimento AES)',tw>.6?'forte':tw>.3?'presente':'assente',tw,'tw')}${bar('Chiusura delle corde',Math.round(cq*100)+'%',cq)}</div>
   <div class="an1"><span>Laringe</span><b>${!vl?'—':ly<-8?'alta (stima)':ly>8?'bassa (stima)':'neutra (stima)'}</b></div>`}
 // Misure salvate del momento i, con la nota ricalcolata dall'analisi al posto di quella presa dal vivo.
 const ctOf=m=>cl((m-45)/32,0,1),idx=()=>cl(Math.floor(mt/A.t.dt+1e-6),0,A.t.m.length-1);
-function sAt(i){const x=A.x,m=A.t.m[i],s={...S0,voiced:m!=null,db:A.t.db[i]};QN.forEach((k,j)=>{const v=x.q[i*QN.length+j];s[k]=v===QM?null:v/QK[k]});s.vol=s.db??-100;s.db=A.t.db[i];s.m=m;if(m==null)return s;
+function sAt(i){const x=A.x,m=A.t.m[i],s={...S0,voiced:m!=null,u:!!(A.t.u&&A.t.u[i]),db:A.t.db[i]};QN.forEach((k,j)=>{const v=x.q[i*QN.length+j];s[k]=v===QM?null:v/QK[k]});s.vol=s.db??-100;s.db=A.t.db[i];s.m=m;if(m==null)return s;
   s.F=s.F1&&s.F2?[s.F1,s.F2,s.F3].filter(Boolean):null;s.vib=s.vr?{rate:s.vr,ext:s.ve}:null;s.f0=440*2**((m-69)/12);s.ct=ctOf(m);s.nas=S0.nas;s.clar=s.clar??0;s.sf=s.sf??-30;s.cent=s.cent??0;s.env=s.fmax?Array.from(x.env.subarray(i*NE,i*NE+NE),v=>v/4-60):null;s.envMax=0;return s}
 function view(w){vw=w;for(const[k]of VS){const b=$('anv-'+k);if(!b)return;b.setAttribute('aria-selected',k===w);$('anout').querySelector(`[data-v=${k}]`).hidden=k!==w}$('anmom').hidden=w==='rie';$('anout').querySelector('.anm').hidden=w==='rie';
   if(w==='cor'&&!$('anan'))$('ananb').innerHTML='<iframe id="anan" src="anatomia.html#embed" title="Vista anatomica del momento scelto"></iframe>';pt0=-1;tick()}
@@ -2482,15 +2489,16 @@ function drawSp(){const o=fits.get($('ansp')),x=A.x,T=A.t;if(!o)return;const{g,W
   g.imageSmoothingEnabled=true;g.drawImage(spi,L,0,X(T.m.length*T.dt)-L,H);g.font='11px Hanken Grotesk,sans-serif';g.textBaseline='middle';for(const f of[100,200,500,1000,2000,5000]){g.fillStyle='rgba(255,255,255,.14)';g.fillRect(L,Math.round(Y(f)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(f<1000?f:f/1000+'k',2,Y(f))}
   const st=Math.max(1,Math.floor(T.m.length/(W-L)));g.fillStyle='rgba(255,210,63,.75)';const n=QN.length;for(let i=0;i<T.m.length;i+=st)if(T.m[i]!=null)for(let j=0;j<3;j++){const f=x.q[i*n+j];if(f>60)g.fillRect(X((i+.5)*T.dt)-.75,Y(f)-.75,1.5,1.5)}
   g.strokeStyle='#35c6e6';g.lineWidth=1.5;g.beginPath();let pen=false;T.m.forEach((m,i)=>{if(m==null){pen=false;return}const a=X((i+.5)*T.dt),b=Y(440*2**((m-69)/12));pen?g.lineTo(a,b):g.moveTo(a,b);pen=true});g.stroke();g.fillStyle='#fff';g.fillRect(Math.round(X(mt))-1,0,2,H)}
+const noVoce=s=>s.u?'In questo momento la nota non si riconosce.':'In questo momento non c\'è voce.';
 function showAt(){const i=idx(),s=sAt(i),T=A.t,x=A.x,ce=s.voiced?Math.round((s.m-Math.round(s.m))*100):0,ty=k=>s[k]>0?nm(TY[s[k]-1][0]):null;
-  if(sh0!==i){$('anmo').innerHTML=`<b>${mmss(mt+.001)},${Math.floor(mt*10+.01)%10}</b> di ${fdur(R.dur)} · `+(s.voiced?[`<b>${nname(Math.round(s.m))}</b> ${ce>0?'+':ce<0?'−':''}${Math.abs(ce)} cents`,ty('c'),ty('r'),ty('q'),T.d[i]>50&&'distorta ('+T.d[i]+'%)'].filter(Boolean).join(' · '):'silenzio')}
-  if(document.activeElement!==$('anr')||+$('anr').value!==mt)$('anr').value=mt;$('anr').setAttribute('aria-valuetext',mmss(mt)+(s.voiced?' '+nname(Math.round(s.m)):' silenzio'));
+  if(sh0!==i){$('anmo').innerHTML=`<b>${mmss(mt+.001)},${Math.floor(mt*10+.01)%10}</b> di ${fdur(R.dur)} · `+(s.voiced?[`<b>${nname(Math.round(s.m))}</b> ${ce>0?'+':ce<0?'−':''}${Math.abs(ce)} cents`,ty('c'),ty('r'),ty('q'),T.d[i]>50&&'distorta ('+T.d[i]+'%)'].filter(Boolean).join(' · '):s.u?'nota non riconoscibile':'silenzio')}
+  if(document.activeElement!==$('anr')||+$('anr').value!==mt)$('anr').value=mt;$('anr').setAttribute('aria-valuetext',mmss(mt)+(s.voiced?' '+nname(Math.round(s.m)):s.u?' nota non riconoscibile':' silenzio'));
   if(vw==='spe'){drawSp();const D=Array.from(x.fq.subarray(i*x.B,i*x.B+x.B),v=>v/2-120);drawFreq(fits.get($('anfq')),D,x.bw,s);
     const n=QN.length,st=Math.max(1,Math.floor(T.m.length/400)),tr=[];for(let j=0;j<T.m.length;j+=st)if(T.m[j]!=null&&x.q[j*n]>0)tr.push([x.q[j*n],x.q[j*n+1]]);tr.push(s.F);drawVowel(fits.get($('anvw')),tr,.28);
-    if(sh0!==i)$('anmt').innerHTML=misure(s);$('anff').textContent=s.voiced&&s.f0>350?'Nota acuta: i formanti e la vocale qui sono poco affidabili.':s.voiced?'':'In questo momento non c\'è voce.'}
+    if(sh0!==i)$('anmt').innerHTML=misure(s);$('anff').textContent=s.voiced&&s.f0>350?'Nota acuta: i formanti e la vocale qui sono poco affidabili.':s.voiced?'':noVoce(s)}
   sh0=i}
 // Il disegno anatomico si carica da solo: lo aggiorno finché resta aperto.
-function pose(){const f=$('anan');if(!f)return;const w=anatWin(f);if(!w){if(performance.now()-(f.t0=f.t0||performance.now())>5000)$('ananm').textContent='Il disegno non è disponibile in questo browser.';return}anatFit(f);const s=sAt(idx());$('ananm').textContent=!s.voiced?'In questo momento non c\'è voce: il disegno è a riposo.':s.f0>350?'Nota acuta: la forma di lingua e bocca qui è poco affidabile.':'';s.voiced?w.VoceVista.set(anatPose({...s,db:s.vol})):w.VoceVista.rest()}
+function pose(){const f=$('anan');if(!f)return;const w=anatWin(f);if(!w){if(performance.now()-(f.t0=f.t0||performance.now())>5000)$('ananm').textContent='Il disegno non è disponibile in questo browser.';return}anatFit(f);const s=sAt(idx());$('ananm').textContent=!s.voiced?noVoce(s).slice(0,-1)+': il disegno è a riposo.':s.f0>350?'Nota acuta: la forma di lingua e bocca qui è poco affidabile.':'';s.voiced?w.VoceVista.set(anatPose({...s,db:s.vol})):w.VoceVista.rest()}
 function tick(){if(!A)return;const c=$('can'),f=c&&fits.get(c);if(!c)return;if(P&&R&&P.rid===R.id&&P.playing)mt=cl(pbPos(),0,Math.max(0,A.t.m.length*A.t.dt-.05));if(vw==='cor')pose();
   const z=vw==='spe'&&fits.get($('ansp')),q=[mt,f&&f.W,f&&f.H,z&&z.W,vw,notaz].join('|');if(q===pt0)return;if(pt0===-1)sh0=-1;pt0=q;if(f)drawTrk(f,A.t,R.dur,mt);if(vw!=='rie')showAt()}
 $('anout').onclick=e=>{const b=e.target.closest('button');if(b&&b.id==='anplay'){listen(0);return}if(b&&b.dataset.w){view(b.dataset.w);return}if(b&&b.dataset.t){go(+b.dataset.t);return}if(b&&b.id==='anhere'){listen(mt);return}if(b&&b.dataset.p){listen(+b.dataset.p,+b.dataset.e);return}
