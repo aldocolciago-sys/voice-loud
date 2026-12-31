@@ -1468,6 +1468,12 @@ test('analisi: in un urlo distorto con sotto-armoniche la nota resta quella cant
   const n=o.notes.find(y=>y.n===72);assert.ok(n.t>1.6,'Do4 per '+n.t+' s');assert.match(p.text('anbig'),/La3–Do4/);
   assert.match(p.text('recs'),/La3–Do4/);p.click('anplay');await p.wait(50);assert.match(p.text('pbsum'),/estensione La3–Do4/);done(p)});
 
+// Riverbero e residui dopo una parola (caso reale: Sol5 dopo la voce di uno speaker): la voce si ferma e resta un suono acuto che si spegne.
+test('analisi: la coda che si spegne dopo la voce non è una nota nuova, ma una nota acuta cantata piano sì',async()=>{
+  const p=await open(),n=(m,secs,g=1)=>voice({...P.pulita,f0:hz(m),secs}).map(v=>v*g),coda=n(79,.4,.2).map((v,i)=>v*10**(-70*i/48000/20));
+  p.nextFile(cat(n(50,1.5),coda,silence(.6),n(52,1)));imp(p,'file','parlato.mp3');await anFine(p);let o=p.w.VoiceLoud.an.res.o;assert.deepEqual([...o.range],[50,52],JSON.stringify(o.notes));p.click('anclose');
+  p.nextFile(cat(n(50,1.5),n(79,.3,.2),silence(.6),n(52,1)));imp(p,'file','piano.mp3');await p.wait(50);await anFine(p);o=p.w.VoiceLoud.an.res.o;assert.deepEqual([...o.range],[50,79],JSON.stringify(o.notes));done(p)});
+
 test('analisi: una scala veloce, senza note tenute, ha la sua estensione',async()=>{
   const p=await open();p.nextFile(cat(...[48,50,52,53,55,57,59,60].map(m=>voice({...P.pulita,f0:hz(m),secs:.2}))));imp(p,'file','scala.mp3');await anFine(p);const o=p.w.VoiceLoud.an.res.o;
   assert.ok(Math.abs(o.range[0]-48)<=1&&Math.abs(o.range[1]-60)<=1,'estensione '+o.range);assert.equal(o.held,null);assert.match(p.text('anout'),/Nessuna nota tenuta/);
@@ -1529,3 +1535,27 @@ test('importa: se l\'analisi non è ancora fatta il file entra nei progressi app
   p.click('hclr');p.click('hclr');await p.wait(20);assert.deepEqual(I(),{});assert.match(p.text('hsum'),/Ancora nessun dato/);assert.doesNotMatch(p.text('recs'),/nei progressi/);done(p);
   const q=await open({storage:{'vl-allievi':impAL(),'vl-impst':'1'}});assert.equal(q.$('imst').checked,true);q.click('ar-lezioni');q.d.querySelector('#lstud [data-al]').click();q.nextFile(impV());imp(q,'sfile','anna.mp3');for(let i=0;i<60&&!q.$('lview').querySelector('[data-an]');i++)await q.wait(20);
   q.$('lview').querySelector('[data-an]').click();await anFine(q);assert.equal(q.$('ansto'),null);assert.equal(q.w.localStorage.getItem('vl-imp'),null);done(q)});
+
+test('taglio: togliere un tratto o tenerne uno solo cambia analisi, ascolto, progressi e file scaricato; l\'originale si rimette',async()=>{
+  const p=await open(),V=p.w.VoiceLoud,I=()=>Object.values(JSON.parse(p.w.localStorage.getItem('vl-imp')||'{}')),set=(k,v)=>{p.$('cut'+k).value=v;p.$('cut'+k).dispatchEvent(new p.w.Event('input',{bubbles:true}))},n=(m,secs)=>voice({...P.pulita,f0:hz(m),secs});
+  const x=cat(n(45,2),n(52,2),n(57,2)),rifai=async()=>{await p.wait(30);await anFine(p)};p.$('imst').checked=true;p.nextFile(x);imp(p,'file','canzone.mp3');await anFine(p);
+  assert.deepEqual([...V.an.res.o.range],[45,57]);assert.equal(p.$('cut').open,false);assert.equal(p.$('cutd'),null);const v0=I()[0].v;
+  // I comandi non si incrociano, si spostano di mezzo secondo e non tolgono tutto.
+  set(0,4);assert.equal(p.$('cut1').value,'4');assert.equal(p.text('cuto0'),'0:04,0');p.click('cutx');assert.match(p.text('cutm'),/Scegli prima/);p.d.querySelector('[data-cs="1"][data-by="0.5"]').click();assert.equal(p.text('cuto1'),'0:04,5');set(0,0);set(1,6);p.click('cutx');assert.match(p.text('cutm'),/almeno un secondo/);assert.equal(V.an.rec.tieni,undefined);
+  p.click('anplay');await p.wait(30);set(1,2);p.click('cutx');assert.equal(p.$('pb').hidden,true,'ascolto fermato');await rifai();
+  assert.deepEqual([...V.an.res.o.range],[52,57]);assert.ok(Math.abs(V.an.res.o.voice-4)<.2);assert.match(p.text('cutd'),/restano 0:04 su 0:06/);assert.ok(I()[0].v<v0-1.5,'progressi solo su ciò che resta');assert.match(p.text('recs'),/0:04 · tagliato · Mi2–La2 · nei progressi/);
+  // Secondo taglio: i secondi sono quelli di ciò che resta.
+  set(0,0);set(1,2);p.click('cutk');await rifai();assert.deepEqual([...V.an.res.o.range],[52,52]);assert.deepEqual(JSON.parse(JSON.stringify(V.an.rec.tieni)),[[2,4]]);
+  p.click('anplay');await p.wait(30);assert.ok(Math.abs(V.player.dur-2)<.01);p.click('stop');
+  let g=null;p.w.URL.createObjectURL=b=>{g=b;return'blob:x'};p.$('recs').querySelector('a[data-w]').click();await p.wait(30);assert.equal(g.size,44+2*48000*2,'scarica solo ciò che resta');assert.match(p.$('recs').querySelector('a[data-w]').download,/\.wav$/);
+  const c=JSON.parse(JSON.stringify(await V.backup.make())).recs[0];assert.deepEqual(c.tieni,[[2,4]]);assert.equal(c.dur0,6);
+  p.click('cutr');await rifai();assert.deepEqual([...V.an.res.o.range],[45,57]);assert.equal(p.$('cutd'),null);assert.equal(I()[0].v,v0);assert.ok(!/tagliato/.test(p.text('recs')));
+  // Togliere un pezzo in mezzo lascia due tratti.
+  set(1,4);set(0,2);p.click('cutx');await rifai();assert.deepEqual(JSON.parse(JSON.stringify(V.an.rec.tieni)),[[0,2],[4,6]]);assert.deepEqual([...V.an.res.o.notes.filter(y=>y.t>.3).map(y=>y.n)].sort(),[45,57]);done(p)});
+
+test('taglio: resta possibile tornare indietro se ciò che rimane è silenzio; in Insegno cambia solo l\'audio dell\'allievo; le registrazioni fatte qui non si tagliano',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}}),q=s=>p.d.querySelector(s),set=(k,v)=>{p.$('cut'+k).value=v;p.$('cut'+k).dispatchEvent(new p.w.Event('input',{bubbles:true}))};
+  p.click('ar-lezioni');q('[data-al="1"]').click();p.nextFile(cat(silence(2),voice({...P.pulita,f0:110,secs:2})));imp(p,'sfile','casa.mp3');await p.wait(200);q('#limp [data-an]').click();await p.wait(30);await anFine(p);
+  assert.doesNotMatch(p.text('cut'),/progressi/);set(0,2);set(1,4);p.click('cutx');for(let i=0;i<100&&!/non ho sentito/.test(p.text('anout'));i++)await p.wait(30);assert.match(p.text('limp'),/casa\.mp3 0:02/);assert.equal(impLes(p)[0].imp[0].d,2);
+  p.click('cutr');await p.wait(30);await anFine(p);assert.match(p.text('limp'),/casa\.mp3 0:04/);assert.equal(p.w.localStorage.getItem('vl-imp'),null);done(p);
+  const z=await open();z.mic(impV());z.click('rec');await z.wait(200);z.nextFile(impV());z.click('rec');await z.wait(100);z.click('anlast');await anFine(z);assert.equal(z.$('cut'),null);done(z)});

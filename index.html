@@ -269,6 +269,7 @@ html[data-area=lezioni] .solo-mio{display:none}
 .an1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;min-height:44px}.an1 small{color:var(--mut)}
 .antb{display:flex;gap:6px;margin:16px 0 0}.antb button{flex:1;justify-content:center;padding:0 8px;font-size:15px;background:var(--card);color:var(--ink);border-color:var(--line)}.antb button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 .anm{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--line)}.anm p{margin:0;font-size:15px;min-height:2.6em}.anm>div{display:flex;gap:10px;align-items:center}.anm input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--coral)}
+.cutr{display:flex;gap:6px;align-items:center;margin-top:8px}.cutr label{width:26px}.cutr input{flex:1;min-width:0;height:44px;margin:0;accent-color:#ffd23f}.cutr output{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}.cutr button{min-width:44px;padding:0;justify-content:center;text-align:center;font-size:18px;background:var(--card);color:var(--ink);border-color:var(--line)}#cut{margin:14px 0 0}#cutd button{background:var(--card);color:var(--ink);border-color:var(--line)}
 .anch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.anch button,.anm button{background:var(--card);color:var(--ink);border-color:var(--line);padding:0 12px;font-size:14px}#ansp{cursor:pointer}#anan{height:1100px;margin-top:10px;max-width:720px}#anp .bars{max-width:560px}
 @media(min-width:900px){.angr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}}@media(min-width:1200px){#anp{left:320px}}
 
@@ -832,11 +833,14 @@ async function renderRecs(){cfHook.recs();$('rech').textContent=area==='lezioni'
   if(!L.length){$('recs').innerHTML='<p class="empty">Nessuna registrazione. Premi "● Registra" nella barra in basso mentre canti.</p>';return}
   $('recs').innerHTML=L.map(r=>{const u=URL.createObjectURL(r.blob);urls.push(u);const d=new Date(r.id),ext=recExt(r);
     const tk=trkOf(r),sm=tk?tsum(tk):null;
-    return`<div class="rrow"><span>${r.nome?esc(r.nome)+' <small>importato il '+fdate(d)+' · ':fdate(d)+' <small>'}${fdur(r.dur)}${sm&&sm.range?' · '+nname(sm.range[0])+'–'+nname(sm.range[1]):''}${IMP[r.id]?IMP[r.id].p?' · nei progressi dopo l\'Analisi':' · nei progressi':''}</small></span>${LES?'':`<button data-an="${r.id}">Analisi</button>`}<button data-a="${r.id}">Riascolta</button><a href="${u}" download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
+    return`<div class="rrow"><span>${r.nome?esc(r.nome)+' <small>importato il '+fdate(d)+' · ':fdate(d)+' <small>'}${fdur(r.dur)}${r.tieni?' · tagliato':''}${sm&&sm.range?' · '+nname(sm.range[0])+'–'+nname(sm.range[1]):''}${IMP[r.id]?IMP[r.id].p?' · nei progressi dopo l\'Analisi':' · nei progressi':''}</small></span>${LES?'':`<button data-an="${r.id}">Analisi</button>`}<button data-a="${r.id}">Riascolta</button><a href="${u}"${r.tieni?` data-w="${r.id}"`:''} download="voiceloud-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.${ext}">Scarica</a><button data-d="${r.id}">Elimina</button></div>`}).join('')}
 // Dati lungo il tempo: quelli dell'analisi completa se è già stata fatta, altrimenti quelli presi dal vivo.
 const trkOf=r=>r.an?r.an.t:r.track;
-async function playRec(r){ensureCtx();msg('Carico la registrazione…');try{fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());msg('');pbOpen(recName(r),fbuf.duration||r.dur,trkOf(r));P.rid=r.id;playFile(0);window.scrollTo({top:0,behavior:'smooth'})}catch(err){msg('Questo browser non riesce a rileggere la registrazione. Prova a scaricarla.')}}
-$('recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const L=await myRecs();
+async function playRec(r){ensureCtx();msg('Carico la registrazione…');try{fbuf=await bufOf(r);msg('');pbOpen(recName(r),fbuf.duration||r.dur,trkOf(r));P.rid=r.id;playFile(0);window.scrollTo({top:0,behavior:'smooth'})}catch(err){msg('Questo browser non riesce a rileggere la registrazione. Prova a scaricarla.')}}
+$('recs').onclick=async e=>{const w=e.target.closest('a[data-w]');
+  // Un file tagliato si scarica già tagliato: il WAV si prepara solo quando serve.
+  if(w){e.preventDefault();const r=(await myRecs()).find(x=>x.id==w.dataset.w);if(!r)return;try{const B=await bufOf(r),u=URL.createObjectURL(new Blob([wavOf(monoOf(B),B.sampleRate||48000)],{type:'audio/wav'})),a=document.createElement('a');a.href=u;a.download=w.download;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(x){msg('Non riesco a preparare il file.')}return}
+  const b=e.target.closest('button');if(!b)return;const L=await myRecs();
   if(b.dataset.an){const r=L.find(x=>x.id==b.dataset.an);if(r)anHook.open(r)}
   if(b.dataset.a){const r=L.find(x=>x.id==b.dataset.a);if(r){histShow(false);playRec(r)}}
   if(b.dataset.d){if(b.dataset.sure){const id=+b.dataset.d;if(db)await tx('readwrite',st=>st.delete(id));else mem.splice(mem.findIndex(x=>x.id===id),1);if(IMP[id])impSet({id},false);renderRecs()}else{b.dataset.sure=1;b.textContent='Conferma eliminazione'}}};
@@ -858,7 +862,15 @@ $('stop').onclick=stop;$('replay').onclick=async()=>{if(fbuf){if(!P)pbOpen('Ulti
 // L'audio AAC viene copiato così com'è (stessi byte, con l'intestazione ADTS), senza ricomprimerlo.
 const AU={max:600,big:150e6}; // secondi presi da un file lungo; byte oltre i quali un file non si apre intero
 const recName=r=>r.nome||'Registrazione del '+fdate(new Date(r.id));
-function recExt(r){const t=r.blob.type||'',n=/\.(m4a|mp3|wav|aac|ogg|oga|opus|flac|webm)$/i.exec(r.nome||'');
+// Taglio di un file importato: tieni = tratti da tenere, in secondi del file originale, che resta intero nell'archivio (si può sempre tornare indietro).
+// Ogni lettura passa da bufOf, quindi ascolto, analisi, progressi, Confronto e Scarica vedono solo ciò che resta. r.dur è la durata che resta, dur0 quella del file.
+async function bufOf(r){ensureCtx();return cutBuf(await ctx.decodeAudioData(await r.blob.arrayBuffer()),r.tieni)}
+function cutBuf(b,K){if(!K)return b;const fs=b.sampleRate||48000,L=K.map(([a,z])=>[Math.round(a*fs),Math.min(b.length??1/0,b.getChannelData(0).length,Math.round(z*fs))]).filter(([a,z])=>z>a),n=L.reduce((t,[a,z])=>t+z-a,0),C=b.numberOfChannels||1,o=ctx.createBuffer(C,Math.max(1,n),fs),f=Math.round(fs*.005);
+  // Sfumatura di 5 ms nelle giunte: senza, si sente uno schiocco.
+  for(let c=0;c<C;c++){const x=b.getChannelData(c),y=o.getChannelData(c);let t=0;for(const[a,z]of L){for(let i=a;i<z;i++)y[t+i-a]=x[i]*Math.min(1,a?(i-a)/f:1,z<x.length?(z-1-i)/f:1);t+=z-a}}return o}
+// Toglie da K il tratto x-y, contato in secondi di ciò che resta adesso.
+function cutK(K,x,y){const o=[];let t=0;for(const[a,b]of K){const l=b-a,p=cl(x-t,0,l),q=cl(y-t,0,l);if(q<=p)o.push([a,b]);else{if(p>.01)o.push([a,a+p]);if(l-q>.01)o.push([a+q,b])}t+=l}return o}
+function recExt(r){if(r.tieni)return'wav';const t=r.blob.type||'',n=/\.(m4a|mp3|wav|aac|ogg|oga|opus|flac|webm)$/i.exec(r.nome||'');
   return/mp4|m4a/.test(t)?'m4a':/aac/.test(t)?'aac':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/flac/.test(t)?'flac':/ogg|opus/.test(t)?'ogg':n?n[1].toLowerCase():'webm'}
 const b4=(d,o)=>String.fromCharCode(d.getUint8(o),d.getUint8(o+1),d.getUint8(o+2),d.getUint8(o+3));
 function mp4Kids(d){const L=[];for(let p=0;p+8<=d.byteLength;){let n=d.getUint32(p),z=8;if(n===1){n=Number(d.getBigUint64(p+8));z=16}else if(!n)n=d.byteLength-p;if(n<z||p+n>d.byteLength)break;L.push([b4(d,p+4),new DataView(d.buffer,d.byteOffset+p+z,n-z)]);p+=n}return L}
@@ -887,13 +899,13 @@ async function mp4Audio(f){const rd=async(a,b)=>new DataView(await f.slice(a,b).
 const auErr=t=>Object.assign(new Error(t),{it:t}),auMsg=e=>e&&e.it||'Non riesco a leggere l\'audio di questo file. Prova con MP3, WAV o M4A, oppure con un video MP4 o MOV.';
 const auCut=a=>a.cut?' Il file è lungo: ho preso i primi '+AU.max/60+' minuti.':'';
 // Da qualsiasi file audio o video: buf = audio pronto da ascoltare, blob = audio da salvare (mai le immagini).
+function monoOf(buf){const n=buf.numberOfChannels||1,x=Float32Array.from(buf.getChannelData(0));for(let c=1;c<n;c++){const y=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=y[i]}if(n>1)for(let i=0;i<x.length;i++)x[i]/=n;return x}
 async function audioOf(f){ensureCtx();const dec=async b=>ctx.decodeAudioData(await b.arrayBuffer());let m=null;try{m=await mp4Audio(f)}catch(e){}
   if(m&&!m.a)throw auErr('In questo video non c\'è audio.');const vid=!!(m&&m.v)||/^video\//.test(f.type||'');
   if(m&&m.blob&&(vid||m.cut||f.size>AU.big))try{return{buf:await dec(m.blob),blob:m.blob,cut:m.cut}}catch(e){}
   if(f.size>AU.big)throw auErr('Questo file è troppo grande per il browser. Taglialo, oppure esportalo come M4A, MP3 o video MP4.');
   const buf=await dec(f);if(!vid)return{buf,blob:new Blob([f],{type:f.type||''}),cut:false};
-  const n=buf.numberOfChannels||1,x=Float32Array.from(buf.getChannelData(0));for(let c=1;c<n;c++){const y=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=y[i]}if(n>1)for(let i=0;i<x.length;i++)x[i]/=n;
-  return{buf,blob:new Blob([wavOf(x,buf.sampleRate||48000)],{type:'audio/wav'}),cut:false}}
+  return{buf,blob:new Blob([wavOf(monoOf(buf),buf.sampleRate||48000)],{type:'audio/wav'}),cut:false}}
 // Dove finisce l'audio importato si decide subito, non a lettura finita: nel frattempo chi canta può cambiare.
 let imBusy=false;async function importa(f,say){if(!f)return;if(imBusy){say('Sto ancora leggendo un altro file.');return}
   const st=altrui()?LES?LES.al:LV0?LV0.al:+$('lsel').value||0:null,to=st?LES||LV0:null,from=scr,conta=$('imst').checked;if(st===0){say('Scegli prima un allievo.');return}
@@ -1862,7 +1874,7 @@ function lMark(k){if(!recOn())return;const w=phrase(trk,trk.m.length-1),say=t=>{
 $('lok').onclick=()=>lMark('ok');$('lriv').onclick=()=>lMark('riv');$('lpd').onclick=()=>lMark(lNext);
 async function lRec(m){if(mr&&mr.state!=='inactive'){stop();if(recDone)await recDone;lBar()}return(await allRecs()).find(r=>r.id===m.r)}
 async function lPlay(m){const r=await lRec(m);if(!r){lmsg('La registrazione di questo punto non c\'è più.');return}
-  try{ensureCtx();fbuf=await ctx.decodeAudioData(await r.blob.arrayBuffer());pbOpen(LK[m.k]+' · '+lname(LV0),fbuf.duration||r.dur,r.track);P.rec=r.id;P.until=m.b+.2;playFile(Math.max(0,m.a-.2))}catch(e){lmsg('Questo browser non riesce a rileggere la registrazione.')}}
+  try{ensureCtx();fbuf=await bufOf(r);pbOpen(LK[m.k]+' · '+lname(LV0),fbuf.duration||r.dur,r.track);P.rec=r.id;P.until=m.b+.2;playFile(Math.max(0,m.a-.2))}catch(e){lmsg('Questo browser non riesce a rileggere la registrazione.')}}
 async function lImp(b){const l=LV0,id=+(b.dataset.i||b.dataset.k);if(b.dataset.i){const r=await lRec({r:id});if(!r){lmsg('Questo audio non c\'è più.');return}lmsg('');await playRec(r);if(P)P.rec=id;return}
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma eliminazione';return}
   if(P&&P.rec===id){stop();$('pbclose').onclick();fbuf=null}if(db)await tx('readwrite',s=>s.delete(id));else{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)}
@@ -1888,7 +1900,7 @@ $('hwsend').onclick=async()=>{hwRead();lSave();const h=LV0.hw;if(!h.g&&!h.x.leng
 function wavOf(x,fs){const b=new DataView(new ArrayBuffer(44+x.length*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');b.setUint32(4,36+x.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,fs,true);b.setUint32(28,fs*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,x.length*2,true);
   for(let i=0;i<x.length;i++)b.setInt16(44+i*2,cl(x[i],-1,1)*32767,true);return b.buffer}
 $('hwaud').onclick=async()=>{const m=LV0.marks[LV0.hw.m];if(!m)return;$('hwmsg').textContent='Preparo l\'audio…';const r=await lRec(m);if(!r){$('hwmsg').textContent='La registrazione di questo punto non c\'è più.';return}
-  try{ensureCtx();const B=await ctx.decodeAudioData(await r.blob.arrayBuffer()),fs=B.sampleRate,x=B.getChannelData(0).slice(Math.max(0,Math.floor((m.a-.2)*fs)),Math.ceil((m.b+.2)*fs)),f=new File([wavOf(x,fs)],'modello.wav',{type:'audio/wav'});
+  try{ensureCtx();const B=await bufOf(r),fs=B.sampleRate,x=B.getChannelData(0).slice(Math.max(0,Math.floor((m.a-.2)*fs)),Math.ceil((m.b+.2)*fs)),f=new File([wavOf(x,fs)],'modello.wav',{type:'audio/wav'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Modello'});$('hwmsg').textContent='Audio condiviso.';return}catch(e){if(e.name==='AbortError'){$('hwmsg').textContent='';return}}}
     const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('hwmsg').textContent='Audio scaricato: mandalo all\'allievo insieme ai compiti.'}
   catch(e){$('hwmsg').textContent='Non riesco a preparare l\'audio.'}};
@@ -2159,7 +2171,7 @@ let lt=0;async function list(){const my=++lt,L=await rawRecs(),mine=await myRecs
 async function decode(blob){ensureCtx();return ctx.decodeAudioData(await blob.arrayBuffer())}
 $('cffile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const my=++tok;say('Carico il file…');try{const a=await audioOf(f);if(my!==tok)return;$('cfref').value='';setRef(a.buf,f.name||'File audio');if(a.cut&&R&&R.buf===a.buf)say(auCut(a).trim())}catch(x){if(my===tok)say(auMsg(x))}e.target.value=''};
 $('cfref').onchange=async()=>{const id=+$('cfref').value;if(!id)return;const my=++tok,les=altrui();say('Carico la registrazione…');const r=(await rawRecs()).find(x=>x.id===id);
-  try{const b=await decode(r.blob);if(my!==tok)return;setRef(b,r.ref||recName(r),{id:r.ref?r.id:null,les:les&&!r.ref})}catch(e){if(my===tok)say('Questo browser non riesce a rileggere la registrazione.')}};
+  try{const b=await bufOf(r);if(my!==tok)return;setRef(b,r.ref||recName(r),{id:r.ref?r.id:null,les:les&&!r.ref})}catch(e){if(my===tok)say('Questo browser non riesce a rileggere la registrazione.')}};
 $('cfa').oninput=()=>{if(+$('cfa').value+R.d>R.buf.duration)$('cfd').value=R.buf.duration-$('cfa').value;moved()};$('cfd').oninput=moved;
 $('ccfe').onclick=e=>{if(!R||st)return;const r=$('ccfe').getBoundingClientRect();$('cfa').value=cl((e.clientX-r.left)/(r.width||1),0,1)*R.buf.duration;$('cfa').oninput()};
 $('cfsave').onclick=async()=>{if(!R||altrui()||R.id)return;const me=R,x=refX(),fs=me.buf.sampleRate||48000,r={id:Date.now(),ref:me.name,dur:me.d,blob:new Blob([wavOf(x,fs)],{type:'audio/wav'}),track:null};if(db)await tx('readwrite',s=>s.put(r));else mem.push(r);
@@ -2465,7 +2477,7 @@ window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=5,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=6,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
 let tok=0,R=null,A=null,buf=null,mt=0,vw='rie'; // R registrazione aperta, A sua analisi, buf audio decodificato, mt momento scelto (s), vw vista
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
 const say=t=>$('anmsg').textContent=t||'',sec=v=>v<59.95?D1(v)+' s':mmss(v),rd=(v,k)=>Math.round(v*k)/k,avg=v=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -2534,6 +2546,12 @@ function merge(T,R){const n=T.m.length,on=T.m.map((m,i)=>T.db[i]>-55&&(m!=null&&
   // gonfiare l'estensione, e il tratto conta solo se la nota è tenuta (c = 0). Più in basso no: negli esempi rock la voce distorta ha spesso l'ottava sotto e la nota giusta è quella sopra.
   for(let i=0;i<n;){let e=i+1;while(e<n&&Math.abs(R.m[e]-R.m[e-1])<=1)e++;const v=[];for(let j=i;j<e;j++)if(on[j])v.push(R.o[j]);if(v.length>=4&&R.m[i]>=77&&q50(v)>-16)for(let j=i;j<e;j++){m[j]-=12;c[j]=0}i=e}
   for(let i=1;i<n;i++)if(!on[i]&&on[i-1]){let e=i;while(e<n&&!on[e])e++;if(e<n&&e-i<=2&&Math.abs(m[e]-m[i-1])<=1)for(let j=i;j<e;j++){on[j]=true;m[j]=m[i-1]+(m[e]-m[i-1])*(j-i+1)/(e-i+1)}i=e}
+  // Code: quando la voce si ferma restano riverbero e residui, e lì la nota salta su un'armonica o su un suono qualunque (caso reale del 31 dic 2026:
+  // Sol5 dopo una parola parlata). Un tratto che comincia con un salto, parte almeno 10 dB sotto la voce di poco prima e si spegne fino al silenzio
+  // non è una nota nuova: chi canta una nota nuova, anche piano, la attacca o la tiene.
+  for(let i=1;i<n;){let e=i+1;while(e<n&&Math.abs(m[e]-m[e-1])<=1)e++;if(on[i]&&Math.abs(m[i]-m[i-1])>2){let z=i;while(z<e&&on[z])z++;const D=T.db.slice(i,z),top=Math.max(...T.db.slice(Math.max(0,i-8),i)),k=D.length-1,h=(1+k)>>1,pk=Math.max(...D.slice(k?1:0));
+      // Il primo momento può contenere ancora la voce di prima. Si deve spegnere per tutto il tratto (30 dB al secondo), non solo alla fine come quando si lascia una nota.
+      if(pk<=top-10&&!on[z]&&(k<2?!(T.db[z]>D[k]-1.5):D[1]>=pk-3&&D[1]-D[k]>=1.5*(k-1)&&D[1]-D[h]>=1.2*(h-1)))for(let j=i;j<z;j++)on[j]=false}i=e}
   T.m=m.map((v,i)=>on[i]?v:null);T.c=c}
 // Dati di ogni momento per spettrogramma, spettro, vocale, misure e anatomia: si leggono senza riascoltare e senza rifare i conti.
 // q = misure (QK, interi), fq = spettro fino a 5 kHz (un punto ogni 4 del microfono), env = curva dei formanti, sp = spettrogramma 60 Hz-8 kHz.
@@ -2564,7 +2582,7 @@ async function keep(id,a){const{x,...an}=a;if(db){an.z=pack(x);await tx('readwri
 async function open(r,b){if(mr&&mr.state!=='inactive'){msg('Ferma prima la registrazione in corso.');return}const my=++tok,k=key();stop();R=r;A=null;buf=b||null;vw='rie';say('');wipe();$('anw').hidden=true;$('ant').textContent=recName(r);$('anp').hidden=false;$('anp').scrollTop=0;$('anclose').focus();
   if(r.an&&r.an.k===k){const x=r.an.x||r.an.z&&await unpack(r.an.z);if(my!==tok)return;if(x){r.an.x=x;A=r.an;first();conti();draw();return}}
   $('anw').hidden=false;$('anwt').textContent='Analizzo la registrazione…';$('anb').style.width='0%';wake(true); // schermo acceso: a schermo spento il telefono rallenta il calcolo
-  try{if(!buf){ensureCtx();const d=await ctx.decodeAudioData(await r.blob.arrayBuffer());if(my!==tok)return;buf=d}
+  try{if(!buf){ensureCtx();const d=await bufOf(r);if(my!==tok)return;buf=d}
     const a=await calc(buf,p=>{if(my===tok){$('anb').style.width=Math.round(p*100)+'%';$('anwt').textContent='Analizzo la registrazione… '+Math.round(p*100)+'%'}},()=>my===tok);if(!a||my!==tok)return;
     A=r.an={k,...a};$('anw').hidden=true;first();conti();draw();await keep(r.id,A);renderRecs()}
   catch(e){if(my===tok){$('anw').hidden=true;say('Questo browser non riesce a leggere la registrazione.')}}
@@ -2573,7 +2591,7 @@ async function open(r,b){if(mr&&mr.state!=='inactive'){msg('Ferma prima la regis
 const wipe=()=>{$('anout').querySelectorAll('canvas').forEach(c=>{ro.unobserve(c);fits.delete(c)});$('anout').innerHTML='';spi=null};
 function close(){if($('anp').hidden)return;tok++;if(!running)wake(false);wipe();R=A=buf=null;$('anp').hidden=true;$('anw').hidden=true}
 // Ascolto da un punto (e fino a un punto) nella barra in basso, lasciando aperta l'analisi.
-async function listen(a,b){const r=R,an=A,my=tok;if(!r||!an)return;try{ensureCtx();if(!buf){const d=await ctx.decodeAudioData(await r.blob.arrayBuffer());if(my!==tok)return;buf=d}
+async function listen(a,b){const r=R,an=A,my=tok;if(!r||!an)return;try{ensureCtx();if(!buf){const d=await bufOf(r);if(my!==tok)return;buf=d}
     if(!P||P.rid!==r.id||fbuf!==buf){stop();fbuf=buf;pbOpen(recName(r),buf.duration||r.dur,an.t);P.rid=P.rec=r.id}P.until=b??null;playFile(Math.max(0,a-(b==null?0:.15)));mt=a}
   catch(e){say('Questo browser non riesce a riprodurre la registrazione.')}}
 const play=(a,l,what)=>`<button data-p="${a}" data-e="${rd(a+Math.max(1,Math.min(l,20)),100)}" aria-label="Ascolta ${what} a ${mmss(a)}">▶ ${mmss(a)}</button>`;
@@ -2585,7 +2603,7 @@ function first(){const T=A.t,g=segs(T).reduce((b,x)=>!b||x.t>b.t?x:b,null);mt=g?
 const conti=()=>{if(R.nome&&!altrui()&&IMP[R.id])impSet(R,true,A.o)};
 function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`,line=(t,s,b)=>`<div class="an1"><span>${t}${s?` <small>${s}</small>`:''}</span>${b||''}</div>`;let h=`<p class="h">${R.nome?'Importato il ':'Registrata il '}${fdate(new Date(R.id))} · dura ${fdur(R.dur)} · voce per ${sec(o.voice)}</p>`;
   if(o.cut)h+=`<p class="flag">Registrazione lunga: ho analizzato i primi ${AU.max/60} minuti.</p>`;
-  if(o.voice<.5){$('anout').innerHTML=h+'<p class="empty">In questa registrazione non ho sentito una voce che canta.</p>';return}
+  if(o.voice<.5){$('anout').innerHTML=h+'<p class="empty">In questa registrazione non ho sentito una voce che canta.</p>'+taglia();return}
   if(o.noisy)h+='<p class="flag" id="annoisy">La nota è difficile da seguire: succede con la voce molto distorta, oppure se insieme c\'è musica o un\'altra persona. Prendi estensione e timbri come indicativi; se c\'è musica, meglio un file con la sola voce.</p>';
   if(o.sat)h+='<p class="flag">Il volume di registrazione era troppo alto e il suono è rovinato: distorsione e timbri possono risultare sbagliati.</p>';
   const E=o.range,at=n=>(o.notes.find(x=>x.n===n)||{a:0}).a,len=n=>{const x=o.notes.find(x=>x.n===n);return x?x.t:1},main=(o.ty.c[0]||o.ty.r[0]||{}).k;
@@ -2593,6 +2611,7 @@ function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</
   ${R.nome&&!altrui()?`<label class="chk"><input type="checkbox" id="ansto"${IMP[R.id]?' checked':''}> Conta nei miei progressi</label>`:''}
   <div class="teach"><button id="anplay">Ascolta tutto</button></div>
   <h3>Dall'inizio alla fine</h3><p class="h">Tocca un punto per ascoltarlo. La riga bianca è il momento mostrato in Spettro e Anatomia.${A.t.u?' Dove la linea si interrompe ma il volume c\'è, la nota non si riconosce.':''}</p><div class="fig pbf"><canvas id="can" aria-label="Nota, volume e distorsione lungo tutta la registrazione: tocca per ascoltare da quel punto"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:var(--coral)"></i>distorta</span><span><i style="background:#3a4252"></i>volume</span></div>
+  ${taglia()}
   <div class="antb" role="tablist" aria-label="Cosa vuoi vedere">${VS.map(([k,l])=>`<button role="tab" id="anv-${k}" data-w="${k}">${l}</button>`).join('')}</div>`;
   h+=moment(at)+views()+'<div data-v="rie"><div class="angr"><div>';
   // Estensione
@@ -2611,6 +2630,19 @@ function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</
   h+='<h3>Vibrato</h3>'+(o.vib?line('Tempo con vibrato','',`<b>${sec(o.vib.t)}</b>`)+line('Velocità','oscillazioni al secondo',`<b>${D1(o.vib.r)}</b>`)+line('Ampiezza','',`<b>±${o.vib.e} cents</b>`):'<p class="h">Non ho sentito vibrato.</p>');
   h+='<h3>Volume, squillo e fiato</h3>'+line('Volume medio della voce','',`<b>${o.db} dBFS</b>`)+line('Dal piano al forte','',`<b>${o.dyn} dB</b>`)+(o.pk!=null?line('Picco del file','',`<b>${D1(o.pk)} dBFS</b>`):'')+line('Squillo','energia tra 2 e 4 kHz',`<b>${o.tw}%</b>`)+line('Brillantezza','',`<b>${o.cent} Hz</b>`)+line('Frasi cantate','',`<b>${o.ph}</b>`)+(o.pl?line('Frase più lunga: <b>'+sec(o.pl[1])+'</b>','',play(o.pl[0],o.pl[1],'la frase più lunga')):'');
   $('anout').innerHTML=h+'</div></div></div>';$('anout').querySelectorAll('canvas').forEach(c=>ro.observe(c));view(vw)}
+// --- Taglio: solo per i file importati ---
+let cs=[0,0]; // tratto scelto, in secondi di ciò che si vede adesso
+const tenth=v=>{const t=Math.round(v*10);return Math.floor(t/600)+':'+p2(Math.floor(t/10)%60)+','+t%10};
+function taglia(){if(!R.nome)return'';const D=rd(R.dur,10);cs=[0,rd(Math.min(D,Math.max(1,D*.1)),10)];const row=(k,l)=>`<div class="cutr"><label for="cut${k}">${l}</label><button data-cs="${k}" data-by="-0.5" aria-label="${l}: mezzo secondo prima">−</button><input type="range" id="cut${k}" min="0" max="${D}" step="0.1" value="${cs[k]}"><button data-cs="${k}" data-by="0.5" aria-label="${l}: mezzo secondo dopo">+</button><output id="cuto${k}">${tenth(cs[k])}</output></div>`;
+  return`<details id="cut"><summary>Taglia il file</summary><p class="h">Scegli un tratto, per esempio un'introduzione parlata: nel grafico qui sopra è in giallo. Analisi, ascolto${altrui()?'':' e progressi'} useranno solo ciò che resta. Il file originale non si perde.</p>${row(0,'Da')}${row(1,'A')}<div class="anch"><button id="cutp">▶ Ascolta il tratto</button><button id="cutx">Togli questo tratto</button><button id="cutk">Tieni solo questo</button></div><p class="flag" id="cutm" aria-live="polite"></p></details>${R.tieni?`<div class="an1" id="cutd"><span>File tagliato <small>restano ${fdur(R.dur)} su ${fdur(R.dur0)}</small></span><button id="cutr">Rimetti intero</button></div>`:''}`}
+function cutSet(k,v){cs[k]=rd(cl(v,0,rd(R.dur,10)),10);if(cs[0]>cs[1])cs[1-k]=cs[k];for(const j of[0,1]){$('cut'+j).value=cs[j];$('cuto'+j).textContent=tenth(cs[j])}$('cutm').textContent='';pt0='';tick()}
+async function cutDo(K){const r=R,D0=r.dur0||r.dur,left=K?K.reduce((t,[a,b])=>t+b-a,0):D0;if(left<1){$('cutm').textContent='Deve restare almeno un secondo.';return}
+  if(P&&(P.rid===r.id||P.rec===r.id))$('pbclose').onclick();fbuf=null;
+  const set=o=>{delete o.an;if(K){o.tieni=K;o.dur0=D0}else{delete o.tieni;delete o.dur0}o.dur=left};set(r);
+  if(db)await tx('readwrite',st=>{const q=st.get(r.id);q.onsuccess=()=>{if(q.result){set(q.result);st.put(q.result)}};return q});else{const m=mem.find(x=>x.id===r.id);if(m&&m!==r)set(m)}
+  // Nei progressi conterà la nuova analisi, appena pronta.
+  if(!altrui()&&IMP[r.id])impSet(r,true);for(const l of AL.les)for(const x of l.imp||[])if(x.r===r.id){x.d=left;lSave();if(l===LV0)lDraw()}
+  renderRecs();if(R===r)open(r)}
 // --- Spettro e Anatomia: un momento scelto, da leggere a file fermo ---
 const VS=[['rie','Riepilogo'],['spe','Spettro'],['cor','Anatomia']];let spi=null,sh0=-1;
 function moment(at){const T=A.t,o=A.o,v=i=>T.m[i]!=null,L=[],add=(l,t)=>L.push(`<button data-t="${rd(t,100)}">${l}</button>`);
@@ -2651,11 +2683,13 @@ function showAt(){const i=idx(),s=sAt(i),T=A.t,x=A.x,ce=s.voiced?Math.round((s.m
 // Il disegno anatomico si carica da solo: lo aggiorno finché resta aperto.
 function pose(){const f=$('anan');if(!f)return;const w=anatWin(f);if(!w){if(performance.now()-(f.t0=f.t0||performance.now())>5000)$('ananm').textContent='Il disegno non è disponibile in questo browser.';return}anatFit(f);const s=sAt(idx());$('ananm').textContent=!s.voiced?noVoce(s).slice(0,-1)+': il disegno è a riposo.':s.f0>350?'Nota acuta: la forma di lingua e bocca qui è poco affidabile.':'';s.voiced?w.VoceVista.set(anatPose({...s,db:s.vol})):w.VoceVista.rest()}
 function tick(){if(!A)return;const c=$('can'),f=c&&fits.get(c);if(!c)return;if(P&&R&&P.rid===R.id&&P.playing)mt=cl(pbPos(),0,Math.max(0,A.t.m.length*A.t.dt-.05));if(vw==='cor')pose();
-  const z=vw==='spe'&&fits.get($('ansp')),q=[mt,f&&f.W,f&&f.H,z&&z.W,vw,notaz].join('|');if(q===pt0)return;if(pt0===-1)sh0=-1;pt0=q;if(f)drawTrk(f,A.t,R.dur,mt);if(vw!=='rie')showAt()}
-$('anout').onclick=e=>{const b=e.target.closest('button');if(b&&b.id==='anplay'){listen(0);return}if(b&&b.dataset.w){view(b.dataset.w);return}if(b&&b.dataset.t){go(+b.dataset.t);return}if(b&&b.id==='anhere'){listen(mt);return}if(b&&b.dataset.p){listen(+b.dataset.p,+b.dataset.e);return}
+  const z=vw==='spe'&&fits.get($('ansp')),q=[mt,f&&f.W,f&&f.H,z&&z.W,vw,notaz,$('cut')&&$('cut').open].join('|');if(q===pt0)return;if(pt0===-1)sh0=-1;pt0=q;if(f){drawTrk(f,A.t,R.dur,mt);if($('cut')&&$('cut').open){const g=f.g,D=Math.max(R.dur,A.t.m.length*A.t.dt,.1),X=t=>34+(f.W-34)*t/D;g.fillStyle='rgba(255,210,63,.25)';g.fillRect(X(cs[0]),0,Math.max(2,X(cs[1])-X(cs[0])),f.H)}}if(vw!=='rie')showAt()}
+$('anout').onclick=e=>{const b=e.target.closest('button');if(b&&b.id==='anplay'){listen(0);return}
+  if(b&&b.dataset.cs){cutSet(+b.dataset.cs,cs[+b.dataset.cs]+ +b.dataset.by);return}if(b&&b.id==='cutp'){if(cs[1]-cs[0]>=.1)listen(cs[0]+.15,cs[1]);return}
+  if(b&&(b.id==='cutx'||b.id==='cutk')){if(cs[1]-cs[0]<.1){$('cutm').textContent='Scegli prima un tratto.';return}const K=R.tieni||[[0,R.dur]],D=R.dur+1;cutDo(b.id==='cutx'?cutK(K,cs[0],cs[1]>=rd(R.dur,10)?D:cs[1]):cutK(cutK(K,cs[1]>=rd(R.dur,10)?D:cs[1],D),0,cs[0]));return}if(b&&b.id==='cutr'){cutDo(null);return}if(b&&b.dataset.w){view(b.dataset.w);return}if(b&&b.dataset.t){go(+b.dataset.t);return}if(b&&b.id==='anhere'){listen(mt);return}if(b&&b.dataset.p){listen(+b.dataset.p,+b.dataset.e);return}
   if(e.target.id==='can'||e.target.id==='ansp'){const q=e.target.getBoundingClientRect(),t=cl((e.clientX-q.left-34)/((q.width-34)||1),0,1)*Math.max(R.dur,A.t.m.length*A.t.dt);e.target.id==='can'?listen(t):go(t)}};
 $('anout').addEventListener('change',e=>{if(e.target.id==='ansto'&&R&&A&&!altrui()){impSet(R,e.target.checked,A.o);renderRecs()}});
-$('anout').addEventListener('input',e=>{if(e.target.id==='anr')go(+e.target.value)});
+$('anout').addEventListener('input',e=>{if(e.target.id==='anr')go(+e.target.value);if(/^cut[01]$/.test(e.target.id))cutSet(+e.target.id[3],+e.target.value)});
 $('anclose').onclick=()=>{close();if(!$('histp').hidden)$('hclose').focus()};
 const byId=async id=>{const r=(await myRecs()).find(x=>x.id==id)||(LV0&&!LES?(await allRecs()).find(x=>x.id==id&&LV0.recs.includes(x.id)):null);if(r)open(r);else msg('Questa registrazione non c\'è più.')};
 $('pban').onclick=()=>{if(P&&P.rid)byId(P.rid)};$('anlast').onclick=()=>byId($('anlast').dataset.r);
@@ -2672,13 +2706,13 @@ const b64=buf=>{const a=new Uint8Array(buf);let t='';for(let i=0;i<a.length;i+=3
 const unb64=t=>{const x=atob(t),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a};
 const readText=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsText(f)});
 async function makeBackup(){const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('vl-'))ls[k]=localStorage.getItem(k)}
-  const recs=[];for(const r of await rawRecs())recs.push({id:r.id,...(r.ref?{ref:r.ref}:{}),...(r.nome?{nome:r.nome}:{}),dur:r.dur,track:r.track||null,type:r.blob.type||'audio/webm',audio:b64(await r.blob.arrayBuffer())});
+  const recs=[];for(const r of await rawRecs())recs.push({id:r.id,...(r.ref?{ref:r.ref}:{}),...(r.nome?{nome:r.nome}:{}),...(r.tieni?{tieni:r.tieni,dur0:r.dur0}:{}),dur:r.dur,track:r.track||null,type:r.blob.type||'audio/webm',audio:b64(await r.blob.arrayBuffer())});
   return{app:'voiceloud',v:1,saved:new Date().toISOString(),ls,recs}}
 async function restoreBackup(o){if(!o||o.app!=='voiceloud'||typeof o.ls!=='object'||!Array.isArray(o.recs))throw new Error('formato');
   let nk=0,nr=0;for(const[k,v]of Object.entries(o.ls))if(k.startsWith('vl-')&&typeof v==='string'){localStorage.setItem(k,v);nk++}
   const have=new Set((await rawRecs()).map(r=>r.id));
   for(const x of o.recs){if(!x||typeof x.id!=='number'||have.has(x.id)||typeof x.audio!=='string')continue;
-    const r={id:x.id,...(typeof x.ref==='string'&&x.ref?{ref:x.ref}:{}),...(typeof x.nome==='string'&&x.nome?{nome:x.nome}:{}),dur:+x.dur||0,blob:new Blob([unb64(x.audio)],{type:x.type||'audio/webm'}),track:x.track||null};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);nr++}
+    const r={id:x.id,...(typeof x.ref==='string'&&x.ref?{ref:x.ref}:{}),...(typeof x.nome==='string'&&x.nome?{nome:x.nome}:{}),...(Array.isArray(x.tieni)&&x.tieni.length&&x.tieni.every(k=>Array.isArray(k)&&k[0]>=0&&k[1]>k[0])?{tieni:x.tieni.map(k=>[+k[0],+k[1]]),dur0:+x.dur0||0}:{}),dur:+x.dur||0,blob:new Blob([unb64(x.audio)],{type:x.type||'audio/webm'}),track:x.track||null};if(db)await tx('readwrite',st=>st.put(r));else mem.push(r);nr++}
   await renderRecs();return{nk,nr}}
 const bm=t=>$('bkm').textContent=t;
 $('bkx').onclick=async()=>{bm('Preparo la copia…');try{const o=await makeBackup(),d=new Date(),u=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})),a=document.createElement('a');
