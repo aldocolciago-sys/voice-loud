@@ -230,6 +230,9 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 #cfsec input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--coral)}.cfl{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}.cfl b{font-variant-numeric:tabular-nums}
 .cfe{height:90px;margin-top:10px;cursor:pointer;background:#0f1218}.cfg{height:220px;margin-top:10px;cursor:pointer;background:#0f1218}
 #cfwait{display:none}
+#mnb{width:100%}#mnp{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px}#mnp h3{margin:12px 0 4px}#mnp p{margin:6px 0;font-size:15px;line-height:1.5}#mnfr{display:block;width:100%;height:300px;border:0;background:transparent;margin-top:8px}
+.mnl{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;border:2px solid var(--cyan);color:var(--ink)}.mnl.few,.mnl.no{border-color:var(--yel)}.mnl.nil{border-style:dashed;border-color:var(--mut)}
+#mnp ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--mut);line-height:1.45}#mnp ul a{display:inline-block;padding:4px 0}#mnp .ctl button{flex:1 1 40%;justify-content:center;text-align:center}
 .cfb{display:block;font-size:34px;line-height:1.15;font-weight:800}
 .cft{padding:12px 0;border-top:1px solid var(--line)}.cft p{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.cft em{font-style:normal;color:var(--mut)}
 .cfr{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:14px}.cfr div{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.cfr div b{display:block;height:100%;background:var(--yel)}.cfr.tu div b{background:var(--cyan)}.cfr span:last-child{text-align:right;white-space:nowrap}
@@ -315,7 +318,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <button class="act" data-act="canta"><span><b>Canta</b><small>Nota, timbro, anatomia, armoniche</small></span></button>
     <button class="act" data-act="allena"><span><b>Esercizi</b><small id="mex">Riscaldamento, scale, percorso</small></span></button>
     <button class="act" data-act="resp"><span><b>Respiro</b><small id="mrs"></small></span></button>
-    <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase e vedi dove cambia</small></span></button>
+    <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase, guarda i movimenti da manuale</small></span></button>
     <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
     <button class="act" data-act="prog"><span><b>I miei progressi</b><small>Storico, registrazioni, importa un file</small></span></button>
   </div>
@@ -439,6 +442,8 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
       <label class="cfl" for="cfa"><span>Inizio della frase</span><b id="cfav"></b></label><input type="range" id="cfa" min="0" step="0.1">
       <label class="cfl" for="cfd"><span>Durata</span><b id="cfdv"></b></label><input type="range" id="cfd" min="1" step="0.1">
       <div class="ctl"><button id="cfpa" class="plain">Ascolta il riferimento</button><button id="cfsave" class="plain">Salva per dopo</button><button id="cfdel" class="plain" hidden>Elimina</button></div>
+      <div class="ctl"><button id="mnb" class="plain" aria-expanded="false" aria-controls="mnp"></button></div>
+      <div id="mnp" hidden></div>
     </div>
     <h3>2. La tua versione</h3>
     <label class="chk"><input type="checkbox" id="cfpre" checked> Fammi sentire prima il riferimento</label>
@@ -2146,7 +2151,7 @@ function moved(){R.a=+$('cfa').value;R.d=Math.min(+$('cfd').value,R.buf.duration
 const refX=()=>R.x||(R.x=level(mono(R.buf,R.a,R.d),R.buf.sampleRate||48000));
 function ui(){$('cfe').hidden=!R;$('cfgo').disabled=!R&&st!=='rec'||st==='calc'||cap&&cap.k==='ref';$('cfgo').textContent=st==='pre'?'Salta l\'ascolto e canta':st==='rec'&&cap.k==='tu'?'Ferma e confronta':st==='calc'?'Confronto…':B?'Riprova la tua versione':'Canta la tua versione';
   $('cfrr').disabled=!!st&&!(cap&&cap.k==='ref');$('cfrr').textContent=cap&&cap.k==='ref'?'Ferma':'Registra un riferimento';$('cffile').disabled=$('cfref').disabled=$('cfa').disabled=$('cfd').disabled=$('cfexs').disabled=!!st;$('cfsave').disabled=$('cfdel').disabled=!!st;
-  if(R){$('cfname').textContent=R.name;$('cfav').textContent=sec(R.a)+' di '+sec(R.buf.duration);$('cfdv').textContent=sec(R.d);cred();$('cfsave').hidden=altrui()||!!R.id||!!R.ex;$('cfdel').hidden=!R.id}dirty=true}
+  if(R){$('cfname').textContent=R.name;$('cfav').textContent=sec(R.a)+' di '+sec(R.buf.duration);$('cfdv').textContent=sec(R.d);cred();mnSync();$('cfsave').hidden=altrui()||!!R.id||!!R.ex;$('cfdel').hidden=!R.id}dirty=true}
 let lt=0;async function list(){const my=++lt,L=await rawRecs(),mine=await myRecs();if(my!==lt)return;const op=r=>`<option value="${r.id}">${esc(r.ref||recName(r))} (${fdur(r.dur)})</option>`,refs=L.filter(r=>r.ref);
   $('cfref').innerHTML=`<option value="">${refs.length||mine.length?'Scegli tra i salvati':'Nessun audio salvato'}</option>`+(refs.length?`<optgroup label="Riferimenti">${refs.map(op).join('')}</optgroup>`:'')+(mine.length?`<optgroup label="${altrui()?'Registrazioni della lezione':'Le tue registrazioni'}">${mine.map(op).join('')}</optgroup>`:'');
   $('cfref').value=R&&R.id&&refs.some(r=>r.id===R.id)?String(R.id):''}
@@ -2171,6 +2176,111 @@ $('cfexs').onchange=async()=>{const v=$('cfexs').value;if(v==='')return;const x=
   catch(e){if(my===tok){$('cfexs').value='';say('Non riesco a caricare l\'esempio: controlla la connessione.')}}};
 function cred(){const x=R&&R.ex,e=$('cfcred');e.hidden=!x;if(x)e.innerHTML=`${esc(cap1('voce '+x.voce))}${exR(x)}<br>Registrazione: ${esc(x.autore)} · licenza <a href="${esc(x.licenzaUrl)}" target="_blank" rel="noopener">${esc(x.licenza)}</a> · <a href="${esc(x.fonte)}" target="_blank" rel="noopener">fonte</a>${x.nota?'<br>'+esc(x.nota):''}`;if(!x)$('cfexs').value=''}
 cfHook.open=examples;
+// --- Movimenti da manuale: per gli esempi con tecnica dichiarata il disegno segue gli studi, mai l'audio. ---
+// Ogni passo ha almeno una fonte (FON), tranne quelli «Non misurato», e un livello di accordo (LIV). pose/mus: solo ciò che la fonte dice; il resto va in unk e si disegna tratteggiato.
+// Le fonti sono state lette una per una il 31 dic 2026; a:1 = letto solo il riassunto. Non aggiungere un passo senza una fonte controllata.
+const LIV={ok:'Le fonti concordano',few:'Pochi dati',no:'Le fonti non concordano',nil:'Non misurato'};
+const FON={
+  z16:{n:'Zhang 2016, Mechanics of human voice production and control (rassegna)',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5412481'},
+  z23:{n:'Zhang 2023, Vocal fold vertical thickness in human voice production and control (rassegna)',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10514229/'},
+  z21:{n:'Zhang 2021, The physical aspects of vocal health',u:'https://www.surgery.medsch.ucla.edu/spl/papers/2021AcousticsToday.pdf'},
+  hull:{n:'Hull 2013, Thyroarytenoid and cricothyroid muscular activity in vocal register control (tesi, 5 persone)',u:'https://iro.uiowa.edu/esploro/outputs/graduate/Thyroarytenoid-and-cricothyroid-muscular-activity-in/9983776804102771',a:1},
+  may:{n:'Mayerhoff e altri 2014, Supraglottic activity during vocalization in healthy singers',u:'https://deepblue.lib.umich.edu/bitstream/2027.42/102636/1/lary24310.pdf'},
+  aus:{n:'Austin 1997, Movement of the velum during speech and singing (4 cantanti)',u:'https://www.sciencedirect.com/science/article/abs/pii/S089219979780080X',a:1},
+  bir:{n:'Birch e altri 2002, Velum behavior in professional classic operatic singing (17 cantanti)',u:'https://www.sciencedirect.com/science/article/abs/pii/S0892199702000735',a:1},
+  hsi:{n:'Hsiao e altri 1994, Modulation of fundamental frequency by laryngeal muscles during vibrato (2 tenori)',u:'https://iro.uiowa.edu/esploro/outputs/journalArticle/Modulation-of-fundamental-frequency-by-laryngeal/9984719752102771',a:1},
+  tit:{n:'Titze e altri 2002, A reflex resonance model of vocal vibrato (modello)',u:'https://experts.arizona.edu/en/publications/a-reflex-resonance-model-of-vocal-vibrato/',a:1},
+  gan:{n:'Gantner e altri 2025, Singing with and without vibrato, high-speed videolaryngoscopy (10 cantanti)',u:'https://pub.mdw.ac.at/pubmdw/publication/aed168e1-813f-4528-a398-a3a0c87d6b3f?view=full',a:1},
+  ker:{n:'Kervin e altri 2026, Features of belting among adult singers (rassegna)',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC13552544/'},
+  rud:{n:'Rudisch e altri 2025, Belting qualities in female and male singers, real-time MRI (7 cantanti)',u:'https://www.sciencedirect.com/science/article/abs/pii/S0892199725001675',a:1},
+  mcg:{n:'McGlashan, Aaen, Sadolin 2017, Overdrive and Edge as refiners of belting (20 cantanti)',u:'https://pure.au.dk/ws/files/134875241/Aaen_2017_Overdrive_and_edge_as_refiners_of_belting.pdf'},
+  caf:{n:'Caffier e altri 2018, Common vocal effects in professional nonclassical singers',u:'https://www.sciencedirect.com/science/article/abs/pii/S0892199717300711',a:1},
+  her:{n:'Herbst 2020, Registers, the snake pit of voice pedagogy, parte 1 (rassegna)',u:'https://www.nats.org/_Library/JOS_On_Point/JOS-077-02-2020-175.pdf'},
+  che:{n:'Chen e altri 1997, Modal and vocal fry registers (20 persone)',u:'https://pubs.aip.org/asa/jasa/article/101/5_Supplement/3177/561670/Acoustic-aerodynamic-and-physiological',a:1},
+  bor:{n:'Zangger Borch e altri 2003, Vocal fold vibration in phonatorily distorted singing',u:'https://www.academia.edu/35701488/Dept_for_Speech_Music_and_Hearing_Quarterly_Progress_and_Status_Report_Vocal_fold_vibration_and_voice_source_aperiodicity_in_phonatorily_distorted_singing',a:1},
+  tra:{n:'Traser e altri 2025, In vivo insights into irregular voice production (1 cantante)',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC12344453/'},
+  hor:{n:'Hormazabal e Rojas 2025, Possible new phonatory mechanism M-Scream (1 cantante)',u:'https://voicefoundation.org/view/2025-abstracts/entry/2856/',a:1},
+  hsd:{n:'Vocal distortion in rock, metal, pop and throat singing by high-speed imaging, Journal of Voice 2025 (6 cantanti)',u:'https://pubmed.ncbi.nlm.nih.gov/39788848/',a:1}};
+const MAN=(()=>{
+  const st=(t,x,l,f,pose={},mus={},o={})=>({t,x,l,f,pose,mus,...o});
+  const chiude=st('Le corde si avvicinano','I muscoli cricoaritenoidei laterali e interaritenoidei ruotano e accostano le due aritenoidi: lo spazio tra le corde si chiude. Guarda le corde dall\'alto, sotto la testa: questi muscoli sono piccoli e nella vista di lato non si vedono.','ok',['z16','z23'],{gap:0});
+  const nota=st('La nota sale','Per salire, il cricotiroideo allunga e tende le corde. Anche una pressione d\'aria maggiore alza un po\' la nota. Vale per uomini e donne: cambia l\'altezza, non il meccanismo.','ok',['z16'],{ct:.75},{ct:.75});
+  const velo=(l='')=>st('Il palato molle','In quattro cantanti classici restava chiuso più a lungo che nel parlato, e quasi del tutto sulle note acute. In diciassette cantanti lirici, invece, molti lasciavano un piccolo passaggio verso il naso almeno su alcune note. '+l+'Per questo nel disegno è tratteggiato.','no',['aus','bir']);
+  const resto=(c,f=[])=>st('Quello che non sappiamo',c+' Nel disegno queste parti sono tratteggiate: la loro posizione è solo un punto di partenza.','nil',f);
+  const T={
+  pulita:{t:'Nota pulita',n:'La fonte del sample dice solo che è la voce senza distorsione: non dice il registro né la posizione della bocca.',s:[chiude,nota,
+    st('Sopra le corde','Anche in cantanti sani e senza distorsione la zona sopra le corde si stringe un po\', soprattutto cantando forte. Da solo non è un segno di errore.','few',['may'],{ary:.15},{aes:.2}),
+    velo('Sono tutti cantanti classici. '),resto('Per questo tipo di nota non ho trovato misure di lingua e altezza della laringe che valgano per tutti.')]},
+  piena:{t:'Voce piena',n:'La fonte del sample la chiama «forte»: è cantata a volume alto. Non dichiara il registro.',s:[chiude,
+    st('Aumenta la pressione dell\'aria','Per cantare forte cresce soprattutto la pressione dell\'aria sotto le corde, che le fa vibrare in modo più ampio.','ok',['z16'],{loud:.95}),nota,
+    st('Corde spesse e registro di petto','La voce di petto si produce spesso con corde più spesse, e il tiroaritenoideo le ispessisce. Ma in cinque persone non addestrate, per quasi tutto il registro di petto era più attivo il cricotiroideo: il tiroaritenoideo prevaleva solo nelle 3–4 note più gravi. Quindi «petto uguale solo tiroaritenoideo» è troppo semplice.','no',['z23','hull'],{ta:.7},{ta:.7,ct:.7}),
+    velo('Sono tutti cantanti classici. '),resto('Per una voce forte senza registro dichiarato non ho trovato misure di lingua e altezza della laringe che valgano per tutti.')]},
+  'senza vibrato':{t:'Voce dritta, senza vibrato',n:'La fonte del sample dichiara solo che è cantata senza vibrato.',s:[chiude,nota,
+    st('La nota resta ferma','In dieci cantanti classici le corde si aprivano e si chiudevano in proporzioni simili con e senza vibrato. La differenza è che qui la nota non oscilla.','few',['gan'],{ct:.75},{ct:.75}),
+    velo('Sono tutti cantanti classici. '),resto('Non ho trovato misure di lingua e altezza della laringe nella voce dritta.')]},
+  'con vibrato':{t:'Voce con vibrato',n:'La fonte del sample dichiara solo che è cantata con vibrato.',s:[chiude,nota,
+    st('Il cricotiroideo pulsa','La nota sale e scende insieme all\'attività dei muscoli della laringe, soprattutto del cricotiroideo; anche il tiroaritenoideo partecipa. È stato misurato con elettrodi, ma solo in due tenori. Nel disegno l\'oscillazione è rallentata.','few',['hsi'],{ct:.65},{ct:.65,ta:.35},{vib:1}),
+    st('Perché oscilla','L\'ipotesi più citata: i due muscoli si rispondono con un piccolo ritardo, come un riflesso, e l\'oscillazione si stabilizza a circa 5–7 volte al secondo. È un modello, non una cosa vista.','few',['tit'],{},{ct:.65,ta:.35},{vib:1}),
+    st('Sopra le corde','In dieci cantanti classici la zona delle aritenoidi si muoveva seguendo la nota. In uno solo si spostava in avanti anche l\'epiglottide.','few',['gan'],{},{aes:.3},{vib:1}),
+    velo('Sono tutti cantanti classici. '),resto('Non ho trovato misure di lingua e altezza della laringe durante il vibrato.')]},
+  belting:{t:'Belting',n:'La fonte del sample dice che al cantante è stato chiesto un «belt». Esistono più tipi di belting e la fonte non dice quale.',s:[
+    st('Le corde restano chiuse a lungo','Le corde si accostano e, a ogni vibrazione, restano chiuse per più di metà del tempo. Lo riportano 27 studi, uno solo dice il contrario. Guarda le corde dall\'alto.','ok',['ker','z16'],{gap:0,cq:.55}),
+    st('La pressione dell\'aria è alta','Sotto le corde la pressione è alta: lo riportano dieci studi.','ok',['ker'],{loud:.95}),
+    st('Due muscoli lavorano insieme','Sulle note alte sono attivi sia il tiroaritenoideo sia il cricotiroideo. Molti insegnanti lo descrivono guidato soprattutto dal primo, ma gli studi che hanno misurato i muscoli sono due.','few',['ker'],{ta:.75,ct:.75},{ta:.75,ct:.75}),
+    st('La laringe sale','La maggior parte delle fonti (più di venti) descrive la laringe alta, e la risonanza magnetica su sette cantanti, donne e uomini, lo conferma in tutti i belting misurati. Sei fonti la descrivono neutra, variabile o bassa. Le fonti non dicono quali muscoli la alzano, perciò non ne accendo nessuno.','no',['ker','rud'],{lar:.8}),
+    st('Bocca e mandibola si aprono','Labbra e mandibola sono più aperte che nel canto tradizionale. Nella risonanza l\'apertura più grande è del belting rock.','ok',['ker','rud'],{op:.95}),
+    st('La lingua sta alta e avanti','È la descrizione più frequente, e la risonanza la conferma nei belting «brassy» e rock. Due studi la trovano neutra o un po\' indietro.','no',['ker','rud'],{fr:.75,tg:.8}),
+    st('La gola: stretta o larga?','Ventisei studi descrivono la gola stretta. La risonanza del 2025 trova invece più spazio dietro la bocca nei belting «brassy» e rock. Non la muovo nel disegno.','no',['ker','rud']),
+    st('Sopra le corde','La laringoscopia distingue due tipi. In «Edge» la zona sopra le corde si stringe molto e la laringe è molto alta; in «Overdrive» molto meno. La fonte del sample non dice quale dei due sia: disegno una via di mezzo.','few',['mcg'],{ary:.45},{aes:.5}),
+    st('Il palato molle','La risonanza lo ha filmato, ma le misure non erano abbastanza affidabili e gli autori le hanno scartate. Non sappiamo dirlo.','nil',['rud'])]},
+  soffiata:{t:'Voce soffiata',n:'La fonte del sample dichiara solo che è soffiata.',s:[
+    st('Le corde non si chiudono del tutto','Tra le corde resta una fessura. A regolarla, dalla voce soffiata a quella normale, sono soprattutto i muscoli cricoaritenoidei laterali e interaritenoidei: qui accostano meno. Guarda le corde dall\'alto.','ok',['z16','z23'],{gap:.6}),
+    st('Passa più aria','Il flusso d\'aria aumenta e il suono si riempie di fruscio, con armoniche più deboli.','ok',['caf','z21'],{gap:.6,loud:.3}),
+    {...nota,pose:{ct:.6},mus:{ct:.6}},velo('Sono tutti cantanti classici, non voci soffiate. '),
+    resto('Non ho trovato misure di lingua e altezza della laringe nella voce soffiata cantata, né una prova che il muscolo che apre le corde lavori apposta.')]},
+  'vocal fry':{t:'Vocal fry',n:'La fonte del sample dichiara solo che è vocal fry.',s:[
+    st('Corde corte','Le corde sono più corte che nella voce normale, e la loro lunghezza non segue la nota.','few',['her'],{gap:0,ct:0}),
+    st('Il tiroaritenoideo lavora, il cricotiroideo poco','Rispetto alla voce normale il tiroaritenoideo è più attivo, cricotiroideo e interaritenoidei meno. Anche i modelli al computer danno il fry così: corde spesse e morbide con poca pressione.','ok',['her','z16','z23'],{ta:.8,ct:.05},{ta:.8,ct:.1}),
+    st('Le corde restano chiuse quasi sempre','Si aprono per un attimo e si richiudono, poche volte al secondo: circa 49 negli uomini e 48 nelle donne, quasi uguale. Nel disegno il movimento è rallentato.','ok',['z16','z23','che'],{cq:.72,loud:.35}),
+    st('Le false corde si avvicinano','Lo spazio sopra le corde vere è più piccolo che nella voce normale: le false corde potrebbero appoggiarsi sulle corde vere.','few',['her'],{fvf:.45},{fvf:.5}),
+    st('Passa pochissima aria','Il flusso è circa un terzo di quello della voce normale: su questo concordano. Sulla pressione no: in venti persone era più bassa, altri studi danno risultati opposti.','no',['che','her']),
+    resto('Non ho trovato misure di palato molle, lingua e altezza della laringe nel fry cantato.')]},
+  distorta:{t:'Nota distorta (scream)',n:'La fonte del sample la chiama «Hardcore Scream»: un urlo forte e distorto, espirando. Non dice come è prodotto, e non ho trovato studi su questo preciso tipo. Qui vedi cosa mostrano gli studi sulla voce distorta in generale. Non imitarla senza una guida.',s:[
+    st('Vibra qualcosa sopra le corde','In gran parte delle distorsioni viste con la telecamera nella laringe, ma non in tutte, vibrano anche le strutture sopra le corde vere.','ok',['bor','tra','hor'],{gap:0,loud:.9,fvf:.5,ary:.5},{fvf:.5,aes:.5}),
+    st('Spesso sono le false corde','Nei suoni rock distorti vibra la mucosa sopra le corde, false corde comprese: in una nota analizzata, una volta ogni tre vibrazioni delle corde vere. In un altro cantante, nella «distortion», vibra soprattutto la parte davanti delle false corde.','few',['bor','tra'],{fvf:.95,ary:.2},{fvf:.95,aes:.2}),
+    st('In altri scream sono le aritenoidi','Nel «fry scream» dello stesso cantante vibra invece solo la mucosa delle aritenoidi. Dal suono non si può dire quale dei due casi sia il sample.','few',['tra'],{fvf:.1,ary:.95},{aes:.95}),
+    st('E le corde vere?','Le fonti non concordano. Nel rock distorto continuano a vibrare in modo quasi regolare. In altre distorsioni la vibrazione è caotica. In certi scream la telecamera non riesce a vederle.','no',['bor','hsd','tra'],{fvf:.5,ary:.5},{fvf:.5,aes:.5}),
+    st('La laringe può salire','Nel «fry scream» la laringe si alza. È stato visto in un solo cantante.','few',['tra'],{lar:.6}),
+    resto('Non ho trovato misure affidabili di palato molle e lingua negli scream.')]}};
+  // Le pose si sommano passo dopo passo. Le strutture diventano piene solo dal passo che ne parla.
+  for(const k in T){let p={ct:.2,ta:.15,op:.35,fr:.5,rd:.1,nas:.4,gap:.8,loud:0},seen=[];T[k].s=T[k].s.map((s,i)=>{const from=p;p={...p,loud:i?Math.max(p.loud,.5):p.loud,...s.pose};if(!i&&!s.pose.loud)p.loud=.5;if('lar'in s.pose)seen=[...seen,'laringe'];if('tg'in s.pose)seen=[...seen,'lingua'];
+    return{...s,from,pose:p,unk:['velo','lingua','laringe'].filter(u=>!seen.includes(u))}})}
+  return T})();
+// mn: pannello aperto. k = tecnica dichiarata (null = stima dall'audio), i = passo, Z = pose stimate lungo il tempo
+let mn=null,mnT=0;
+const mnKey=()=>R&&R.ex&&Object.hasOwn(MAN,R.ex.tecnica)?R.ex.tecnica:null,mnW=()=>anatWin($('mnfr'));
+function mnClose(){if(!mn)return;clearInterval(mnT);mn=null;$('mnp').innerHTML='';$('mnp').hidden=true;mnLab()}
+function mnLab(){const b=$('mnb');b.textContent=mn?'Chiudi i movimenti':mnKey()?'Guarda i movimenti da manuale':'Guarda i movimenti stimati dal suono';b.setAttribute('aria-expanded',!!mn)}
+function mnSync(){mnLab();if(mn&&(mn.r!==R||!mn.k&&mn.x!==R.x))mnOpen()}
+const mnAlt='<iframe id="mnfr" src="anatomia.html#embed" title="Disegno anatomico animato"></iframe><p class="flag" id="mnm" aria-live="polite"></p>';
+function mnOpen(){clearInterval(mnT);const k=mnKey();mn={r:R,k,i:0,x:R.x,Z:null,ok:false,t0:performance.now()};$('mnp').hidden=false;
+  $('mnp').innerHTML=k?`<h3>${MAN[k].t}: i movimenti da manuale</h3><p>${MAN[k].n}</p><p><b>Il disegno mostra la tecnica come la descrivono gli studi. Non mostra cosa ha fatto questo cantante: dal suono non si può vedere.</b></p><div id="mns" aria-live="polite"></div><div class="ctl"><button id="mnp1" class="plain">Indietro</button><button id="mnn1">Avanti</button><button id="mnr1" class="plain">Rivedi il movimento</button><button id="mna" class="plain">Ascolta l'esempio</button></div>${mnAlt}<p class="sample">Disegno schematico: verso e parti in movimento vengono dalle fonti, l'ampiezza è scelta a occhio. Tratteggiato vuol dire non misurato. La bocca resta socchiusa quando nessuna fonte ne parla.</p>`
+    :`<h3>Movimenti stimati dal suono</h3><p><b>È una stima, non un manuale.</b> Per questo audio nessuna fonte dichiara la tecnica, quindi il disegno segue il suono. Muscoli e laringe non si possono misurare così, e il palato molle resta fermo.</p><div class="ctl"><button id="mne">Calcola la stima</button><button id="mna" class="plain" hidden>Ascolta e guarda</button></div>${mnAlt}`;
+  mnT=setInterval(mnTick,60);mnLab();if(k)mnStep(0)}
+function mnStep(i,again){const S=MAN[mn.k].s,s=S[mn.i=cl(i,0,S.length-1)];
+  $('mns').innerHTML=`<h3>${mn.i+1} di ${S.length}. ${s.t}</h3><span class="mnl ${s.l}">${LIV[s.l]}</span><p>${s.x}</p>${s.f.length?'<ul>'+s.f.map(f=>`<li><a href="${esc(FON[f].u)}" target="_blank" rel="noopener">${esc(FON[f].n)}</a>${FON[f].a?' · letto solo il riassunto':''}</li>`).join('')+'</ul>':''}`;
+  $('mnp1').disabled=!mn.i;$('mnn1').disabled=mn.i===S.length-1;mn.ok=false;mn.from=again||!mn.i}
+function mnTick(){if(!mn||curTab!=='conf')return;const a=$('mna'),w=mnW();if(a)a.textContent=play?'Ferma l\'ascolto':mn.k?'Ascolta l\'esempio':'Ascolta e guarda';
+  if(!w){if(performance.now()-mn.t0>5000)$('mnm').textContent='Il disegno non è disponibile in questo browser. Il testo resta valido.';return}if($('mnm').textContent&&mn.k)$('mnm').textContent='';
+  if(mn.k){if(!mn.ok){const s=MAN[mn.k].s[mn.i];w.VoceVista.manual({pose:s.pose,mus:s.mus,unk:s.unk,vib:!!s.vib,from:mn.from?s.from:null});mn.ok=true}}
+  else{const t=at(),z=mn.Z&&t!=null&&play.q[play.i][0]==='a'?mn.Z[Math.floor(t/DT)]:null;z?w.VoceVista.set(z):w.VoceVista.rest()}anatFit($('mnfr'))}
+async function mnEst(){const me=mn,x=refX(),Z=[],ok=()=>mn===me&&R===me.r&&R.x===x;me.x=x;$('mne').disabled=true;
+  try{const T=await ana(x,R.buf.sampleRate||48000,p=>{if(ok())$('mnm').textContent='Calcolo la stima… '+Math.round(Math.min(1,p)*100)+'%'},ok,()=>Z.push(S.voiced?{...anatPose(S),nas:S0.nas}:null));if(!T||!ok())return;R.T=R.T||T;me.Z=Z;
+    if(!Z.some(Boolean)){$('mnm').textContent='In questo tratto non trovo una voce cantata: prova un altro tratto.';$('mne').disabled=false;return}
+    $('mne').hidden=true;$('mna').hidden=false;$('mnm').textContent='Stima pronta. Premi Ascolta e guarda: il disegno segue il suono.'}
+  catch(e){if(ok()){$('mnm').textContent='La stima non è riuscita, riprova.';$('mne').disabled=false}}}
+$('mnb').onclick=()=>{if(mn)mnClose();else if(R)mnOpen()};
+$('mnp').onclick=e=>{const b=e.target.closest('button');if(!b||!mn)return;({mnp1:()=>mnStep(mn.i-1),mnn1:()=>mnStep(mn.i+1),mnr1:()=>mnStep(mn.i,true),mna:()=>$('cfpa').onclick(),mne:mnEst})[b.id]?.()};
 // --- ascolto: una coda di tratti [chi, inizio, durata] ---
 function stopPlay(){if(play){const p=play;play=null;clearTimeout(p.t);if(p.s){p.s.onended=null;try{p.s.stop()}catch(e){}}}$('cfstop').hidden=true;$('cfpa').textContent='Ascolta il riferimento';dirty=true}
 function halt(){stopPlay();if(st==='pre'){st='';say('');ui()}}
@@ -2227,9 +2337,9 @@ function drawG(){const o=fits.get($('ccfg'));if(!o||!C)return;const{g,W,H}=o,n=C
 ['ccfe','ccfg'].forEach(id=>{ro.observe($(id));new ResizeObserver(()=>{dirty=true}).observe($(id))});
 (function tick(){requestAnimationFrame(tick);if(play&&st!=='pre'&&running&&fsrc)stopPlay();if(curTab!=='conf'||!(dirty||play))return;dirty=false;drawE();drawG()})();
 // Cambia chi canta (inizia o finisce una lezione): la versione cantata e i riferimenti presi dalla lezione si buttano.
-cfHook.quit=()=>{halt();if(cap&&!cap.r){tok++;cap=null;st='';say('');ui()}stopRec()};cfHook.recs=list;cfHook.who=()=>{tok++;const c=cap;cap=null;st='';stopPlay();if(c&&c.r){clearInterval(c.t);if(c.r.state!=='inactive')c.r.stop()}if(R&&R.les)R=null;clearB();say('');ui()};
+cfHook.quit=()=>{halt();mnClose();if(cap&&!cap.r){tok++;cap=null;st='';say('');ui()}stopRec()};cfHook.recs=list;cfHook.who=()=>{tok++;const c=cap;cap=null;st='';stopPlay();if(c&&c.r){clearInterval(c.t);if(c.r.state!=='inactive')c.r.stop()}if(R&&R.les)R=null;mnClose();clearB();say('');ui()};
 list();ui();
-window.VoiceLoud.cf={mono,compare,ana,level,guess,envOf,get ref(){return R},get mine(){return B},get res(){return C},get state(){return st}};
+window.VoiceLoud.cf={MAN,FON,LIV,get man(){return mn},mono,compare,ana,level,guess,envOf,get ref(){return R},get mine(){return B},get res(){return C},get state(){return st}};
 })();
 
 // --- Respiro: esercizi guidati (senza microfono) e prove del fiato (col microfono) ---

@@ -52,6 +52,12 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Esempi pronti: file in `esempi/` e crediti in `esempi/esempi.json` (file, titolo, voce, tecnica, cantante, da/a = note MIDI, autore, licenza, licenzaUrl, fonte, nota). Il repository è pubblico: solo audio con licenza che permette di ridistribuirlo. Si scaricano solo quando servono. Gli esempi `grunge-*` e `rock-*` sono CC BY-NC-SA 4.0: se l'app diventasse a pagamento vanno tolti. Non togliere le note: contengono crediti, modifiche e avvisi.
 - L'app è per uomini e donne con estensioni diverse (Aldo, 29 dic 2026): niente testi o soglie nuovi pensati solo per il baritono.
 
+## Movimenti da manuale
+- Richiesta di Aldo del 31 dic 2026: vedere i movimenti anatomici dei sample «in maniera certa, da manuale». Pannello `#mnp` nel Confronto (`mnb`, dentro il modulo del Confronto; `VoiceLoud.cf.MAN/FON/LIV` per i test).
+- `MAN` ha una scheda per ogni `tecnica` dichiarata in `esempi.json`; un nuovo esempio con una tecnica nuova vuole la sua scheda. Ogni passo ha fonti (`FON`) e livello di accordo (`LIV`). Mai aggiungere un movimento, un muscolo o una fonte senza averla letta; dove le fonti tacciono si usa `nil` e la struttura resta in `unk` (tratteggiata).
+- Mai scrivere che il disegno mostra cosa ha fatto quel cantante. Grunge, rock e i file scelti da chi usa l'app non hanno tecnica dichiarata: `mnEst` dà una stima, chiamata stima.
+- `VoceVista.manual({pose,mus,unk,vib,from})` in `anatomia.html` accende solo i muscoli passati; `set` e `rest` tornano al modello stimato.
+
 ## Voice test
 - Vista `test` in tutte e due le porte (`VTS` = prove, `vtr` = prova in corso, `VoiceLoud.vt` per i test). Profilo: `vl-voce` per il proprietario, campo `vt` dell'allievo in `vl-allievi`; `vp()` dà quello di chi canta adesso. Le prove sono salvate una per una.
 - Tutto ciò che dipende dall'estensione passa da qui: `vRange` (zona usabile), `vStart` (partenza degli esercizi), `vShift` (note del riscaldamento), `vNote` (note alte del Percorso), `baseV` (laringe), `xTop` (limite degli esercizi). Senza profilo valgono i valori di partenza. Non aggiungere note fisse altrove.

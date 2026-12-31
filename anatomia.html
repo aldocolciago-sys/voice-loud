@@ -56,7 +56,8 @@ button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid v
 .cols p,.cols li{font-size:15px;max-width:68ch}.cols ul{padding-left:18px;margin:6px 0}
 .lbl{font:600 10.5px Manrope,sans-serif;fill:var(--mute)}.lbl2{font:700 11px Manrope,sans-serif;fill:var(--ink)}
 .small{font-size:13px;color:var(--mute)}
-html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none}html.embed .nx{display:none!important}html.embed .band{margin-top:12px;padding-top:12px}html.embed .grid{gap:12px}
+html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none}html.embed .nx{display:none!important}html.embed .band{margin-top:12px;padding-top:12px}html.embed .grid{gap:12px}html.man .mb,html:not(.man) #leg,html:not(.man) .mt{display:none!important}
+#leg{margin:10px 2px 0;font-size:14px}#leg .n{width:22px;height:22px;border-radius:50%;background:var(--mus);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin:0 4px 0 10px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
@@ -72,6 +73,7 @@ html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none
    <g id="stat"></g><g id="dyn"></g>
   </svg>
  </div>
+ <p id="leg" aria-live="polite"></p>
  <div class="ctl nx">
   <button id="bMic">Microfono</button>
   <button id="bDemo">Demo</button>
@@ -102,12 +104,12 @@ html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none
  <p class="conf nx" id="conf">Affidabilità: <b>nessun segnale</b></p>
  <div class="plate" style="padding:8px 12px;display:flex;gap:12px;align-items:center">
   <svg id="glo" viewBox="0 0 120 120" style="width:120px;flex:none" role="img" aria-label="Corde vocali viste dall'alto"></svg>
-  <div class="small"><b style="color:var(--ink)">Corde vocali dall'alto</b>, schematico. Più lunghe e sottili quando lavora il cricotiroideo (acuti), più spesse con il tiroaritenoideo (voce piena). Il movimento è rallentato: le vere vibrano centinaia di volte al secondo.</div>
+  <div class="small"><b style="color:var(--ink)">Corde vocali dall'alto</b>, schematico. <span class="mt">In bianco le corde vere, ai lati le false corde, in basso le aritenoidi. Il movimento è rallentato.</span><span class="mb">Più lunghe e sottili quando lavora il cricotiroideo (acuti), più spesse con il tiroaritenoideo (voce piena). Il movimento è rallentato: le vere vibrano centinaia di volte al secondo.</span></div>
  </div>
 </div>
 </div>
 
-<div class="band">
+<div class="band mb">
  <h2>Muscoli e strutture</h2>
  <p class="small">I numeri corrispondono ai cerchi rossi sul disegno. Nessun microfono misura un muscolo: queste percentuali sono un modello basato sugli indizi acustici indicati accanto.</p>
  <div class="mus" id="mus"></div>
@@ -136,7 +138,7 @@ html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none
 {
 const $=id=>document.getElementById(id);
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), L=(a,b,t)=>a+(b-a)*t;
-const REST={op:.18,fr:.5,rd:.2,lar:0,nas:.55,ct:.2,ta:.15,loud:0,dist:0,ap:0};
+const REST={op:.18,fr:.5,rd:.2,lar:0,nas:.55,ct:.2,ta:.15,loud:0,dist:0,ap:0,gap:0,cq:0,fvf:0,ary:0,tg:0};
 const S={...REST}, T={...REST};
 const M=[
  {k:'lev',n:'Elevatore del velo palatino',d:'Alza il palato molle e chiude il passaggio verso il naso.',src:'dalla nasalità',t:'e'},
@@ -169,10 +171,11 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="262" y="${150+i*36}" width="34" height="28"
 function rot(x,y,a){const r=-a*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=x-225,dy=y-150;return[225+dx*c-dy*s,150+dx*s+dy*c]}
 function circ(p,i){return`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="7.5" fill="var(--mus)"/><text x="${p[0].toFixed(1)}" y="${(p[1]+3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${i}</text>`}
 function mline(pts,a,w=4){const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');return`<path d="${d}" fill="none" stroke="var(--mus)" stroke-linecap="round" stroke-width="${(w+a*5).toFixed(1)}" opacity="${(.14+.86*a).toFixed(2)}"/>`}
-let gPh=0;
+let gPh=0,man=null,manT=0; // man: posa da manuale {pose,mus,unk,vib}; i muscoli accesi sono solo quelli citati, unk = strutture non misurate
 function draw(A){
  const op=S.op,fr=S.fr,rd=S.rd,dy=-S.lar*20,vel=1-S.nas,ang=3+op*10,f=v=>v.toFixed(1);
- const tip=[98+6*(1-fr)-3*rd,206+op*24], D=[L(210,142,fr),L(180,232,op)], R=[cl(218+(1-fr)*10+op*6,0,236),292+dy*.6], H=[200,330+dy], F=[132,262+op*26];
+ const fvD=man?S.fvf:S.dist,aeD=man?S.ary:S.dist,un=k=>!!man&&man.unk.includes(k),dash=k=>un(k)?' opacity=".45" stroke-dasharray="4 4"':'';
+ const tip=[98+6*(1-fr)-3*rd,206+op*24], D=[L(210,142,fr),L(180,232,op)-S.tg*22], R=[cl(218+(1-fr)*10+op*6,0,236),292+dy*.6], H=[200,330+dy], F=[132,262+op*26];
  const tongue=`M${f(tip[0])} ${f(tip[1])} C${f(tip[0]+8)} ${f(tip[1]-16)} ${f(D[0]-40)} ${f(D[1])} ${f(D[0])} ${f(D[1])} C${f(D[0]+28)} ${f(D[1])} ${f(R[0])} ${f(R[1]-55)} ${f(R[0])} ${f(R[1])} Q${f(R[0]-4)} ${f(H[1]-10)} ${f(H[0])} ${f(H[1])} L${f(F[0])} ${f(F[1])} Q${f(tip[0]+5)} ${f(F[1]-5)} ${f(tip[0])} ${f(tip[1]+6)} Z`;
  const A0=[190,165], vt=[L(212,237,vel),L(214,148,vel)], vc=[L(A0[0],vt[0],.5)+(vel>.5?2:8),L(A0[1],vt[1],.5)-6+vel*2], vm=[L(A0[0],vt[0],.55),L(A0[1],vt[1],.55)];
  const rx=-8*rd;
@@ -183,16 +186,16 @@ function draw(A){
  <path d="M80 228 C82 262 100 284 125 288 L205 268 L222 166" fill="none" stroke="var(--bone)" stroke-width="9" stroke-linejoin="round"/>
  <path d="M80 228 C82 262 100 284 125 288 L205 268 L222 166" fill="none" stroke="var(--boneS)" stroke-width="1" opacity=".7"/>
  <path d="M62 226 C56 256 72 300 122 308 L170 314" fill="none" stroke="var(--boneS)" stroke-width="1.5" opacity=".6"/></g>`;
- s+=`<path d="${tongue}" fill="var(--muc2)" stroke="var(--mus)" stroke-width="1" stroke-opacity=".5"/>`;
- s+=`<path d="M${A0[0]} ${A0[1]} Q${f(vc[0])} ${f(vc[1])} ${f(vt[0])} ${f(vt[1])}" fill="none" stroke="var(--muc2)" stroke-width="10" stroke-linecap="round"/><circle cx="${f(vt[0])}" cy="${f(vt[1])}" r="5.5" fill="var(--muc2)"/>`;
+ s+=`<path d="${tongue}" fill="var(--muc2)" stroke="var(--mus)" stroke-width="1" stroke-opacity=".5"${dash('lingua')}/>`;
+ s+=`<path d="M${A0[0]} ${A0[1]} Q${f(vc[0])} ${f(vc[1])} ${f(vt[0])} ${f(vt[1])}" fill="none" stroke="var(--muc2)" stroke-width="10" stroke-linecap="${un('velo')?'butt':'round'}"${dash('velo')}/><circle cx="${f(vt[0])}" cy="${f(vt[1])}" r="5.5" fill="var(--muc2)" opacity="${un('velo')?.3:1}"/>`;
  s+=`<g transform="translate(0 ${f(dy)})">
  <ellipse cx="200" cy="330" rx="14" ry="5" fill="var(--bone)" stroke="var(--boneS)"/>
  <path d="M214 342 C220 322 226 306 232 292" fill="none" stroke="var(--cart)" stroke-width="5" stroke-linecap="round"/>
  <path d="M178 342 L214 345 L216 392 L184 392 C176 372 176 355 178 342 Z" fill="var(--cart)" opacity=".85"/>
  <path d="M186 396 L222 394 L232 410 L190 410 Z" fill="var(--cart)"/>
  ${[0,1,2,3].map(i=>`<rect x="190" y="${414+i*9}" width="38" height="5" rx="2" fill="var(--cart)" opacity=".7"/>`).join('')}
- <path d="M230 298 Q238 330 232 368" fill="none" stroke="var(--muc2)" stroke-width="${f(2+S.dist*4)}" stroke-dasharray="${S.dist>.15?'none':'3 3'}"/>
- <line x1="188" y1="363" x2="228" y2="363" stroke="var(--muc2)" stroke-width="${f(2+S.dist*5)}" stroke-linecap="round"/>
+ <path d="M230 298 Q238 330 232 368" fill="none" stroke="var(--muc2)" stroke-width="${f(2+aeD*4)}" stroke-dasharray="${aeD>.15?'none':'3 3'}"/>
+ <line x1="188" y1="363" x2="228" y2="363" stroke="var(--muc2)" stroke-width="${f(2+fvD*5)}" stroke-linecap="round"/>
  <line x1="186" y1="374" x2="230" y2="374" stroke="light-dark(#fff,#f3dcd6)" stroke-width="${f(3+S.ta*4)}" stroke-linecap="round"/>
  <path d="M234 360 L240 440" stroke="var(--muc)" stroke-width="6"/></g>`;
  const act=A;
@@ -204,20 +207,20 @@ function draw(A){
  s+=mline([[188,370+dy],[226,370+dy]],act.ta,2)+mline([[190,361+dy],[226,361+dy]],act.fvf,1.5)+mline([[234,304+dy],[236,360+dy]],act.aes,1.5);
  s+=`<ellipse cx="${f(68+rx)}" cy="${f(203+op*14)}" rx="11" ry="${f(17+op*11)}" fill="none" stroke="var(--mus)" stroke-width="${f(2+act.orb*4)}" opacity="${(.14+.86*act.orb).toFixed(2)}"/>`;
  const lm=[[255,124],[L(205,182,fr)+8,L(222,252,op)+6],[G[0]+12,G[1]-14],[272,196],[L(Sup[0],194,.5),L(Sup[1],326+dy,.5)],[198,436],[164,398+dy],[207,386+dy],[44+rx,206+op*12],[176,356+dy],[244,330+dy]];
- s+=lm.map((p,i)=>circ(p,i+1)).join('');
- s+=`<text class="lbl2" x="${f(D[0]-24)}" y="${f(D[1]+28)}">Lingua</text>
- <path d="M300 104 L${f(vc[0])} ${f(vc[1])}" stroke="var(--mute)" stroke-width=".8"/><text class="lbl2" x="270" y="100">Palato molle</text>
+ s+=lm.map((p,i)=>man&&!(man.mus[M[i].k]>0)?'':circ(p,i+1)).join('');
+ s+=`<text class="lbl2" x="${f(D[0]-24)}" y="${f(D[1]+28)}">${un('lingua')?'Lingua: non nota':'Lingua'}</text>
+ <path d="M300 104 L${f(vc[0])} ${f(vc[1])}" stroke="var(--mute)" stroke-width=".8"/><text class="lbl2" x="${un('velo')?238:270}" y="100">${un('velo')?'Palato molle: non noto':'Palato molle'}</text>${un('laringe')?`<text class="lbl2" x="18" y="406">Altezza laringe:</text><text class="lbl2" x="18" y="420">non nota</text>`:''}
  <text class="lbl" x="18" y="${f(334+dy)}">Osso ioide</text><path d="M78 ${f(331+dy)} L184 ${f(330+dy)}" stroke="var(--mute)" stroke-width=".6"/>
  <text class="lbl" x="18" y="${f(366+dy)}">Cartilagine tiroide</text><path d="M118 ${f(363+dy)} L176 ${f(362+dy)}" stroke="var(--mute)" stroke-width=".6"/>
  <text class="lbl2" x="18" y="${f(384+dy)}">Corde vocali</text><path d="M92 ${f(381+dy)} L184 ${f(375+dy)}" stroke="var(--mute)" stroke-width=".6"/>
  <text class="lbl" x="18" y="300">Mandibola</text>`;
  $('dyn').innerHTML=s;
  // glottide vista dall'alto
- gPh+=.12+S.ct*.25; const len=62+S.ct*30, th=(5+S.ta*10)*(1-S.ct*.35), amp=S.loud>.05?(2+S.loud*9)*Math.abs(Math.sin(gPh)):0, x0=60,y0=14;
- const lf=`M${x0} ${y0} L${f(x0-amp-2)} ${f(y0+len)} L${f(x0-amp-2-th)} ${f(y0+len)} L${f(x0-th*.6)} ${y0+4} Z`, rf=`M${x0} ${y0} L${f(x0+amp+2)} ${f(y0+len)} L${f(x0+amp+2+th)} ${f(y0+len)} L${f(x0+th*.6)} ${y0+4} Z`;
- const fv=10-S.dist*7,jx=S.dist*(Math.random()-.5)*5;
- $('glo').innerHTML=`<path d="M20 8 Q60 -2 100 8 L108 104 Q60 118 12 104 Z" fill="var(--muc)" opacity=".5"/><path d="M${f(x0-th-fv-14)} 18 L${f(x0-th-fv)} 22 L${f(x0-th-fv-2)} 90 L${f(x0-th-fv-16)} 92 Z M${f(x0+th+fv+14)} 18 L${f(x0+th+fv)} 22 L${f(x0+th+fv+2)} 90 L${f(x0+th+fv+16)} 92 Z" fill="var(--muc2)" opacity="${(.35+S.dist*.6).toFixed(2)}"/><path d="${lf}" fill="light-dark(#fff,#f3dcd6)" stroke="var(--muc2)"/><path d="${rf}" fill="light-dark(#fff,#f3dcd6)" stroke="var(--muc2)"/>
- <path d="M${f(x0-amp-4-th)} ${f(y0+len)} l-10 0 l6 14 Z M${f(x0+amp+4+th)} ${f(y0+len)} l10 0 l-6 14 Z" fill="var(--cart)" transform="translate(${f(jx)} 0)"/><text x="60" y="8" text-anchor="middle" font-size="8" fill="var(--mute)">avanti</text>`;
+ gPh+=.12+S.ct*.25; const w0=Math.abs(Math.sin(gPh)),op1=S.cq?Math.max(0,(w0-S.cq)/(1-S.cq)):w0,g0=man?.3:2,go=S.gap*18,len=62+S.ct*30, th=(5+S.ta*10)*(1-S.ct*.35), amp=S.loud>.05?(2+S.loud*9)*op1:0, x0=60,y0=14;
+ const lf=`M${x0} ${y0} L${f(x0-amp-g0-go)} ${f(y0+len)} L${f(x0-amp-g0-go-th)} ${f(y0+len)} L${f(x0-th*.6)} ${y0+4} Z`, rf=`M${x0} ${y0} L${f(x0+amp+g0+go)} ${f(y0+len)} L${f(x0+amp+g0+go+th)} ${f(y0+len)} L${f(x0+th*.6)} ${y0+4} Z`;
+ const fv=10-fvD*7+go*.6,jx=aeD*(Math.random()-.5)*5;
+ $('glo').innerHTML=`<path d="M20 8 Q60 -2 100 8 L108 104 Q60 118 12 104 Z" fill="var(--muc)" opacity=".5"/><path d="M${f(x0-th-fv-14)} 18 L${f(x0-th-fv)} 22 L${f(x0-th-fv-2)} 90 L${f(x0-th-fv-16)} 92 Z M${f(x0+th+fv+14)} 18 L${f(x0+th+fv)} 22 L${f(x0+th+fv+2)} 90 L${f(x0+th+fv+16)} 92 Z" fill="var(--muc2)" opacity="${(.35+fvD*.6).toFixed(2)}"/><path d="${lf}" fill="light-dark(#fff,#f3dcd6)" stroke="var(--muc2)"/><path d="${rf}" fill="light-dark(#fff,#f3dcd6)" stroke="var(--muc2)"/>
+ <path d="M${f(x0-amp-2-g0-go-th)} ${f(y0+len)} l-10 0 l6 14 Z M${f(x0+amp+2+g0+go+th)} ${f(y0+len)} l10 0 l-6 14 Z" fill="var(--cart)" transform="translate(${f(jx)} 0)"/><text x="60" y="8" text-anchor="middle" font-size="8" fill="var(--mute)">avanti</text>`;
 }
 
 /* ---------- audio ---------- */
@@ -310,12 +313,17 @@ function specDraw(){const c=$('spec'),dpr=devicePixelRatio||1,W=c.clientWidth,H=
  g.fillStyle=cs.getPropertyValue('--mute');g.font='12px Manrope';['1k','2k','3k','4k'].forEach((t,i)=>g.fillText(t,(i+1)/5*W-8,H-4))}
 function frame(t){
  if(mode&&t-lastT>30){analyse();lastT=t}if(!mode&&!ext)Object.assign(T,REST);
- const sm=matchMedia('(prefers-reduced-motion: reduce)').matches?1:.18;for(const k in S)S[k]+=(T[k]-S[k])*sm;
- const A=acts();draw(A);M.forEach(m=>{const v=Math.round(A[m.k]*100);$('p_'+m.k).textContent=v+'%';$('b_'+m.k).style.width=v+'%'});
+ const sm=matchMedia('(prefers-reduced-motion: reduce)').matches?1:man?.05:.18;for(const k in S)S[k]+=(T[k]-S[k])*sm;
+ const A=man?{...NOM,...man.mus}:acts();
+ if(man&&man.vib&&A.ct){const o=.22*Math.sin(t/160);S.ct=cl(man.pose.ct+o);A.ct=cl(A.ct+o)}draw(A);M.forEach(m=>{const v=Math.round(A[m.k]*100);$('p_'+m.k).textContent=v+'%';$('b_'+m.k).style.width=v+'%'});
  if(mode)specDraw();raf=requestAnimationFrame(frame)}
 function loop(){if(!raf)raf=requestAnimationFrame(frame)}
-let ext=false;
-window.VoceVista={set:o=>{if(!ext){ext=true;if(mode)stop()}Object.assign(T,o)},rest:()=>{Object.assign(T,REST)}}; // integrazione: valori 0..1 (lar -1..1, positivo = laringe alta)
+let ext=false;const NOM=Object.fromEntries(M.map(m=>[m.k,0]));
+const setMan=m=>{man=m;document.documentElement.classList.toggle('man',!!m);if(!m)for(const k of['gap','cq','fvf','ary','tg'])T[k]=S[k]=0};
+// manual({pose,mus,unk,vib,from}): disegno da manuale. from = posa da cui ripartire, per rivedere il movimento.
+function manual(o){if(mode)stop();ext=true;setMan({pose:{...REST,...o.pose},mus:o.mus||{},unk:o.unk||[],vib:!!o.vib});if(o.from)Object.assign(S,REST,o.from);Object.assign(T,man.pose);
+ const L=M.map((m,i)=>man.mus[m.k]>0?`<span class="n">${i+1}</span>${m.n}`:'').join('');$('leg').innerHTML=L?'<b>In rosso:</b>'+L:'Nessun muscolo evidenziato in questo passo.'}
+window.VoceVista={manual,set:o=>{if(man)setMan(null);if(!ext){ext=true;if(mode)stop()}Object.assign(T,o)},rest:()=>{if(man)setMan(null);Object.assign(T,REST)}}; // integrazione: valori 0..1 (lar -1..1, positivo = laringe alta); manual = posa dei testi
 const emb=()=>document.documentElement.classList.toggle('embed',location.hash=='#embed');emb();addEventListener('hashchange',emb);
 draw(acts());specDraw();loop();
 }
