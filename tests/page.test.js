@@ -1411,3 +1411,19 @@ test('analisi in Insegno: audio importati e lezioni registrate, con la voce dell
   assert.equal(p.$('anlast').hidden,true);const b=p.d.querySelectorAll('#limp [data-an]');assert.equal(b.length,2,'importato e registrazione');assert.match(p.text('limp'),/Registrazione delle \d\d:\d\d/);
   b[1].click();await p.wait(30);await anFine(p);assert.match(p.text('anbig'),/La2/);p.click('anplay');await p.wait(50);p.click('pban');await p.wait(50);assert.equal(p.$('anp').hidden,false);
   p.w.VoiceLoud.go('stu');assert.equal(p.$('anp').hidden,true);p.w.VoiceLoud.setArea('studio');await p.wait(50);assert.match(p.text('recs'),/Nessuna registrazione/);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});done(p)});
+
+// Urlo distorto come nelle registrazioni vere: le false corde vibrano a un terzo della nota (sotto-armoniche a f/3 che vanno e vengono).
+// Livelli misurati su una registrazione vera: sotto la nota quasi nulla, ottava parziale a -5 dB dalla sesta, decima a -14, le altre sotto -25.
+const urlo=(m,secs)=>{const f=hz(m)/3,n=Math.round(48000*secs),x=new Float32Array(n);let k0=0;for(let i=0;i<n;i++){const t=i/48000,on=t%.5>.2?1:0;k0+=(on-k0)*.002;let v=0;
+  for(let k=1;k<=24;k++){const h=k/3,a=Number.isInteger(h)?[0,.1,1,.45,.2,.1,.06,.04,.03][h]:k<4?.01*k0:k===8?.55*k0:k===10?.2*k0:.05*k0;v+=a*Math.sin(2*Math.PI*k*f*t+k*k*.7)}x[i]=v*.18}return x};
+test('analisi: in un urlo distorto con sotto-armoniche la nota resta quella cantata, tenuta, e l\'estensione non sparisce',async()=>{
+  const p=await open(),V=p.w.VoiceLoud,x=cat(urlo(72,2),silence(.4),urlo(69,1.5));p.nextFile(x);
+  const raw=await V.cf.ana(Float32Array.from(x),48000),f=raw.m.filter(m=>m!=null);assert.ok(f.filter(m=>m<66||m>75).length/f.length>.2,'dal vivo la nota salta: il segnale riproduce il difetto');
+  imp(p,'file','urlo.mp4');await anFine(p);const o=V.an.res.o;assert.deepEqual([...o.range],[69,72],JSON.stringify(o.notes));assert.deepEqual([...o.held],[69,72]);
+  const n=o.notes.find(y=>y.n===72);assert.ok(n.t>1.6,'Do4 per '+n.t+' s');assert.match(p.text('anbig'),/La3–Do4/);
+  assert.match(p.text('recs'),/La3–Do4/);p.click('anplay');await p.wait(50);assert.match(p.text('pbsum'),/estensione La3–Do4/);done(p)});
+
+test('analisi: una scala veloce, senza note tenute, ha la sua estensione',async()=>{
+  const p=await open();p.nextFile(cat(...[48,50,52,53,55,57,59,60].map(m=>voice({...P.pulita,f0:hz(m),secs:.2}))));imp(p,'file','scala.mp3');await anFine(p);const o=p.w.VoiceLoud.an.res.o;
+  assert.ok(Math.abs(o.range[0]-48)<=1&&Math.abs(o.range[1]-60)<=1,'estensione '+o.range);assert.equal(o.held,null);assert.match(p.text('anout'),/Nessuna nota tenuta/);
+  assert.equal(p.$('annoisy'),null);done(p)});
