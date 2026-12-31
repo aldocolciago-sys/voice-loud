@@ -152,6 +152,15 @@ test('telefono: confronto vero, da file al risultato, in 360px',async()=>{
   // un esempio incluso: MP3 vero, con crediti visibili
   await pg.selectOption('#cfexs','1');await pg.waitForSelector('#cfcred',{state:'visible'});assert.match(await pg.textContent('#cfcred'),/Voce femminile.*Registrazione: .*licenza CC BY 4\.0/);
   assert.equal(await pg.evaluate(()=>document.getElementById('cfout').hidden),true);await pg.waitForTimeout(200);assert.ok(await blank(pg,'ccfe')>200,'il volume dell\'esempio è disegnato');
+  // movimenti da manuale: disegno vero, laringe che sale nel belting, stima per la voce senza tecnica dichiarata
+  let man;const iB=await pg.evaluate(()=>[...document.getElementById('cfexs').options].find(o=>/belting/.test(o.textContent)).value),fr=()=>man,pal=()=>fr().evaluate(()=>document.getElementById('dyn').textContent),tir=()=>fr().evaluate(()=>+document.querySelector('#dyn ellipse[fill="var(--bone)"]').parentNode.getAttribute('transform').match(/ (-?[\d.]+)\)/)[1]);
+  await pg.selectOption('#cfexs',iB);await pg.waitForFunction(()=>/belting/.test(document.getElementById('cfname').textContent));await pg.click('#mnb');await pg.waitForFunction(()=>{const f=document.getElementById('mnfr');return f.contentDocument.documentElement.classList.contains('man')});
+  man=await (await pg.$('#mnfr')).contentFrame();await pg.waitForTimeout(300);assert.match(await pal(),/Palato molle: non noto[^]*Altezza laringe:non nota/);assert.ok(Math.abs(await tir())<1);assert.equal(await fr().evaluate(()=>getComputedStyle(document.querySelector('.mb')).display),'none','niente percentuali stimate nel manuale');
+  const fess=()=>man.evaluate(async()=>{let m=99;for(let i=0;i<40;i++){const p=[...document.querySelectorAll('#glo path[stroke]')].map(e=>+e.getAttribute('d').match(/L([\d.]+)/)[1]);m=Math.min(m,p[1]-p[0]);await new Promise(r=>requestAnimationFrame(r))}return m});await pg.waitForTimeout(1500);assert.ok(await fess()<1.5,'nel belting le corde si toccano');
+  for(let i=0;i<3;i++)await pg.click('#mnn1');await pg.waitForTimeout(2500);assert.ok(await tir()<-13,'la laringe sale');assert.doesNotMatch(await pal(),/Altezza laringe/);
+  for(let i=0;i<2;i++)await pg.click('#mnn1');await pg.waitForTimeout(2000);
+  assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('#mnp button')].filter(e=>e.offsetParent).every(e=>e.getBoundingClientRect().height>=44)));assert.ok(await pg.evaluate(()=>{const f=document.getElementById('mnfr');return f.offsetHeight>400&&Math.abs(f.offsetHeight-f.contentDocument.documentElement.scrollHeight)<=4}));
+  await pg.locator('#mnp').screenshot({path:path.join(ROOT,'test-results','telefono-manuale.png')});await pg.click('#mnb');
   const s2=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(s2<=360,'larghezza con l\'esempio '+s2);await pg.locator('#cfsec').screenshot({path:path.join(ROOT,'test-results','telefono-confronto-esempio.png')});
   assert.deepEqual(errs,[]);await ctx.close()});
 
