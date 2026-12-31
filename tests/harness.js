@@ -13,7 +13,7 @@ async function open(opt={}){
     if(!w.crypto||!w.crypto.subtle)Object.defineProperty(w,'crypto',{value:require('crypto').webcrypto,configurable:true});if(!w.TextEncoder)w.TextEncoder=TextEncoder;
     w.__vlFbCfg=null; // login spento salvo nei test del login
     if(opt.before)opt.before(w);
-    w.ResizeObserver=class{constructor(cb){this.cb=cb}observe(e){w.setTimeout(()=>this.cb([{target:e}]),0)}disconnect(){}};
+    w.ResizeObserver=class{constructor(cb){this.cb=cb}observe(e){w.setTimeout(()=>this.cb([{target:e}]),0)}unobserve(){}disconnect(){}};
     w.HTMLCanvasElement.prototype.getContext=function(){return new Proxy({},{get:(o,k)=>k==='createImageData'?(a,b)=>({data:new Uint8ClampedArray(a*b*4)}):(k in o?o[k]:()=>{}),set:(o,k,v)=>{o[k]=v;return true}})};
     w.HTMLElement.prototype.getBoundingClientRect=()=>({width:360,height:200,top:0,left:0});
     w.scrollTo=()=>{};w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder; // nei browser ci sono, in jsdom no

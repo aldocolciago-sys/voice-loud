@@ -99,7 +99,7 @@ select{font:16px "Hanken Grotesk",sans-serif;min-height:44px;border-radius:22px;
 #gres table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}#gres td,#gres th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}#gres td.n{text-align:right;white-space:nowrap}
 .res{font-size:16px;font-weight:600;margin:10px 0 0}
 .vt{display:flex;gap:6px;margin-bottom:8px}.vt button{min-height:44px;font-size:14px;background:var(--bg);color:var(--ink);border-color:var(--line)}.vt button.on{background:var(--ink);color:var(--bg)}
-#anat{display:block;width:100%;height:1200px;border:0;background:transparent}
+#anat,#anan{display:block;width:100%;height:1200px;border:0;background:transparent}
 button:disabled{opacity:.5;cursor:default}
 .xh{margin:10px 0 0;font-size:17px;color:#cfd6e2}.xh b{font-size:26px;color:var(--yel);margin:0 4px}.xh em{font-style:normal;font-weight:600}
 .x-ok{color:#3ccf7a}.x-qu{color:var(--yel)}.x-no{color:var(--coral)}
@@ -262,6 +262,9 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 .anr button{margin:2px 0}.anr button,#anp .an1 button{background:var(--card);color:var(--ink);border-color:var(--line);padding:0 12px;font-size:14px}
 .ann .anr{grid-template-columns:3.4em minmax(0,1fr) 3.6em 5.6em;min-height:28px}.ann .anr b{background:var(--cyan)}.ann .anr em:last-child{color:var(--mut);font-size:14px}
 .an1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;min-height:44px}.an1 small{color:var(--mut)}
+.antb{display:flex;gap:6px;margin:16px 0 0}.antb button{flex:1;justify-content:center;padding:0 8px;font-size:15px;background:var(--card);color:var(--ink);border-color:var(--line)}.antb button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.anm{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--line)}.anm p{margin:0;font-size:15px;min-height:2.6em}.anm>div{display:flex;gap:10px;align-items:center}.anm input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--coral)}
+.anch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.anch button,.anm button{background:var(--card);color:var(--ink);border-color:var(--line);padding:0 12px;font-size:14px}#ansp{cursor:pointer}#anan{height:1100px;margin-top:10px;max-width:720px}#anp .bars{max-width:560px}
 @media(min-width:900px){.angr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}}@media(min-width:1200px){#anp{left:320px}}
 
 #gate{display:none}
@@ -745,7 +748,7 @@ function nname(r,alt){const n=((r%12)+12)%12,it=IT[n]+(Math.floor(r/12)-2),en=NN
 const sg=x=>1/(1+Math.exp(-x)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,k)=>a==null||isNaN(a)?b:a+(b-a)*k;
 let ctx=null,an=null,src=null,stream=null,fsrc=null,fbuf=null,running=false,sr=48000,td,fd,dec=4;
 const S={f0:0,m:null,clar:0,db:-100,h1h2:null,sf:-30,cent:0,F:null,vtl:null,voiced:false,env:null,envMax:0,vib:null,ta:0,ct:0,tw:0,cq:0,dist:0,ihr:null,shr:null,nas:.15,press:0,dtype:null,rough:0,subh:0,load:0,loadNow:0,ringHz:null,strain:0,strainK:null,jit:null,dbsd:null,dba:-100,dbaRaw:-100};
-const S0={...S},hist=[],ftrail=[],RB=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
+const SL=S,S0={...S},hist=[],ftrail=[],RB=[];let base=17;try{base=+localStorage.getItem('vl-base')||17}catch(e){}
 let calib=null;
 let LES=null,HW=null; // LES: lezione in corso con un allievo; HW: compiti ricevuti
 // Le due porte: studio = "Mi alleno" (canta il proprietario), lezioni = "Insegno" (canta un allievo, anche prima di premere Inizia lezione).
@@ -924,7 +927,7 @@ function drawTrk(o,T,len,t){if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o
   const n=T.m.length,dur=Math.max(len,n*T.dt,.1),ms=T.m.filter(v=>v!=null);let lo=ms.length?Math.floor(ms.reduce((a,b)=>Math.min(a,b))):48,hi=ms.length?Math.ceil(ms.reduce((a,b)=>Math.max(a,b))):60;
   if(hi-lo<12){const c=(hi+lo)/2;lo=Math.floor(c-6);hi=Math.ceil(c+6)}lo--;hi++;const L=34,X=s=>L+(W-L)*s/dur,Y=m=>6+(H-12)*(1-(m-lo)/(hi-lo));
   g.font='11px Hanken Grotesk,sans-serif';g.textBaseline='middle';const step=Math.max(1,Math.ceil((hi-lo)/((H-12)/14)));
-  for(let m=lo;m<=hi;m++){const k=((m%12)+12)%12;if(k===0||(m-lo)%step===0&&!NN[k].includes('♯')){g.fillStyle=k===0?'#2f384a':'#1c222d';g.fillRect(L,Math.round(Y(m)),W-L,1);g.fillStyle=k===0?'#c9d1de':'#6f7889';g.fillText(nname(m),2,Y(m))}}
+  for(let m=lo;m<=hi;m++){const k=((m%12)+12)%12;if(k===0||(m-lo)%step===0&&k>=step&&12-k>=step&&!NN[k].includes('♯')){g.fillStyle=k===0?'#2f384a':'#1c222d';g.fillRect(L,Math.round(Y(m)),W-L,1);g.fillStyle=k===0?'#c9d1de':'#6f7889';g.fillText(nname(m),2,Y(m))}}
   g.fillStyle='#3a4252';const bw=Math.max(1,(W-L)/n);for(let i=0;i<n;i++){const v=T.db[i];if(v==null)continue;const h=cl((v+70)/70,0,1)*H*.3;g.fillRect(X(i*T.dt),H-h,bw+.5,h)}
   for(const dist of[false,true]){g.strokeStyle=dist?'#ff5a4e':'#35c6e6';g.lineWidth=dist?3:2;g.lineJoin='round';g.beginPath();let pen=false;
     for(let i=0;i<n;i++){const m=T.m[i];if(m==null||(dist&&!(T.d[i]>50))){pen=false;continue}const x=X((i+.5)*T.dt),y=Y(m);pen?g.lineTo(x,y):g.moveTo(x,y);pen=true}g.stroke()}
@@ -1094,19 +1097,20 @@ function drawPitch(now){const o=fits.get($('cp'));if(!o)return;const{g,W,H}=o;g.
     for(const h of hist){const xx=40+(W-40)*(1-(now-h.t)/6000);if(h.x==null){pn=false;continue}pn?g.lineTo(xx,y(h.x)):g.moveTo(xx,y(h.x));pn=true}g.stroke()}
   g.strokeStyle='#35c6e6';g.lineWidth=2.5;g.lineJoin='round';g.beginPath();let pen=false;
   for(const h of hist){const xx=40+(W-40)*(1-(now-h.t)/6000);if(h.m==null||h.m<lo-1||h.m>hi+1){pen=false;continue}const yy=y(h.m);pen?g.lineTo(xx,yy):g.moveTo(xx,yy);pen=true}g.stroke()}
-function drawFreq(){const o=fits.get($('cf'));if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
+// Senza argomenti disegna il momento dal vivo; l'analisi passa lo spettro D (una riga ogni bw Hz) e le misure S di un momento salvato.
+function drawFreq(o=fits.get($('cf')),D=fd,bw=bin(),S=SL){if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
   const T=18,X=f=>W*f/5000,Y=d=>T+(H-T-14)*(1-(d+100)/80);g.font='11px Hanken Grotesk,sans-serif';g.fillStyle='#6f7889';
   for(let k=1;k<5;k++){g.fillRect(X(k*1000),H-14,1,4);g.fillText(k+' kHz',X(k*1000)+3,H-5)}
-  if(!fd)return;g.beginPath();g.moveTo(0,H-14);for(let i=1;i*bin()<=5000;i++)g.lineTo(X(i*bin()),Y(cl(fd[i],-100,-20)));g.lineTo(W,H-14);g.closePath();g.fillStyle='rgba(53,198,230,.35)';g.fill();
-  if(S.voiced&&S.env){let sm=-200;for(let i=1;i*bin()<=5000;i++)sm=Math.max(sm,fd[i]);const off=sm+3-S.envMax;g.strokeStyle='#ffd23f';g.lineWidth=2;g.beginPath();S.env.forEach((v,i)=>{const xx=X(i/(S.env.length-1)*S.fmax),yy=Y(v+off);i?g.lineTo(xx,yy):g.moveTo(xx,yy)});g.stroke();
+  if(!D)return;g.beginPath();g.moveTo(0,H-14);for(let i=1;i*bw<=5000;i++)g.lineTo(X(i*bw),Y(cl(D[i],-100,-20)));g.lineTo(W,H-14);g.closePath();g.fillStyle='rgba(53,198,230,.35)';g.fill();
+  if(S.voiced&&S.env){let sm=-200;for(let i=1;i*bw<=5000;i++)sm=Math.max(sm,D[i]);const off=sm+3-S.envMax;g.strokeStyle='#ffd23f';g.lineWidth=2;g.beginPath();S.env.forEach((v,i)=>{const xx=X(i/(S.env.length-1)*S.fmax),yy=Y(v+off);i?g.lineTo(xx,yy):g.moveTo(xx,yy)});g.stroke();
     g.fillStyle='#ffffff';for(let k=1;k*S.f0<5000;k++)g.fillRect(X(k*S.f0)-.5,H-20,1.5,6);
     if(S.F){g.fillStyle='#ffd23f';S.F.forEach((f,i)=>{g.fillRect(X(f),T,1,H-T-14);g.fillText('F'+(i+1),cl(X(f)-7,0,W-18),10)})}}}
 const VW=[['i',300,2250],['e',380,2000],['ɛ',520,1800],['a',750,1300],['ɔ',560,950],['o',400,800],['u',320,700]];
-function drawVowel(){const o=fits.get($('cv'));if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
+function drawVowel(o=fits.get($('cv')),trail=ftrail,al=0){if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
   const X=f2=>24+(W-48)*(1-(f2-600)/2000),Y=f1=>20+(H-44)*(f1-200)/800;g.font='12px Hanken Grotesk,sans-serif';g.fillStyle='#6f7889';
   g.fillText('lingua avanti',8,H-8);g.textAlign='right';g.fillText('lingua indietro',W-8,H-8);g.textAlign='left';
   g.font='600 20px Hanken Grotesk,sans-serif';g.fillStyle='#4b5466';g.textAlign='center';VW.forEach(([v,f1,f2])=>g.fillText(v,X(f2),Y(f1)+6));g.textAlign='left';
-  ftrail.forEach(([a,b],i)=>{if(!a||!b)return;g.fillStyle=`rgba(255,210,63,${(i+1)/ftrail.length*.6})`;g.beginPath();g.arc(X(cl(b,600,2600)),Y(cl(a,200,1000)),i===ftrail.length-1?7:3,0,7);g.fill()})}
+  trail.forEach((q,i)=>{const[a,b]=q||[];if(!a||!b)return;const last=i===trail.length-1;g.fillStyle=`rgba(255,210,63,${al?last?1:al:(i+1)/trail.length*.6})`;g.beginPath();g.arc(X(cl(b,600,2600)),Y(cl(a,200,1000)),last?7:3,0,7);g.fill()})}
 
 function drawTract(t){const F=S.F||[500,1500],fr=cl((F[1]-700)/1700,0,1),op=cl((F[0]-250)/650,0,1),dx=178-fr*58,dy=150+op*34;
   $('tongue').setAttribute('d',`M66 166Q${dx-46} ${dy-10} ${dx} ${dy}Q${dx+26} ${dy+2} 190 192Q197 222 194 256L150 256Q100 214 66 176Z`);
@@ -1123,10 +1127,11 @@ function hud(){const nn=$('nn');if(S.m!=null){const r=Math.round(S.m),n=((r%12)+
     $('nit').textContent=nname(r,true)+' · '+(ce>0?'+':'')+ce+' cents';$('hz').textContent=S.f0.toFixed(1)+' Hz';const xd=xdev();$('needle').style.left=cl(50+(xd??ce),0,100)+'%'}
   $('volb').style.width=cl((S.db+70)/70*100,0,100)+'%';const [md,mh]=modeOf();$('mode').textContent=md;$('modeh').textContent=mh;
   $('fflag').textContent=S.voiced&&S.f0>350?'Nota acuta: i formanti qui sono poco affidabili.':'';
-  const v=S.voiced,F=S.F,rows=[['Volume',S.db>-99?S.db.toFixed(0):'—','dBFS'],['Chiarezza (periodicità)',v?Math.round(S.clar*100):'—','%'],['H1–H2',v&&S.h1h2!=null?S.h1h2.toFixed(1):'—','dB'],
+  $('met').innerHTML=misure(S);safeHud()}
+function misure(S){const v=S.voiced,F=S.F,rows=[['Volume',S.db>-99?S.db.toFixed(0):'—','dBFS'],['Chiarezza (periodicità)',v?Math.round(S.clar*100):'—','%'],['H1–H2',v&&S.h1h2!=null?S.h1h2.toFixed(1):'—','dB'],
     ['Formante del cantante',v?S.sf.toFixed(0):'—','dB'],['Brillantezza',v?Math.round(S.cent):'—','Hz'],['Vibrato',S.vib?S.vib.rate.toFixed(1):'—',S.vib?'Hz · ±'+Math.round(S.vib.ext)+' c':''],
     ['F1 / F2',v&&F?Math.round(F[0])+' / '+Math.round(F[1]):'—','Hz'],['F3',v&&F&&F[2]?Math.round(F[2]):'—','Hz'],['Distorsione',v?Math.round(S.dist*100):'—','%'],['Armoniche / rumore tra armoniche',v&&S.ihr!=null?S.ihr.toFixed(0):'—','dB'],['Subarmoniche',v&&S.shr!=null?S.shr.toFixed(0):'—','dB'],['Tratto vocale',S.vtl?S.vtl.toFixed(1):'—','cm']];
-  $('met').innerHTML=rows.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('');safeHud()}
+  return rows.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}
 
 // --- schermo acceso, app installabile ---
 let wl=null;async function wake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const w=wl;wl=null;await w.release()}}catch(e){}}
@@ -1553,11 +1558,11 @@ $('ulimv').value=LIM.v;$('ulimx').value=LIM.x;
 ['ulimv','ulimx'].forEach(id=>$(id).onchange=()=>{LIM={v:+$('ulimv').value,x:+$('ulimx').value};try{localStorage.setItem('vl-lim',JSON.stringify(LIM))}catch(e){}useHud()});
 useHud();
 // --- vista anatomica ---
-function anatWin(){try{const f=$('anat');return f&&f.contentWindow&&f.contentWindow.VoceVista?f.contentWindow:null}catch(e){return null}}
+function anatWin(f=$('anat')){try{return f&&f.contentWindow&&f.contentWindow.VoceVista?f.contentWindow:null}catch(e){return null}}
 function feedAnat(){const f=$('anat');if(f.hidden||curTab!=='corpo')return;const w=anatWin();if(!w)return;
-  try{const h=f.contentDocument.documentElement.scrollHeight;if(h>200&&Math.abs(h-f.offsetHeight)>4)f.style.height=h+'px'}catch(e){}
-  const V=w.VoceVista;if(!S.voiced||!running){V.rest&&V.rest();return}const F=S.F||[500,1500,2500];
-  V.set({op:cl((F[0]-280)/520,0,1),fr:cl((F[1]-900)/1300,0,1),rd:cl((1350-F[1])/550,0,1),lar:S.vtl?cl(-(S.vtl-baseV())/1.5,-1,1):0,nas:S.nas,ct:S.ct,ta:S.ta,loud:cl((S.db+55)/45,0,1),dist:S.dist,ap:cl((.92-S.clar)/.4,0,1)})}
+  anatFit(f);const V=w.VoceVista;if(!S.voiced||!running){V.rest&&V.rest();return}V.set(anatPose(S))}
+function anatFit(f){try{const h=f.contentDocument.documentElement.scrollHeight;if(h>200&&Math.abs(h-f.offsetHeight)>4)f.style.height=h+'px'}catch(e){}}
+function anatPose(S){const F=S.F||[500,1500,2500];return{op:cl((F[0]-280)/520,0,1),fr:cl((F[1]-900)/1300,0,1),rd:cl((1350-F[1])/550,0,1),lar:S.vtl?cl(-(S.vtl-baseV())/1.5,-1,1):0,nas:S.nas,ct:S.ct,ta:S.ta,loud:cl((S.db+55)/45,0,1),dist:S.dist,ap:cl((.92-S.clar)/.4,0,1)}}
 function vview(a){$('anat').hidden=!a;$('simple').hidden=a;$('vA').classList.toggle('on',a);$('vS').classList.toggle('on',!a)}
 $('vA').onclick=()=>vview(true);$('vS').onclick=()=>vview(false);
 $('anat').addEventListener('load',()=>{if(!anatWin())vview(false)});
@@ -2042,7 +2047,7 @@ async function start(){if(!fbuf){msg('Prima apri una registrazione.');return}con
   for(let c=0;c<ch;c++){const d=fbuf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=(d[a+i]||0)/ch}
   $('dx').hidden=false;const tb=$('tab-armo');if(tb&&tb.click)tb.click();M=null;cache.clear();SEL=new Set();all=false;played=null;$('dxch').innerHTML='';$('dxinfo').textContent=(P?P.title+', ':'')+fdur(t0)+'–'+fdur(t1);$('dxnow').textContent='Scompongo il suono…';
   const m=await analyze(x,fs,w=>{if(tok===my)$('dxnow').textContent='Scompongo il suono… ('+w+')'});if(tok!==my)return;
-  M=m;M.t0=t0;if(M.Kmax){SEL.add('h1');let bj=-1,be=0;for(let j=0;j<M.J;j++)if(M.vo[j]){let e=0;for(let k=1;k<=M.Kj[j];k++){const a=M.Ar[j*M.KS+k],b=M.Ai[j*M.KS+k];e+=a*a+b*b}if(e>be){be=e;bj=j}}snapJ=bj}else snapJ=-1;chips();info();mkImg();dirty=true;$('dx').scrollIntoView&&$('dx').scrollIntoView({behavior:'smooth',block:'start'})}
+  M=m;M.t0=t0;if(M.Kmax){SEL.add('h1');let bj=-1,be=0;/* non i bordi: lì la finestra esce dal tratto e lo spettro è falsato, fino a 10 dB */const mz=j=>M.vo[j]&&M.vo[j-2]&&M.vo[j+2],in1=M.vo.some((v,j)=>mz(j));for(let j=0;j<M.J;j++)if(in1?mz(j):M.vo[j]){let e=0;for(let k=1;k<=M.Kj[j];k++){const a=M.Ar[j*M.KS+k],b=M.Ai[j*M.KS+k];e+=a*a+b*b}if(e>be){be=e;bj=j}}snapJ=bj}else snapJ=-1;chips();info();mkImg();dirty=true;$('dx').scrollIntoView&&$('dx').scrollIntoView({behavior:'smooth',block:'start'})}
 $('pbdx').onclick=()=>{anHook.close();histShow(false);start()};
 $('dxch').onclick=e=>{const b=e.target.closest('button');if(!b||!M)return;if(b.id==='dxall'){all=!all;chips();return}toggle(b.dataset.id)};
 $('dxplay').onclick=()=>{if(dsrc){stopDx();return}play(0)};
@@ -2199,7 +2204,7 @@ function drawE(){const o=fits.get($('ccfe'));if(!o||!R)return;const{g,W,H}=o,n=R
   const t=at();if(t!=null&&play.q[play.i][0]==='a'){g.fillStyle='#fff';g.fillRect((R.a+t)/D*W-1,0,2,H)}}
 function drawG(){const o=fits.get($('ccfg'));if(!o||!C)return;const{g,W,H}=o,n=C.m.length,L=34;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);
   const v=C.m.filter(x=>x!=null);let lo=Math.floor(Math.min(...v)),hi=Math.ceil(Math.max(...v));if(hi-lo<8){const c=(hi+lo)/2;lo=Math.floor(c-4);hi=Math.ceil(c+4)}lo-=2;hi+=2;const X=i=>L+(W-L)*(i+.5)/n,Y=m=>cl(6+(H-12)*(1-(m-lo)/(hi-lo)),1,H-1);
-  g.font='11px Hanken Grotesk,sans-serif';g.textBaseline='middle';const step=Math.max(1,Math.ceil((hi-lo)/((H-12)/14)));for(let m=lo;m<=hi;m++){const k=((m%12)+12)%12;if(k===0||(m-lo)%step===0&&!NN[k].includes('♯')){g.fillStyle=k===0?'#2f384a':'#1c222d';g.fillRect(L,Math.round(Y(m)),W-L,1);g.fillStyle=k===0?'#c9d1de':'#6f7889';g.fillText(nname(m),2,Y(m))}}
+  g.font='11px Hanken Grotesk,sans-serif';g.textBaseline='middle';const step=Math.max(1,Math.ceil((hi-lo)/((H-12)/14)));for(let m=lo;m<=hi;m++){const k=((m%12)+12)%12;if(k===0||(m-lo)%step===0&&k>=step&&12-k>=step&&!NN[k].includes('♯')){g.fillStyle=k===0?'#2f384a':'#1c222d';g.fillRect(L,Math.round(Y(m)),W-L,1);g.fillStyle=k===0?'#c9d1de':'#6f7889';g.fillText(nname(m),2,Y(m))}}
   const line=(c,w,f)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();let pen=false;for(let i=0;i<n;i++){const y=f(i);if(y==null){pen=false;continue}pen?g.lineTo(X(i),Y(y)):(g.moveTo(X(i),Y(y)),g.lineTo(X(i)+.5,Y(y)));pen=true}g.stroke()};
   line('#ffd23f',6,i=>C.m[i]);line('#35c6e6',2.5,i=>C.dev[i]==null?null:C.m[i]+C.dev[i]/100);line('#ff5a4e',3.5,i=>C.dev[i]==null||Math.abs(C.dev[i])<=50?null:C.m[i]+C.dev[i]/100);
   const t=at();if(t!=null){let i;if(play.q[play.i][0]==='a')i=t/DT-C.ea[0];else{const j=t/DT-C.eb[0];i=C.J.findIndex(x=>x.length&&x[x.length-1]>=j)}if(i>=0&&i<=n){g.fillStyle='#fff';g.fillRect(X(i)-1,0,2,H)}}}
@@ -2309,8 +2314,8 @@ window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=2,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
-let tok=0,R=null,A=null,buf=null; // R registrazione aperta, A sua analisi, buf audio decodificato
+const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=3,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+let tok=0,R=null,A=null,buf=null,mt=0,vw='rie'; // R registrazione aperta, A sua analisi, buf audio decodificato, mt momento scelto (s), vw vista
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
 const say=t=>$('anmsg').textContent=t||'',sec=v=>v<59.95?D1(v)+' s':mmss(v),rd=(v,k)=>Math.round(v*k)/k,avg=v=>v.reduce((a,b)=>a+b,0)/v.length;
 // Etichetta mostrata nel tempo, con la stessa finestra di 1,5 s e la stessa tenuta di settle(): un'etichetta nuova deve durare.
@@ -2378,32 +2383,50 @@ function merge(T,R){const n=T.m.length,on=T.m.map((m,i)=>T.db[i]>-55&&(m!=null&&
   for(let i=0;i<n;){let e=i+1;while(e<n&&Math.abs(R.m[e]-R.m[e-1])<=1)e++;const v=[];for(let j=i;j<e;j++)if(on[j])v.push(R.o[j]);if(v.length>=4&&R.m[i]>=77&&q50(v)>-16)for(let j=i;j<e;j++){m[j]-=12;c[j]=0}i=e}
   for(let i=1;i<n;i++)if(!on[i]&&on[i-1]){let e=i;while(e<n&&!on[e])e++;if(e<n&&e-i<=2&&Math.abs(m[e]-m[i-1])<=1)for(let j=i;j<e;j++){on[j]=true;m[j]=m[i-1]+(m[e]-m[i-1])*(j-i+1)/(e-i+1)}i=e}
   T.m=m.map((v,i)=>on[i]?v:null);T.c=c}
+// Dati di ogni momento per spettrogramma, spettro, vocale, misure e anatomia: si leggono senza riascoltare e senza rifare i conti.
+// q = misure (QK, interi), fq = spettro fino a 5 kHz (un punto ogni 4 del microfono), env = curva dei formanti, sp = spettrogramma 60 Hz-8 kHz.
+const QK={F1:1,F2:1,F3:1,vtl:100,cq:1e3,ta:1e3,tw:1e3,clar:1e3,h1h2:10,ihr:10,shr:10,sf:10,cent:1,vr:10,ve:1,dist:1e3,db:10,fmax:1,c:1,r:1,q:1},QN=Object.keys(QK),QM=-32768,NE=64,SH=128,SW=900,GB=4;
+function heavy(n,fs){const bw=fs/N8,B=Math.ceil(5000/(bw*GB))+1,W=Math.min(n,SW),x={n,B,W,bw:bw*GB,q:new Int16Array(n*QN.length).fill(QM),fq:new Uint8Array(n*B),env:new Uint8Array(n*NE),sp:new Uint8Array(W*SH)};
+  const ed=Array.from({length:SH+1},(_,y)=>60*(8000/60)**((y-.5)/(SH-1))/bw);let i=0;
+  x.push=tag=>{if(i>=n)return;const v={...S,F1:S.F&&S.F[0],F2:S.F&&S.F[1],F3:S.F&&S.F[2],vr:S.vib&&S.vib.rate,ve:S.vib&&S.vib.ext};for(const g of['c','r','q'])v[g]=TY.findIndex(t=>t[0]===tag[g])+1;
+    if(S.voiced){QN.forEach((k,j)=>{if(v[k]!=null&&isFinite(v[k]))x.q[i*QN.length+j]=Math.round(cl(v[k]*QK[k],-32767,32767))});if(S.env)for(let k=0;k<NE;k++)x.env[i*NE+k]=cl(Math.round((S.env[Math.round(k/(NE-1)*(S.env.length-1))]-S.envMax+60)*4),0,255)}
+    for(let k=0;k<B;k++){let m=-200;for(let j=0;j<GB;j++)m=Math.max(m,fd[k*GB+j]??-200);x.fq[i*B+k]=cl(Math.round((m+120)*2),0,255)}
+    const c=Math.floor(i*W/n);for(let y=0;y<SH;y++){let m=-200;for(let k=Math.round(ed[y]),e=Math.max(k+1,Math.round(ed[y+1]));k<e;k++)m=Math.max(m,fd[k]??-200);const z=c*SH+y;x.sp[z]=Math.max(x.sp[z],cl(Math.round((m+100)/75*255),0,255))}i++};return x}
+const N8=8192,XP=['q','fq','env','sp'];
+// Nell'archivio questi dati stanno in un Blob: così l'elenco dello Storico non li carica ogni volta.
+const pack=x=>({h:{n:x.n,B:x.B,W:x.W,bw:x.bw},b:new Blob(XP.map(k=>x[k]))});
+async function unpack(z){try{const{n,B,W}=z.h,a=await z.b.arrayBuffer(),L=[n*QN.length*2,n*B,n*NE,W*SH];if(a.byteLength!==L.reduce((p,v)=>p+v,0))return null;const x={...z.h};let o=0;XP.forEach((k,i)=>{x[k]=i?new Uint8Array(a,o,L[i]):new Int16Array(a,0,L[0]/2);o+=L[i]});return x}catch(e){return null}}
 async function calc(b,prog,alive){const fs=b.sampleRate||48000,x=mono(b,0,AU.max);let pk=0,sat=0;for(let i=0;i<x.length;i++){const v=Math.abs(x[i]);if(v>pk)pk=v;if(v>.995)sat++}
   // Tutte le registrazioni si analizzano allo stesso volume medio; i dBFS mostrati sono quelli veri del file.
-  level(x,fs);let p2=0;for(let i=0;i<x.length;i++)p2=Math.max(p2,Math.abs(x[i]));const g=pk>0?20*Math.log10(p2/pk):0,L=[],V=[],C=[],tag=tagger();
-  const T=await ana(x,fs,prog,alive,()=>{L.push(tag());V.push(S.voiced&&S.vib?[S.vib.rate,S.vib.ext]:null);C.push(S.voiced?S.cent:0)});if(!T)return null;const R=await pitch(x,fs,T.m.length,T.dt,alive);if(!R)return null;
+  level(x,fs);let p2=0;for(let i=0;i<x.length;i++)p2=Math.max(p2,Math.abs(x[i]));const g=pk>0?20*Math.log10(p2/pk):0,L=[],V=[],C=[],tag=tagger(),H=heavy(Math.floor(Math.floor(x.length/fs*60)/3),fs);
+  const T=await ana(x,fs,prog,alive,()=>{const l=tag();L.push(l);H.push(l);V.push(S.voiced&&S.vib?[S.vib.rate,S.vib.ext]:null);C.push(S.voiced?S.cent:0)});if(!T)return null;const R=await pitch(x,fs,T.m.length,T.dt,alive);if(!R)return null;
   let jp=0;for(let i=1;i<T.m.length;i++)if(T.m[i]!=null&&T.m[i-1]!=null&&Math.abs(T.m[i]-T.m[i-1])>3)jp++;merge(T,R);
   const t={dt:T.dt,m:T.m.map(v=>v==null?null:rd(v,100)),db:T.db.map(v=>Math.round(Math.max(-120,v-g))),d:T.d.map(Math.round),l:T.m.map(()=>0),s:T.s.map(Math.round)};
   const o=summary({...t,c:T.c},L,V,C,jp);t.r=o.range||null;
-  return{t,o:{...o,pk:pk>0?rd(20*Math.log10(pk),10):null,sat:sat/Math.max(1,x.length)>2e-4,cut:(b.duration||0)>AU.max+1}}}
+  delete H.push;return{t,x:H,o:{...o,pk:pk>0?rd(20*Math.log10(pk),10):null,sat:sat/Math.max(1,x.length)>2e-4,cut:(b.duration||0)>AU.max+1}}}
 // Salvo solo se la registrazione esiste ancora: nel frattempo può essere stata eliminata.
-async function keep(id,an){if(db)await tx('readwrite',st=>{const q=st.get(id);q.onsuccess=()=>{if(q.result)st.put({...q.result,an})};return q});else{const r=mem.find(r=>r.id===id);if(r)r.an=an}}
-async function open(r,b){if(mr&&mr.state!=='inactive'){msg('Ferma prima la registrazione in corso.');return}const my=++tok,k=key();stop();R=r;A=null;buf=b||null;say('');$('anout').innerHTML='';$('ant').textContent=recName(r);$('anp').hidden=false;$('anp').scrollTop=0;$('anclose').focus();
-  if(r.an&&r.an.k===k){A=r.an;draw();return}
+async function keep(id,a){const{x,...an}=a;if(db){an.z=pack(x);await tx('readwrite',st=>{const q=st.get(id);q.onsuccess=()=>{if(q.result)st.put({...q.result,an})};return q})}else{const r=mem.find(r=>r.id===id);if(r)r.an=a}}
+async function open(r,b){if(mr&&mr.state!=='inactive'){msg('Ferma prima la registrazione in corso.');return}const my=++tok,k=key();stop();R=r;A=null;buf=b||null;vw='rie';say('');wipe();$('anw').hidden=true;$('ant').textContent=recName(r);$('anp').hidden=false;$('anp').scrollTop=0;$('anclose').focus();
+  if(r.an&&r.an.k===k){const x=r.an.x||r.an.z&&await unpack(r.an.z);if(my!==tok)return;if(x){r.an.x=x;A=r.an;first();draw();return}}
   $('anw').hidden=false;$('anwt').textContent='Analizzo la registrazione…';$('anb').style.width='0%';wake(true); // schermo acceso: a schermo spento il telefono rallenta il calcolo
   try{if(!buf){ensureCtx();const d=await ctx.decodeAudioData(await r.blob.arrayBuffer());if(my!==tok)return;buf=d}
     const a=await calc(buf,p=>{if(my===tok){$('anb').style.width=Math.round(p*100)+'%';$('anwt').textContent='Analizzo la registrazione… '+Math.round(p*100)+'%'}},()=>my===tok);if(!a||my!==tok)return;
-    A=r.an={k,...a};$('anw').hidden=true;draw();await keep(r.id,A);renderRecs()}
+    A=r.an={k,...a};$('anw').hidden=true;first();draw();await keep(r.id,A);renderRecs()}
   catch(e){if(my===tok){$('anw').hidden=true;say('Questo browser non riesce a leggere la registrazione.')}}
   finally{if(my===tok&&!running)wake(false)}}
-function close(){if($('anp').hidden)return;tok++;if(!running)wake(false);R=A=buf=null;$('anp').hidden=true;$('anw').hidden=true;$('anout').innerHTML=''}
+// I grafici tolti dalla pagina vanno tolti anche dall'elenco di quelli da ridimensionare.
+const wipe=()=>{$('anout').querySelectorAll('canvas').forEach(c=>{ro.unobserve(c);fits.delete(c)});$('anout').innerHTML='';spi=null};
+function close(){if($('anp').hidden)return;tok++;if(!running)wake(false);wipe();R=A=buf=null;$('anp').hidden=true;$('anw').hidden=true}
 // Ascolto da un punto (e fino a un punto) nella barra in basso, lasciando aperta l'analisi.
 async function listen(a,b){const r=R,an=A,my=tok;if(!r||!an)return;try{ensureCtx();if(!buf){const d=await ctx.decodeAudioData(await r.blob.arrayBuffer());if(my!==tok)return;buf=d}
-    if(!P||P.rid!==r.id||fbuf!==buf){stop();fbuf=buf;pbOpen(recName(r),buf.duration||r.dur,an.t);P.rid=P.rec=r.id}P.until=b??null;playFile(Math.max(0,a-(b==null?0:.15)))}
+    if(!P||P.rid!==r.id||fbuf!==buf){stop();fbuf=buf;pbOpen(recName(r),buf.duration||r.dur,an.t);P.rid=P.rec=r.id}P.until=b??null;playFile(Math.max(0,a-(b==null?0:.15)));mt=a}
   catch(e){say('Questo browser non riesce a riprodurre la registrazione.')}}
 const play=(a,l,what)=>`<button data-p="${a}" data-e="${rd(a+Math.max(1,Math.min(l,20)),100)}" aria-label="Ascolta ${what} a ${mmss(a)}">▶ ${mmss(a)}</button>`;
 const nm=k=>TY.find(t=>t[0]===k)[1].replace(' (rasp / grit)','');
-function draw(){const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`,line=(t,s,b)=>`<div class="an1"><span>${t}${s?` <small>${s}</small>`:''}</span>${b||''}</div>`;let h=`<p class="h">${R.nome?'Importato il ':'Registrata il '}${fdate(new Date(R.id))} · dura ${fdur(R.dur)} · voce per ${sec(o.voice)}</p>`;
+// Momento di partenza: a metà della nota tenuta più a lungo, altrimenti dove la voce è più forte.
+const top1=(v,ok)=>v.reduce((b,x,i)=>ok(i)&&(b<0||x>v[b])?i:b,-1),mid=(a,l)=>a+Math.min(l/2,.5);
+function first(){const T=A.t,g=segs(T).reduce((b,x)=>!b||x.t>b.t?x:b,null);mt=g?g.a+g.t/2:Math.max(0,top1(T.db,i=>T.m[i]!=null))*T.dt}
+function draw(){wipe();const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`,line=(t,s,b)=>`<div class="an1"><span>${t}${s?` <small>${s}</small>`:''}</span>${b||''}</div>`;let h=`<p class="h">${R.nome?'Importato il ':'Registrata il '}${fdate(new Date(R.id))} · dura ${fdur(R.dur)} · voce per ${sec(o.voice)}</p>`;
   if(o.cut)h+=`<p class="flag">Registrazione lunga: ho analizzato i primi ${AU.max/60} minuti.</p>`;
   if(o.voice<.5){$('anout').innerHTML=h+'<p class="empty">In questa registrazione non ho sentito una voce che canta.</p>';return}
   if(o.noisy)h+='<p class="flag" id="annoisy">La nota è difficile da seguire: succede con la voce molto distorta, oppure se insieme c\'è musica o un\'altra persona. Prendi estensione e timbri come indicativi; se c\'è musica, meglio un file con la sola voce.</p>';
@@ -2411,7 +2434,9 @@ function draw(){const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div
   const E=o.range,at=n=>(o.notes.find(x=>x.n===n)||{a:0}).a,len=n=>{const x=o.notes.find(x=>x.n===n);return x?x.t:1},main=(o.ty.c[0]||o.ty.r[0]||{}).k;
   h+=`<div class="big" id="anbig">${box('Estensione',E?nname(E[0])+'–'+nname(E[1]):'—')}${box('Zona più usata',nname(o.zone[0])+'–'+nname(o.zone[1]))}${box('Timbro prevalente',main?nm(main):'Incerto')}${box('Scarto medio',o.dev!=null?o.dev+' cents':'—')}</div>
   <div class="teach"><button id="anplay">Ascolta tutto</button></div>
-  <h3>Dall'inizio alla fine</h3><p class="h">Tocca un punto per ascoltarlo.</p><div class="fig pbf"><canvas id="can" aria-label="Nota, volume e distorsione lungo tutta la registrazione: tocca per ascoltare da quel punto"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:var(--coral)"></i>distorta</span><span><i style="background:#3a4252"></i>volume</span></div><div class="angr"><div>`;
+  <h3>Dall'inizio alla fine</h3><p class="h">Tocca un punto per ascoltarlo. La riga bianca è il momento mostrato in Spettro e Anatomia.</p><div class="fig pbf"><canvas id="can" aria-label="Nota, volume e distorsione lungo tutta la registrazione: tocca per ascoltare da quel punto"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:var(--coral)"></i>distorta</span><span><i style="background:#3a4252"></i>volume</span></div>
+  <div class="antb" role="tablist" aria-label="Cosa vuoi vedere">${VS.map(([k,l])=>`<button role="tab" id="anv-${k}" data-w="${k}">${l}</button>`).join('')}</div>`;
+  h+=moment(at)+views()+'<div data-v="rie"><div class="angr"><div>';
   // Estensione
   h+='<h3>Estensione</h3>';const vr=vRange(vp());
   if(E){const lo=Math.min(E[0],o.zone[0],vr?vr[0]:99)-1,hi=Math.max(E[1],o.zone[1],vr?vr[1]:0)+1,X=m=>(m-lo)/(hi-lo)*100,bar=(a,b,c)=>`<i class="${c}" style="left:${X(a-.5)}%;width:${X(b+.5)-X(a-.5)}%"></i>`;
@@ -2424,17 +2449,58 @@ function draw(){const o=A.o,box=(t,v)=>`<div><small>${t}</small><b>${v}</b></div
   h+='</div><div><h3>Timbri vocali</h3><p class="h">Parte del tempo cantato. Il pulsante fa sentire il tratto più lungo.</p>';
   for(const[g,t]of GR){const L=o.ty[g],p=100-L.reduce((a,x)=>a+x.p,0);h+=`<h4>${t}</h4><div data-g="${g}">`+(L.length?L.map(x=>`<div class="anr" data-k="${x.k}"><span>${nm(x.k)}</span><div><b style="width:${x.p}%"></b></div><em>${x.p}%</em>${play(x.a,x.l,nm(x.k))}</div>`).join(''):`<p class="h">${g==='d'?'Nessuna distorsione.':'Niente di riconoscibile con sicurezza.'}</p>`)+(g!=='d'&&g!=='q'&&L.length&&p>=5?`<p class="h">Incerto per il ${p}% del tempo.</p>`:'')+'</div>'}
   h+=`<p class="h">Sono stime${Object.keys(tset()).length>=2?' secondo la tua taratura':''}: le modalità vicine tra loro si confondono spesso.</p>`;
-  h+='<h3>Intonazione</h3>'+(o.dev==null?'<p class="h">Troppo poche note tenute per misurarla.</p>':line('Scarto medio dalla nota giusta','',`<b>${o.dev} cents</b>`)+line('Note centrate','entro 25 cents',`<b>${o.ok}%</b>`)+(o.off?`<p class="h" id="anoff">Tutta la registrazione è circa ${Math.abs(o.off)} cents ${o.off>0?'sopra':'sotto'} l'accordatura standard (La 440). Senza questo spostamento lo scarto medio è ${o.dev2} cents.</p>`:''));
+  h+=muscoli()+'<h3>Intonazione</h3>'+(o.dev==null?'<p class="h">Troppo poche note tenute per misurarla.</p>':line('Scarto medio dalla nota giusta','',`<b>${o.dev} cents</b>`)+line('Note centrate','entro 25 cents',`<b>${o.ok}%</b>`)+(o.off?`<p class="h" id="anoff">Tutta la registrazione è circa ${Math.abs(o.off)} cents ${o.off>0?'sopra':'sotto'} l'accordatura standard (La 440). Senza questo spostamento lo scarto medio è ${o.dev2} cents.</p>`:''));
   h+='<h3>Vibrato</h3>'+(o.vib?line('Tempo con vibrato','',`<b>${sec(o.vib.t)}</b>`)+line('Velocità','oscillazioni al secondo',`<b>${D1(o.vib.r)}</b>`)+line('Ampiezza','',`<b>±${o.vib.e} cents</b>`):'<p class="h">Non ho sentito vibrato.</p>');
   h+='<h3>Volume, squillo e fiato</h3>'+line('Volume medio della voce','',`<b>${o.db} dBFS</b>`)+line('Dal piano al forte','',`<b>${o.dyn} dB</b>`)+(o.pk!=null?line('Picco del file','',`<b>${D1(o.pk)} dBFS</b>`):'')+line('Squillo','energia tra 2 e 4 kHz',`<b>${o.tw}%</b>`)+line('Brillantezza','',`<b>${o.cent} Hz</b>`)+line('Frasi cantate','',`<b>${o.ph}</b>`)+(o.pl?line('Frase più lunga: <b>'+sec(o.pl[1])+'</b>','',play(o.pl[0],o.pl[1],'la frase più lunga')):'');
-  $('anout').innerHTML=h+'</div></div>';ro.observe($('can'));pt0=-1}
-$('anout').onclick=e=>{const b=e.target.closest('button');if(b&&b.id==='anplay'){listen(0);return}if(b&&b.dataset.p){listen(+b.dataset.p,+b.dataset.e);return}
-  if(e.target.id==='can'){const q=e.target.getBoundingClientRect();listen(cl((e.clientX-q.left-34)/((q.width-34)||1),0,1)*Math.max(R.dur,A.t.m.length*A.t.dt))}};
+  $('anout').innerHTML=h+'</div></div></div>';$('anout').querySelectorAll('canvas').forEach(c=>ro.observe(c));view(vw)}
+// --- Spettro e Anatomia: un momento scelto, da leggere a file fermo ---
+const VS=[['rie','Riepilogo'],['spe','Spettro'],['cor','Anatomia']];let spi=null,sh0=-1;
+function moment(at){const T=A.t,o=A.o,v=i=>T.m[i]!=null,L=[],add=(l,t)=>L.push(`<button data-t="${rd(t,100)}">${l}</button>`);
+  if(o.range){const n=m=>o.notes.find(x=>x.n===m);add('Nota più alta',mid(at(o.range[1]),n(o.range[1]).t));add('Nota più bassa',mid(at(o.range[0]),n(o.range[0]).t))}
+  add('Più forte',Math.max(0,top1(T.db,v))*T.dt);const d=top1(T.d.map((x,i)=>avg(T.d.slice(Math.max(0,i-2),i+3))),v);if(d>=0&&T.d[d]>50)add('Più distorta',d*T.dt);
+  return`<div id="anmom" hidden><div class="anch" role="group" aria-label="Vai a un momento">${L.join('')}</div></div><div class="anm" hidden><p id="anmo" aria-live="off"></p><div><input type="range" id="anr" min="0" max="${rd(Math.max(.05,T.m.length*T.dt-T.dt),100)}" step="0.05" aria-label="Momento della registrazione"><button id="anhere">▶ Ascolta</button></div></div>`}
+function views(){
+  return`<div data-v="spe" hidden><h3>Spettrogramma</h3><p class="h">Tutta la registrazione, da 60 Hz a 8 kHz: più chiaro vuol dire più forte. Tocca per scegliere il momento.</p><div class="fig"><canvas id="ansp" aria-label="Spettrogramma di tutta la registrazione: tocca per scegliere il momento"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:#ffd23f"></i>formanti stimati</span></div>
+  <div class="angr"><div><h3>Armoniche e formanti</h3><p class="h">Spettro del momento scelto fino a 5 kHz. In giallo la forma data da gola e bocca.</p><div class="fig s"><canvas id="anfq" aria-label="Spettro del momento scelto"></canvas></div><p class="flag" id="anff"></p></div>
+  <div><h3>Vocale e forma della bocca</h3><p class="h">Il punto grande è il momento scelto, i piccoli tutta la registrazione. Le lettere sono valori medi indicativi.</p><div class="fig v"><canvas id="anvw" aria-label="Vocale nel momento scelto"></canvas></div></div></div>
+  <h3>Misure in questo momento</h3><dl class="met" id="anmt"></dl></div>
+  <div data-v="cor" hidden><div><h3>Nel momento scelto</h3><p class="h">È un modello che segue le stime dall'audio, non un'immagine reale dei tuoi muscoli. Il palato molle resta fermo: da una registrazione non si misura.</p><p class="flag" id="ananm"></p><div id="ananb"></div></div></div>`}
+// Muscoli in media, solo mentre c'è voce.
+function muscoli(){const x=A.x,T=A.t,V=[];for(let i=0;i<T.m.length;i++)if(T.m[i]!=null)V.push(i);const K=k=>{const j=QN.indexOf(k),v=V.map(i=>x.q[i*QN.length+j]).filter(v=>v!==QM);return v.length?avg(v)/QK[k]:null},ct=avg(V.map(i=>ctOf(T.m[i]))),ta=K('ta')||0,tw=K('tw')||0,cq=K('cq')||0,vl=K('vtl'),ly=vl?(vl-baseV())*12:0;
+  const bar=(l,t,v,c='')=>`<div class="bar ${c}"><label>${l} <em>${t}</em></label><div><b style="width:${Math.round(v*100)}%"></b></div></div>`;
+  return`<h3>Muscoli e laringe, in media</h3><p class="h">Stime dall'audio mentre c'è voce. In Anatomia li vedi momento per momento.</p><div class="bars" id="anmus">${bar('Tiroaritenoideo (TA)',ta>.6?'corde spesse':ta<.35?'corde sottili':'intermedio',ta)}${bar('Cricotiroideo (CT)',ct>.6?'molto attivo':ct<.3?'poco attivo':'medio',ct,'ct')}${bar('Twang (restringimento AES)',tw>.6?'forte':tw>.3?'presente':'assente',tw,'tw')}${bar('Chiusura delle corde',Math.round(cq*100)+'%',cq)}</div>
+  <div class="an1"><span>Laringe</span><b>${!vl?'—':ly<-8?'alta (stima)':ly>8?'bassa (stima)':'neutra (stima)'}</b></div>`}
+// Misure salvate del momento i, con la nota ricalcolata dall'analisi al posto di quella presa dal vivo.
+const ctOf=m=>cl((m-45)/32,0,1),idx=()=>cl(Math.floor(mt/A.t.dt+1e-6),0,A.t.m.length-1);
+function sAt(i){const x=A.x,m=A.t.m[i],s={...S0,voiced:m!=null,db:A.t.db[i]};QN.forEach((k,j)=>{const v=x.q[i*QN.length+j];s[k]=v===QM?null:v/QK[k]});s.vol=s.db??-100;s.db=A.t.db[i];s.m=m;if(m==null)return s;
+  s.F=s.F1&&s.F2?[s.F1,s.F2,s.F3].filter(Boolean):null;s.vib=s.vr?{rate:s.vr,ext:s.ve}:null;s.f0=440*2**((m-69)/12);s.ct=ctOf(m);s.nas=S0.nas;s.clar=s.clar??0;s.sf=s.sf??-30;s.cent=s.cent??0;s.env=s.fmax?Array.from(x.env.subarray(i*NE,i*NE+NE),v=>v/4-60):null;s.envMax=0;return s}
+function view(w){vw=w;for(const[k]of VS){const b=$('anv-'+k);if(!b)return;b.setAttribute('aria-selected',k===w);$('anout').querySelector(`[data-v=${k}]`).hidden=k!==w}$('anmom').hidden=w==='rie';$('anout').querySelector('.anm').hidden=w==='rie';
+  if(w==='cor'&&!$('anan'))$('ananb').innerHTML='<iframe id="anan" src="anatomia.html#embed" title="Vista anatomica del momento scelto"></iframe>';pt0=-1;tick()}
+const go=t=>{mt=cl(t,0,Math.max(0,A.t.m.length*A.t.dt-.05));if(P&&R&&P.rid===R.id)pbSeek(mt);pt0=-1;tick()};
+function drawSp(){const o=fits.get($('ansp')),x=A.x,T=A.t;if(!o)return;const{g,W,H}=o;g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);const dur=Math.max(R.dur,T.m.length*T.dt,.1),L=34,X=s=>L+(W-L)*s/dur,Y=f=>H*(1-Math.log(f/60)/Math.log(8000/60));
+  if(!spi){spi=document.createElement('canvas');spi.width=x.W;spi.height=SH;const q=spi.getContext('2d'),im=q.createImageData(x.W,SH);for(let c=0;c<x.W;c++)for(let y=0;y<SH;y++){const k=cmap[x.sp[c*SH+y]],p=((SH-1-y)*x.W+c)*4;im.data[p]=k[0];im.data[p+1]=k[1];im.data[p+2]=k[2];im.data[p+3]=255}q.putImageData(im,0,0)}
+  g.imageSmoothingEnabled=true;g.drawImage(spi,L,0,X(T.m.length*T.dt)-L,H);g.font='11px Hanken Grotesk,sans-serif';g.textBaseline='middle';for(const f of[100,200,500,1000,2000,5000]){g.fillStyle='rgba(255,255,255,.14)';g.fillRect(L,Math.round(Y(f)),W-L,1);g.fillStyle='#9aa3b2';g.fillText(f<1000?f:f/1000+'k',2,Y(f))}
+  const st=Math.max(1,Math.floor(T.m.length/(W-L)));g.fillStyle='rgba(255,210,63,.75)';const n=QN.length;for(let i=0;i<T.m.length;i+=st)if(T.m[i]!=null)for(let j=0;j<3;j++){const f=x.q[i*n+j];if(f>60)g.fillRect(X((i+.5)*T.dt)-.75,Y(f)-.75,1.5,1.5)}
+  g.strokeStyle='#35c6e6';g.lineWidth=1.5;g.beginPath();let pen=false;T.m.forEach((m,i)=>{if(m==null){pen=false;return}const a=X((i+.5)*T.dt),b=Y(440*2**((m-69)/12));pen?g.lineTo(a,b):g.moveTo(a,b);pen=true});g.stroke();g.fillStyle='#fff';g.fillRect(Math.round(X(mt))-1,0,2,H)}
+function showAt(){const i=idx(),s=sAt(i),T=A.t,x=A.x,ce=s.voiced?Math.round((s.m-Math.round(s.m))*100):0,ty=k=>s[k]>0?nm(TY[s[k]-1][0]):null;
+  if(sh0!==i){$('anmo').innerHTML=`<b>${mmss(mt+.001)},${Math.floor(mt*10+.01)%10}</b> di ${fdur(R.dur)} · `+(s.voiced?[`<b>${nname(Math.round(s.m))}</b> ${ce>0?'+':ce<0?'−':''}${Math.abs(ce)} cents`,ty('c'),ty('r'),ty('q'),T.d[i]>50&&'distorta ('+T.d[i]+'%)'].filter(Boolean).join(' · '):'silenzio')}
+  if(document.activeElement!==$('anr')||+$('anr').value!==mt)$('anr').value=mt;$('anr').setAttribute('aria-valuetext',mmss(mt)+(s.voiced?' '+nname(Math.round(s.m)):' silenzio'));
+  if(vw==='spe'){drawSp();const D=Array.from(x.fq.subarray(i*x.B,i*x.B+x.B),v=>v/2-120);drawFreq(fits.get($('anfq')),D,x.bw,s);
+    const n=QN.length,st=Math.max(1,Math.floor(T.m.length/400)),tr=[];for(let j=0;j<T.m.length;j+=st)if(T.m[j]!=null&&x.q[j*n]>0)tr.push([x.q[j*n],x.q[j*n+1]]);tr.push(s.F);drawVowel(fits.get($('anvw')),tr,.28);
+    if(sh0!==i)$('anmt').innerHTML=misure(s);$('anff').textContent=s.voiced&&s.f0>350?'Nota acuta: i formanti e la vocale qui sono poco affidabili.':s.voiced?'':'In questo momento non c\'è voce.'}
+  sh0=i}
+// Il disegno anatomico si carica da solo: lo aggiorno finché resta aperto.
+function pose(){const f=$('anan');if(!f)return;const w=anatWin(f);if(!w){if(performance.now()-(f.t0=f.t0||performance.now())>5000)$('ananm').textContent='Il disegno non è disponibile in questo browser.';return}anatFit(f);const s=sAt(idx());$('ananm').textContent=!s.voiced?'In questo momento non c\'è voce: il disegno è a riposo.':s.f0>350?'Nota acuta: la forma di lingua e bocca qui è poco affidabile.':'';s.voiced?w.VoceVista.set(anatPose({...s,db:s.vol})):w.VoceVista.rest()}
+function tick(){if(!A)return;const c=$('can'),f=c&&fits.get(c);if(!c)return;if(P&&R&&P.rid===R.id&&P.playing)mt=cl(pbPos(),0,Math.max(0,A.t.m.length*A.t.dt-.05));if(vw==='cor')pose();
+  const z=vw==='spe'&&fits.get($('ansp')),q=[mt,f&&f.W,f&&f.H,z&&z.W,vw,notaz].join('|');if(q===pt0)return;if(pt0===-1)sh0=-1;pt0=q;if(f)drawTrk(f,A.t,R.dur,mt);if(vw!=='rie')showAt()}
+$('anout').onclick=e=>{const b=e.target.closest('button');if(b&&b.id==='anplay'){listen(0);return}if(b&&b.dataset.w){view(b.dataset.w);return}if(b&&b.dataset.t){go(+b.dataset.t);return}if(b&&b.id==='anhere'){listen(mt);return}if(b&&b.dataset.p){listen(+b.dataset.p,+b.dataset.e);return}
+  if(e.target.id==='can'||e.target.id==='ansp'){const q=e.target.getBoundingClientRect(),t=cl((e.clientX-q.left-34)/((q.width-34)||1),0,1)*Math.max(R.dur,A.t.m.length*A.t.dt);e.target.id==='can'?listen(t):go(t)}};
+$('anout').addEventListener('input',e=>{if(e.target.id==='anr')go(+e.target.value)});
 $('anclose').onclick=()=>{close();if(!$('histp').hidden)$('hclose').focus()};
 const byId=async id=>{const r=(await myRecs()).find(x=>x.id==id)||(LV0&&!LES?(await allRecs()).find(x=>x.id==id&&LV0.recs.includes(x.id)):null);if(r)open(r);else msg('Questa registrazione non c\'è più.')};
 $('pban').onclick=()=>{if(P&&P.rid)byId(P.rid)};$('anlast').onclick=()=>byId($('anlast').dataset.r);
 // Il grafico si ridisegna quando cambia larghezza o si sposta il punto di ascolto.
-let pt0=-1;setInterval(()=>{const c=A&&$('can'),f=c&&fits.get(c);if(!f)return;const t=P&&R&&P.rid===R.id?pbPos():null,q=t+'|'+f.W+'|'+f.H+'|'+notaz;if(q===pt0)return;pt0=q;drawTrk(f,A.t,R.dur,t)},100);
+let pt0=-1;setInterval(tick,100);
 $('notaz').addEventListener('change',()=>{if(A)draw()});
 anHook.open=open;anHook.close=close;
 window.VoiceLoud.an={calc,pitch,segs,summary,open,close,get res(){return A},get rec(){return R}};

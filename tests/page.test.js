@@ -810,6 +810,9 @@ test('scomposizione: la tua nota segue la fondamentale con un timbro udibile dal
   for(let j=10;j<v.J-10;j++)if(v.vo[j]&&w.vo[j]){cnt++;worst=Math.max(worst,Math.abs(1200*Math.log2(w.f0[j]/v.f0[j])))}
   assert.ok(cnt>v.J*.8&&worst<20,`segue il vibrato di 60 cents istante per istante: scarto massimo ${worst.toFixed(1)} cents su ${cnt} istanti`);
   done(p)});
+test('scomposizione: l\'istante mostrato all\'inizio non è al bordo del tratto, dove lo spettro è falsato',async()=>{
+  const p=await open({fileMs:800});const x=voice({...P.pulita220,secs:2}).slice(15473,15473+38400),m=await scomponi(p,x),j=p.w.VoiceLoud.dx.snap;assert.ok(j>=2&&j<m.J-2&&m.vo[j-2]&&m.vo[j+2],'istante '+j+' di '+m.J);
+  await p.wait(200);assert.match(p.text('dxst'),/brillantezza −2[01] dB/);done(p)});
 test('scomposizione: spettro in un istante, con brillantezza, e tocco su una barra per scegliere l\'armonica',async()=>{
   const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.twang,secs:2})),V=p.w.VoiceLoud;
   assert.ok(V.dx.snap>=0&&m.vo[V.dx.snap],'istante iniziale in una parte cantata');
@@ -1427,3 +1430,22 @@ test('analisi: una scala veloce, senza note tenute, ha la sua estensione',async(
   const p=await open();p.nextFile(cat(...[48,50,52,53,55,57,59,60].map(m=>voice({...P.pulita,f0:hz(m),secs:.2}))));imp(p,'file','scala.mp3');await anFine(p);const o=p.w.VoiceLoud.an.res.o;
   assert.ok(Math.abs(o.range[0]-48)<=1&&Math.abs(o.range[1]-60)<=1,'estensione '+o.range);assert.equal(o.held,null);assert.match(p.text('anout'),/Nessuna nota tenuta/);
   assert.equal(p.$('annoisy'),null);done(p)});
+
+test('analisi: Spettro e Anatomia si leggono a file fermo, nel momento scelto',async()=>{
+  const p=await open(),L=[];p.nextFile(cat(silence(.5),voice({...P.pulita,f0:110,secs:2}),silence(1),voice({...P.distorta,f0:220,secs:1.5}),silence(.5)));imp(p,'file','due.mp3');await anFine(p);
+  const an=p.$('anout'),vis=k=>!an.querySelector(`[data-v=${k}]`).hidden,rng=v=>{p.$('anr').value=v;p.$('anr').dispatchEvent(new p.w.Event('input',{bubbles:true}))};
+  assert.deepEqual(['rie','spe','cor'].map(vis),[true,false,false]);assert.equal(p.$('anmus').querySelectorAll('.bar').length,4);assert.ok(p.$('anmom').hidden);assert.equal(p.$('anan'),null,'il disegno si carica solo quando serve');
+  // Si parte da metà della nota tenuta più lunga.
+  p.click('anv-spe');assert.deepEqual(['rie','spe','cor'].map(vis),[false,true,false]);assert.equal(p.$('anv-spe').getAttribute('aria-selected'),'true');assert.match(p.text('anmo'),/^0:01,\d di .*La1/);assert.match(p.text('anmt'),/F1 \/ F2\d+ \/ \d+ Hz/);
+  rng(3);assert.match(p.text('anmo'),/silenzio/);assert.match(p.text('anff'),/non c'è voce/);assert.match(p.text('anmt'),/F1 \/ F2— Hz/);
+  const chip=n=>[...p.$('anmom').querySelectorAll('button')].find(b=>b.textContent===n);chip('Nota più alta').click();assert.match(p.text('anmo'),/La2/);chip('Nota più bassa').click();assert.match(p.text('anmo'),/La1/);chip('Più distorta').click();assert.match(p.text('anmo'),/distorta \(\d+%\)/);
+  p.$('ansp').dispatchEvent(new p.w.MouseEvent('click',{clientX:34+(p.$('ansp').getBoundingClientRect().width-34)*1.5/5.5,bubbles:true}));assert.match(p.text('anmo'),/^0:01.*La1/);
+  assert.equal(p.st.starts.length,0,'nessun ascolto');
+  // Lo spettro salvato ha il picco sulle armoniche della nota.
+  const x=p.w.VoiceLoud.an.res.x,i=30;let k=0;for(let j=1;j*x.bw<400;j++)if(x.fq[i*x.B+j]>x.fq[i*x.B+k])k=j;const h=(k+.375)*x.bw/110;assert.ok(Math.abs(h-Math.round(h))<.15&&Math.round(h)>0,'picco a '+k*x.bw);
+  // Anatomia: i valori arrivano al disegno; nel silenzio torna a riposo.
+  p.click('anv-cor');const f=p.$('anan');assert.ok(f);Object.defineProperty(f,'contentWindow',{value:{VoceVista:{set:v=>L.push(v),rest:()=>L.push('riposo')}},configurable:true});
+  chip('Più distorta').click();const d=L.at(-1);assert.ok(d.dist>.5,JSON.stringify(d));assert.ok(d.ct>0&&d.ct<=1&&d.op>=0);rng(3);assert.equal(L.at(-1),'riposo');assert.match(p.text('ananm'),/non c'è voce/);
+  // L'ascolto parte dal momento scelto e lo segue; la vista resta aperta cambiando notazione.
+  rng(1);p.click('anhere');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-1)<.06,'parte da '+p.st.starts.at(-1));p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.ok(vis('cor'));assert.match(p.text('anmo'),/A2|A1/);
+  p.click('anclose');assert.equal(p.$('anan'),null);p.$('recs').querySelector('[data-an]').click();await p.wait(20);assert.ok(vis('rie'),'si riapre dal riepilogo');done(p)});
