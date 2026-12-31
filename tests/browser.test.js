@@ -244,7 +244,7 @@ test('telefono: riscaldamento, percorso e squillo con il microfono vero, senza s
 test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto di H1 e di F1',async()=>{
   const {pg,ctx,errs}=await page(390,844,true);
   await storico(pg);await pg.setInputFiles('#file',path.join(tmp,'a3.wav'));await pg.waitForSelector('#anbig');await pg.click('#anplay');await pg.waitForFunction(()=>!document.getElementById('pb').hidden);
-  await pg.click('#pbdx');await pg.waitForFunction(()=>window.VoiceLoud.dx.model,null,{timeout:15000});
+  await pg.click('#anv-spe');await pg.click('#andx');await pg.waitForFunction(()=>window.VoiceLoud.dx.model,null,{timeout:15000});
   assert.equal(await pg.evaluate(()=>document.getElementById('anp').hidden&&document.getElementById('histp').hidden),true,'Scomponi porta alle armoniche');
   const m=await pg.evaluate(()=>{const m=window.VoiceLoud.dx.model;return{f:m.fmed,fs:m.fs,K:m.Kmax,F:[...m.fmeds]}});
   assert.ok(Math.abs(m.f/220-1)<.01,'nota '+m.f);assert.ok(m.fs===24000||m.fs===22050,'metà della frequenza del browser: '+m.fs);assert.ok(Math.abs(m.F[0]/700-1)<.15,'F1 '+m.F[0]);
@@ -381,7 +381,7 @@ test('importa: video e audio di formati diversi si salvano come audio, si ascolt
   const L=[['video-telefono.mp4','aac'],['video-iphone.mov','aac'],['video.webm','wav'],['memo.m4a','m4a'],['memo.mp3','mp3'],['memo.aac','aac'],['memo.opus','ogg']];
   for(const[n,ext]of L){await storico(pg);await pg.setInputFiles('#file',path.join(DATA,n));await pg.waitForSelector('#anbig');assert.equal(await pg.textContent('#ant'),n);await pg.click('#anplay');await pg.waitForFunction(n=>document.getElementById('pbt').textContent===n&&!document.getElementById('pb').hidden,n,{timeout:8000});
     await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});assert.match(await pg.textContent('#anbig'),/EstensioneLa2–La2/,n);
-    await pg.click('#anclose');await pg.click('#stop');await storico(pg);const row=pg.locator('#recs .rrow',{hasText:n});assert.equal(await row.count(),1,n);assert.match(await row.textContent(),/importato il .* · 0:04/);
+    await pg.click('#anclose');await storico(pg);const row=pg.locator('#recs .rrow',{hasText:n});assert.equal(await row.count(),1,n);assert.match(await row.textContent(),/importato il .* · 0:04/);
     assert.match(await row.locator('a').getAttribute('download'),new RegExp('\\.'+ext+'$'),n)}
   // Restano dopo il ricaricamento, solo come audio, e si riascoltano.
   await pg.reload();await storico(pg);await pg.waitForSelector('#recs .rrow');assert.equal(await pg.locator('#recs .rrow').count(),L.length);
@@ -416,6 +416,7 @@ test('analisi completa: su telefono e computer si legge senza sbordare, resta sa
     await giusta('spe');await pg.waitForFunction(()=>['ansp','anfq','anvw'].every(i=>document.getElementById(i).width>1),null,{timeout:3000});await pg.waitForTimeout(300);for(const id of['ansp','anfq','anvw'])assert.ok(await blank(pg,id)>500,'vuoto '+id);
     const m0=await pg.textContent('#anmo');await pg.click('#anmom button:has-text("Più distorta")');assert.notEqual(await pg.textContent('#anmo'),m0);
     await giusta('cor');await pg.waitForFunction(()=>{const f=document.getElementById('anan');return f.contentWindow&&f.contentWindow.VoceVista&&+f.contentDocument.getElementById('p_fvf').textContent.replace('%','')>40},null,{timeout:8000});await giusta('rie');
-    await pg.click('#cut summary');await giusta('rie');assert.ok(await pg.isVisible('#cutx'));await pg.click('#cut summary');
+    assert.equal(await pg.isVisible('#dock'),false,'un solo gruppo di comandi');await pg.click('#cutb');await giusta('rie');assert.ok(await pg.isVisible('#cutx'));await pg.click('#cutn');
+    for(const id of['anplay','anstop','anbk','anfw'])assert.ok(await pg.evaluate(id=>{const b=document.getElementById(id).getBoundingClientRect();return b.top>0&&b.bottom<=innerHeight},id),'lettore sempre a schermo: '+id);
     await pg.click('#anout [data-g=d] [data-k=dist] button');await pg.waitForFunction(()=>!document.getElementById('pb').hidden&&window.VoiceLoud.player.playing);assert.ok(await pg.isVisible('#anbig'));
     await pg.reload();await storico(pg);await pg.click('#recs [data-an]');await pg.waitForSelector('#anbig',{timeout:700});await pg.click('#anv-spe');await pg.waitForTimeout(300);assert.ok(await blank(pg,'ansp')>500,'spettrogramma riletto dall\'archivio');assert.deepEqual(errs,[]);await ctx.close()}))});

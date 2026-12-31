@@ -1426,7 +1426,7 @@ test('analisi: estensione, note con durata, punto più alto, frasi e volume di u
   const t=p.text('anout');assert.match(t,/EstensioneDo2–La2/);assert.match(t,/9 semitoni/);assert.match(t,/Più alta: La2/);assert.match(t,/Nessuna distorsione/);assert.equal(p.$('annote').children.length,3);
   assert.equal(p.st.starts.length,0,'nessun ascolto');assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});
   p.$('anout').querySelector('[aria-label^="Ascolta la nota più alta"]').click();await p.wait(50);assert.ok(Math.abs(p.st.starts[0]-4.2)<.4,'parte da '+p.st.starts[0]);assert.equal(p.$('anp').hidden,false);assert.ok(p.w.VoiceLoud.player.until>4);
-  p.$('can').dispatchEvent(new p.w.MouseEvent('click',{clientX:197,bubbles:true}));await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-3.15)<.2,'tocco a metà: '+p.st.starts.at(-1));
+  p.d.querySelector('[data-z="0"]')?.click();for(const e of['pointerdown','pointerup'])p.$('can').dispatchEvent(new p.w.MouseEvent(e,{clientX:197,bubbles:true}));p.click('anplay');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-3.15)<.2,'tocco a metà: '+p.st.starts.at(-1));
   p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.match(p.text('anbig'),/C3–A3/);p.click('anclose');assert.equal(p.$('anp').hidden,true);assert.match(p.text('recs'),/Do2–La2/,'l\'estensione compare anche nell\'elenco');done(p)});
 
 test('analisi: timbri con la parte di tempo e il tratto da riascoltare, vibrato, e voce spostata rispetto al La 440',async()=>{
@@ -1495,7 +1495,7 @@ test('analisi: Spettro e Anatomia si leggono a file fermo, nel momento scelto',a
   p.click('anv-cor');const f=p.$('anan');assert.ok(f);Object.defineProperty(f,'contentWindow',{value:{VoceVista:{set:v=>L.push(v),rest:()=>L.push('riposo')}},configurable:true});
   chip('Più distorta').click();const d=L.at(-1);assert.ok(d.dist>.5,JSON.stringify(d));assert.ok(d.ct>0&&d.ct<=1&&d.op>=0);rng(3);assert.equal(L.at(-1),'riposo');assert.match(p.text('ananm'),/non c'è voce/);
   // L'ascolto parte dal momento scelto e lo segue; la vista resta aperta cambiando notazione.
-  rng(1);p.click('anhere');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-1)<.06,'parte da '+p.st.starts.at(-1));p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.ok(vis('cor'));assert.match(p.text('anmo'),/A2|A1/);
+  rng(1);p.click('anplay');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-1)<.06,'parte da '+p.st.starts.at(-1));p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.ok(vis('cor'));assert.match(p.text('anmo'),/A2|A1/);
   p.click('anclose');assert.equal(p.$('anan'),null);p.$('recs').querySelector('[data-an]').click();await p.wait(20);assert.ok(vis('rie'),'si riapre dal riepilogo');done(p)});
 
 test('analisi: grafico, scheda ed elenco concordano; la nota non riconosciuta non si disegna ma resta voce',async()=>{
@@ -1503,7 +1503,7 @@ test('analisi: grafico, scheda ed elenco concordano; la nota non riconosciuta no
   const p=await open(),n=(m,secs)=>voice({...P.pulita,f0:hz(m),secs});p.nextFile(cat(silence(.4),n(57,1.5),n(83,.16),silence(.5),n(60,1),silence(.4)));imp(p,'file','picco.mp3');await anFine(p);
   const {t,o}=p.w.VoiceLoud.an.res,m=[...t.m].filter(v=>v!=null).map(Math.round);assert.deepEqual([Math.min(...m),Math.max(...m)],[...o.range],'il grafico non esce dall\'estensione');assert.deepEqual([...o.range],[57,60]);
   const i=[...t.u].indexOf(1);assert.ok(i>30&&i<44,'momento segnato: '+i);assert.ok(Math.abs(p.w.VoiceLoud.tsum(t).voice-o.voice)<.01,'stessa durata della voce');
-  p.click('anv-spe');p.$('anr').value=(i+.5)*t.dt;p.$('anr').dispatchEvent(new p.w.Event('input',{bubbles:true}));assert.match(p.text('anmo'),/nota non riconoscibile/);assert.match(p.text('anff'),/la nota non si riconosce/);assert.match(p.text('anout'),/Dove la linea si interrompe/);done(p)});
+  p.click('anv-spe');p.$('anr').value=(i+.5)*t.dt;p.$('anr').dispatchEvent(new p.w.Event('input',{bubbles:true}));assert.match(p.text('anmo'),/nota non riconoscibile/);assert.match(p.text('anff'),/la nota non si riconosce/);assert.match(p.text('annow'),/nota non riconoscibile/);done(p)});
 
 test('note: nessun nome fisso nella pagina, tutto segue la notazione scelta',async()=>{
   const p=await open(),it=/(^|[^\p{L}])(Do|Re|Mi|Fa|Sol|La|Si)[♯#]?[1-6](?![\p{L}\d])/u,set=v=>{p.$('notaz').value=v;p.$('notaz').dispatchEvent(new p.w.Event('change'))},page=()=>{const b=p.d.body.cloneNode(true);b.querySelectorAll('script,style,#notaz').forEach(e=>e.remove());return b.textContent};
@@ -1537,11 +1537,11 @@ test('importa: se l\'analisi non è ancora fatta il file entra nei progressi app
   q.$('lview').querySelector('[data-an]').click();await anFine(q);assert.equal(q.$('ansto'),null);assert.equal(q.w.localStorage.getItem('vl-imp'),null);done(q)});
 
 test('taglio: togliere un tratto o tenerne uno solo cambia analisi, ascolto, progressi e file scaricato; l\'originale si rimette',async()=>{
-  const p=await open(),V=p.w.VoiceLoud,I=()=>Object.values(JSON.parse(p.w.localStorage.getItem('vl-imp')||'{}')),set=(k,v)=>{p.$('cut'+k).value=v;p.$('cut'+k).dispatchEvent(new p.w.Event('input',{bubbles:true}))},n=(m,secs)=>voice({...P.pulita,f0:hz(m),secs});
+  const p=await open(),V=p.w.VoiceLoud,I=()=>Object.values(JSON.parse(p.w.localStorage.getItem('vl-imp')||'{}')),set=(k,v)=>{p.$('anr').value=v;p.$('anr').dispatchEvent(new p.w.Event('input'));p.d.querySelector(`[data-qui="${k}"]`).click()},n=(m,secs)=>voice({...P.pulita,f0:hz(m),secs});
   const x=cat(n(45,2),n(52,2),n(57,2)),rifai=async()=>{await p.wait(30);await anFine(p)};p.$('imst').checked=true;p.nextFile(x);imp(p,'file','canzone.mp3');await anFine(p);
-  assert.deepEqual([...V.an.res.o.range],[45,57]);assert.equal(p.$('cut').open,false);assert.equal(p.$('cutd'),null);const v0=I()[0].v;
+  assert.deepEqual([...V.an.res.o.range],[45,57]);assert.equal(p.$('cut').hidden,true);p.click('cutb');assert.equal(p.$('cut').hidden,false);assert.equal(p.$('cutb').getAttribute('aria-expanded'),'true');assert.equal(p.$('cutd'),null);const v0=I()[0].v;
   // I comandi non si incrociano, si spostano di mezzo secondo e non tolgono tutto.
-  set(0,4);assert.equal(p.$('cut1').value,'4');assert.equal(p.text('cuto0'),'0:04,0');p.click('cutx');assert.match(p.text('cutm'),/Scegli prima/);p.d.querySelector('[data-cs="1"][data-by="0.5"]').click();assert.equal(p.text('cuto1'),'0:04,5');set(0,0);set(1,6);p.click('cutx');assert.match(p.text('cutm'),/almeno un secondo/);assert.equal(V.an.rec.tieni,undefined);
+  set(0,4);assert.equal(p.text('cuto1'),'0:04,0');assert.equal(p.text('cuto0'),'0:04,0');p.click('cutx');assert.match(p.text('cutm'),/Scegli prima/);p.d.querySelector('[data-cs="1"][data-by="0.5"]').click();assert.equal(p.text('cuto1'),'0:04,5');set(0,0);set(1,6);p.click('cutx');assert.match(p.text('cutm'),/almeno un secondo/);assert.equal(V.an.rec.tieni,undefined);
   p.click('anplay');await p.wait(30);set(1,2);p.click('cutx');assert.equal(p.$('pb').hidden,true,'ascolto fermato');await rifai();
   assert.deepEqual([...V.an.res.o.range],[52,57]);assert.ok(Math.abs(V.an.res.o.voice-4)<.2);assert.match(p.text('cutd'),/restano 0:04 su 0:06/);assert.ok(I()[0].v<v0-1.5,'progressi solo su ciò che resta');assert.match(p.text('recs'),/0:04 · tagliato · Mi2–La2 · nei progressi/);
   // Secondo taglio: i secondi sono quelli di ciò che resta.
@@ -1554,8 +1554,29 @@ test('taglio: togliere un tratto o tenerne uno solo cambia analisi, ascolto, pro
   set(1,4);set(0,2);p.click('cutx');await rifai();assert.deepEqual(JSON.parse(JSON.stringify(V.an.rec.tieni)),[[0,2],[4,6]]);assert.deepEqual([...V.an.res.o.notes.filter(y=>y.t>.3).map(y=>y.n)].sort(),[45,57]);done(p)});
 
 test('taglio: resta possibile tornare indietro se ciò che rimane è silenzio; in Insegno cambia solo l\'audio dell\'allievo; le registrazioni fatte qui non si tagliano',async()=>{
-  const p=await open({storage:{'vl-allievi':impAL()}}),q=s=>p.d.querySelector(s),set=(k,v)=>{p.$('cut'+k).value=v;p.$('cut'+k).dispatchEvent(new p.w.Event('input',{bubbles:true}))};
+  const p=await open({storage:{'vl-allievi':impAL()}}),q=s=>p.d.querySelector(s),set=(k,v)=>{p.$('anr').value=v;p.$('anr').dispatchEvent(new p.w.Event('input'));p.d.querySelector(`[data-qui="${k}"]`).click()};
   p.click('ar-lezioni');q('[data-al="1"]').click();p.nextFile(cat(silence(2),voice({...P.pulita,f0:110,secs:2})));imp(p,'sfile','casa.mp3');await p.wait(200);q('#limp [data-an]').click();await p.wait(30);await anFine(p);
   assert.doesNotMatch(p.text('cut'),/progressi/);set(0,2);set(1,4);p.click('cutx');for(let i=0;i<100&&!/non ho sentito/.test(p.text('anout'));i++)await p.wait(30);assert.match(p.text('limp'),/casa\.mp3 0:02/);assert.equal(impLes(p)[0].imp[0].d,2);
   p.click('cutr');await p.wait(30);await anFine(p);assert.match(p.text('limp'),/casa\.mp3 0:04/);assert.equal(p.w.localStorage.getItem('vl-imp'),null);done(p);
   const z=await open();z.mic(impV());z.click('rec');await z.wait(200);z.nextFile(impV());z.click('rec');await z.wait(100);z.click('anlast');await anFine(z);assert.equal(z.$('cut'),null);done(z)});
+
+// Aldo, 31 dic 2026: due grafici uguali, nessun lettore e taglio introvabile.
+test('analisi: lettore con play, pausa, stop, indietro e avanti; il grafico scorre, si ingrandisce e si trascina',async()=>{
+  const p=await open({fileMs:60000}),V=p.w.VoiceLoud,n=(m,secs)=>voice({...P.pulita,f0:hz(m),secs});p.nextFile(cat(n(45,8),silence(4),n(57,8)));imp(p,'file','lungo.mp3');await anFine(p);
+  const ev=(e,x)=>p.$('can').dispatchEvent(new p.w.MouseEvent(e,{clientX:x,bubbles:true})),pos=()=>+p.$('anr').value,z=v=>p.d.querySelector(`[data-z="${v}"]`);
+  assert.equal(p.$('anpl').hidden,false);assert.equal(pos(),0,'si parte dall\'inizio');assert.equal(p.text('anpd'),'0:20');assert.equal(p.text('annow'),'La1');assert.equal(p.text('anpx'),'Play');assert.equal(p.$('anout').querySelectorAll('[data-v=rie] canvas').length,1,'un solo grafico');
+  p.click('anplay');await p.wait(300);assert.equal(p.text('anpx'),'Pausa');assert.ok(pos()>.1);p.click('anplay');await p.wait(150);const t=pos();assert.equal(p.text('anpx'),'Play');assert.equal(V.player.playing,false);
+  p.click('anfw');assert.ok(Math.abs(pos()-t-5)<.11,'avanti: '+pos());p.click('anfw');assert.equal(p.text('annow'),'silenzio');p.click('anfw');assert.equal(p.text('annow'),'La2');p.click('anbk');assert.ok(Math.abs(pos()-t-10)<.11);
+  p.click('anplay');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-t-10)<.11,'riprende da dove sei');p.click('anstop');await p.wait(120);assert.equal(pos(),0);assert.equal(V.player.playing,false);p.click('anbk');assert.equal(pos(),0);
+  // Da vicino (10 s) trascinare fa scorrere; tutto intero il tocco porta al punto. 326 px utili nel finto schermo.
+  assert.deepEqual([...p.d.querySelectorAll('[data-z]')].map(b=>b.textContent),['10 s','Tutto']);assert.equal(z(10).getAttribute('aria-pressed'),'true');
+  ev('pointerdown',300);ev('pointermove',137);ev('pointerup',137);assert.ok(Math.abs(pos()-5)<.1,'trascinato: '+pos());z(0).click();assert.equal(z(0).getAttribute('aria-pressed'),'true');ev('pointerdown',34+163);ev('pointerup',34+163);assert.ok(Math.abs(pos()-10)<.1,'toccato: '+pos());assert.equal(V.player.playing,false,'il tocco non fa partire l\'ascolto');
+  // Maniglie del taglio sul grafico: la fine parte a 2 s e si trascina a 8.
+  p.click('cutb');assert.equal(p.text('cuto1'),'0:02,0');ev('pointerdown',34+33);ev('pointermove',34+33+98);ev('pointerup',34+33+98);assert.equal(p.text('cuto1'),'0:08,0');assert.equal(p.text('cuto0'),'0:00,0');assert.ok(Math.abs(pos()-10)<.1,'il punto di ascolto non si sposta');p.click('cutn');assert.equal(p.$('cut').hidden,true);
+  // Chiudendo l'ascolto finisce e non resta un secondo lettore; Scomponi si raggiunge ancora.
+  p.click('anplay');await p.wait(50);p.click('anclose');assert.equal(V.player,null);assert.equal(p.$('pb').hidden,true);assert.equal(p.$('anpl').hidden,true);
+  p.$('recs').querySelector('[data-an]').click();await p.wait(50);p.click('anv-spe');p.click('andx');await p.wait(100);assert.equal(p.$('anp').hidden,true);assert.equal(p.$('pb').hidden,false);done(p)});
+
+test('riascolto: nella barra in basso la nota è quella del grafico, e nel silenzio non resta quella di prima',async()=>{
+  const p=await open({fileMs:60000});p.nextFile(cat(voice({...P.pulita,f0:110,secs:1}),silence(9)));imp(p,'file','a.mp3');await anFine(p);p.click('anclose');p.$('recs').querySelector('[data-a]').click();await p.wait(50);p.click('hbtn');await p.wait(400);assert.equal(p.text('mnn'),'La1');
+  p.$('cpb').onclick({clientX:180});await p.wait(300);assert.match(p.text('pbnow'),/silenzio/);assert.equal(p.text('mnn'),'–');done(p)});
