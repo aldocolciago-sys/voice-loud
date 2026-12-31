@@ -810,6 +810,9 @@ test('scomposizione: la tua nota segue la fondamentale con un timbro udibile dal
   for(let j=10;j<v.J-10;j++)if(v.vo[j]&&w.vo[j]){cnt++;worst=Math.max(worst,Math.abs(1200*Math.log2(w.f0[j]/v.f0[j])))}
   assert.ok(cnt>v.J*.8&&worst<20,`segue il vibrato di 60 cents istante per istante: scarto massimo ${worst.toFixed(1)} cents su ${cnt} istanti`);
   done(p)});
+test('scomposizione: l\'istante mostrato all\'inizio non è al bordo del tratto, dove lo spettro è falsato',async()=>{
+  const p=await open({fileMs:800});const x=voice({...P.pulita220,secs:2}).slice(15473,15473+38400),m=await scomponi(p,x),j=p.w.VoiceLoud.dx.snap;assert.ok(j>=2&&j<m.J-2&&m.vo[j-2]&&m.vo[j+2],'istante '+j+' di '+m.J);
+  await p.wait(200);assert.match(p.text('dxst'),/brillantezza −2[01] dB/);done(p)});
 test('scomposizione: spettro in un istante, con brillantezza, e tocco su una barra per scegliere l\'armonica',async()=>{
   const p=await open({fileMs:2000});const m=await scomponi(p,voice({...P.twang,secs:2})),V=p.w.VoiceLoud;
   assert.ok(V.dx.snap>=0&&m.vo[V.dx.snap],'istante iniziale in una parte cantata');

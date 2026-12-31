@@ -2047,7 +2047,7 @@ async function start(){if(!fbuf){msg('Prima apri una registrazione.');return}con
   for(let c=0;c<ch;c++){const d=fbuf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=(d[a+i]||0)/ch}
   $('dx').hidden=false;const tb=$('tab-armo');if(tb&&tb.click)tb.click();M=null;cache.clear();SEL=new Set();all=false;played=null;$('dxch').innerHTML='';$('dxinfo').textContent=(P?P.title+', ':'')+fdur(t0)+'–'+fdur(t1);$('dxnow').textContent='Scompongo il suono…';
   const m=await analyze(x,fs,w=>{if(tok===my)$('dxnow').textContent='Scompongo il suono… ('+w+')'});if(tok!==my)return;
-  M=m;M.t0=t0;if(M.Kmax){SEL.add('h1');let bj=-1,be=0;for(let j=0;j<M.J;j++)if(M.vo[j]){let e=0;for(let k=1;k<=M.Kj[j];k++){const a=M.Ar[j*M.KS+k],b=M.Ai[j*M.KS+k];e+=a*a+b*b}if(e>be){be=e;bj=j}}snapJ=bj}else snapJ=-1;chips();info();mkImg();dirty=true;$('dx').scrollIntoView&&$('dx').scrollIntoView({behavior:'smooth',block:'start'})}
+  M=m;M.t0=t0;if(M.Kmax){SEL.add('h1');let bj=-1,be=0;/* non i bordi: lì la finestra esce dal tratto e lo spettro è falsato, fino a 10 dB */const mz=j=>M.vo[j]&&M.vo[j-2]&&M.vo[j+2],in1=M.vo.some((v,j)=>mz(j));for(let j=0;j<M.J;j++)if(in1?mz(j):M.vo[j]){let e=0;for(let k=1;k<=M.Kj[j];k++){const a=M.Ar[j*M.KS+k],b=M.Ai[j*M.KS+k];e+=a*a+b*b}if(e>be){be=e;bj=j}}snapJ=bj}else snapJ=-1;chips();info();mkImg();dirty=true;$('dx').scrollIntoView&&$('dx').scrollIntoView({behavior:'smooth',block:'start'})}
 $('pbdx').onclick=()=>{anHook.close();histShow(false);start()};
 $('dxch').onclick=e=>{const b=e.target.closest('button');if(!b||!M)return;if(b.id==='dxall'){all=!all;chips();return}toggle(b.dataset.id)};
 $('dxplay').onclick=()=>{if(dsrc){stopDx();return}play(0)};
