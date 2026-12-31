@@ -1468,6 +1468,16 @@ test('analisi: in un urlo distorto con sotto-armoniche la nota resta quella cant
   const n=o.notes.find(y=>y.n===72);assert.ok(n.t>1.6,'Do4 per '+n.t+' s');assert.match(p.text('anbig'),/La3–Do4/);
   assert.match(p.text('recs'),/La3–Do4/);p.click('anplay');await p.wait(50);assert.match(p.text('pbsum'),/estensione La3–Do4/);done(p)});
 
+// Urlo tenuto coperto di rumore (caso reale: un Si4 letto Re♯5): le armoniche ci sono, ma tra 1 e 1,5 kHz il rumore è forte.
+// Il rumore cresce dopo un secondo ed è fatto di toni a caso, sempre gli stessi.
+const urloRumore=(m,secs)=>{const f=hz(m),n=Math.round(48000*secs),x=new Float32Array(n);let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
+  const N=Array.from({length:Math.round(700*secs)},()=>[1000+500*rnd()**1.5,6.283*rnd()]);
+  for(let i=0;i<n;i++){const t=i/48000,g=.15+.85*Math.min(1,Math.max(0,(t-1)*4));let v=0;[.12,1,.45,.12,.08,.05].forEach((a,h)=>{v+=a*Math.sin(6.2832*f*(h+1)*t)});let z=0;for(const[q,w]of N)z+=Math.sin(6.2832*q*t+w);x[i]=(v+g*z*3/Math.sqrt(N.length))*.06}return x};
+test('analisi: un urlo coperto dal rumore resta sulla nota tenuta, e un acuto vero con rumore non si abbassa',async()=>{
+  const p=await open(),V=p.w.VoiceLoud.an,W=async x=>{const R=await V.pitch(Float32Array.from(x),48000,Math.floor(x.length/2400),.05);return[...R.m].slice(6,-6)};
+  const a=await W(urloRumore(71,3.5));assert.ok(a.every(m=>Math.abs(m-71)<.7),'Si4 tenuto: '+a.map(m=>m.toFixed(1)).join(' '));
+  const b=await W(urloRumore(79,2.5));assert.ok(b.every(m=>Math.abs(m-79)<.7),'Sol5 tenuto: '+b.map(m=>m.toFixed(1)).join(' '));done(p)});
+
 // Riverbero e residui dopo una parola (caso reale: Sol5 dopo la voce di uno speaker): la voce si ferma e resta un suono acuto che si spegne.
 test('analisi: la coda che si spegne dopo la voce non è una nota nuova, ma una nota acuta cantata piano sì',async()=>{
   const p=await open(),n=(m,secs,g=1)=>voice({...P.pulita,f0:hz(m),secs}).map(v=>v*g),coda=n(79,.4,.2).map((v,i)=>v*10**(-70*i/48000/20));

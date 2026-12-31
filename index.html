@@ -2507,7 +2507,7 @@ window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=6,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+const {ana,level,mono}=window.VoiceLoud.cf,fftc=window.VoiceLoud.dx.fftc,VER=7,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
 let tok=0,R=null,A=null,buf=null,mt=0,vw='rie',mv=false,zw=10,wv=null; // R registrazione aperta, A sua analisi, buf audio decodificato, mt momento scelto (s), vw vista,
 // mv il momento l'ha scelto chi guarda, zw secondi mostrati nel grafico (0 = tutto), wv volume disegnato nel lettore
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
@@ -2569,7 +2569,21 @@ async function pitch(x,fs,n,dt,alive){const{E,K,W}=kern(),N=PT.n,Q=K.length,S=[]
   let q=0;for(let k=1;k<Q;k++)if(prev[k]>prev[q])q=k;const R={m:new Array(n),c:new Array(n),o:new Array(n)};
   for(let i=n-1;i>=0;i--){const s=S[i],d=q>0&&q<Q-1?s[q-1]-2*s[q]+s[q+1]:0,m=PT.lo+(q+(d<0?cl(.5*(s[q-1]-s[q+1])/d,-.5,.5):0))*PT.st,f=440*2**((m-69)/12)*N/fs;
     const P=h=>{const k=Math.round(f*h);let v=0;for(let j=k-1;j<=k+1;j++)v=Math.max(v,A[i][j]||0);return v*v};R.m[i]=m;R.c[i]=s[q];R.o[i]=10*Math.log10((P(.5)+P(1.5)+P(2.5)+1e-20)/(P(1)+P(2)+P(3)+1e-20));q=B[i][q]}
-  return R}
+  righe(R,A,N/fs);return R}
+// Urlo con molto rumore (caso reale del 31 dic 2026: un Si4 tenuto letto Re♯5 e La4): la nota può finire sul bordo di una zona di rumore, attorno a
+// 1-1,2 kHz, e restarci. Nei tratti sopra il Fa4 (698 Hz) si fa la media dello spettro su 0,65 s: il rumore si spiana,
+// le armoniche vere restano righe. Vale la nota le cui prime quattro armoniche sporgono di più (dB sopra il rumore attorno), se il distacco è netto.
+const RG={lo:57,hi:84,st:.25,w:6,min:12,db:3,gap:2.5};
+function righe(R,A,u){const n=R.m.length,Q=(RG.hi-RG.lo)/RG.st+1,nb=A[0]?A[0].length:0;
+  for(let i=0;i<n;){const a=i;i++;while(i<n&&Math.abs(R.m[i]-R.m[i-1])<=1)i++;const e=i;if(e-a<RG.min||q50(R.m.slice(a,e))<77)continue;
+    const L=new Float64Array(nb),H=[],B=[],old=[];let prev=new Float64Array(Q);
+    const sp=m=>{const f=440*2**((m-69)/12)*u,d=Math.max(3,Math.round(f*.35));let v=0;for(let h=1;h<5;h++){const p=f*h,k=Math.floor(p);if(k+d>=nb)return -6;v+=cl(L[k]*(k+1-p)+L[k+1]*(p-k)-q50(Array.from(L.subarray(Math.max(0,k-d),k+d+1))),-6,15)}return v/4};
+    for(let t=a;t<e;t++){L.fill(1e-12);for(let j=Math.max(a,t-RG.w);j<=Math.min(e-1,t+RG.w);j++)for(let k=0;k<nb;k++)L[k]+=A[j][k]**2;for(let k=0;k<nb;k++)L[k]=10*Math.log10(L[k]);
+      const h=Float64Array.from({length:Q},(_,q)=>sp(RG.lo+q*RG.st)),cur=new Float64Array(Q),b=new Int16Array(Q);old.push(sp(R.m[t]));
+      for(let q=0;q<Q;q++){let m=-1e9,k=q;for(let r=Math.max(0,q-2);r<=Math.min(Q-1,q+2);r++){const v=prev[r]-Math.abs(q-r)*.5;if(v>m){m=v;k=r}}cur[q]=m+h[q];b[q]=k}prev=cur;H.push(h);B.push(b)}
+    let q=0;for(let k=1;k<Q;k++)if(prev[k]>prev[q])q=k;const M=[],V=[];
+    for(let t=e-a-1;t>=0;t--){const h=H[t],d=q>0&&q<Q-1?h[q-1]-2*h[q]+h[q+1]:0;M[t]=RG.lo+(q+(d<0?cl(.5*(h[q-1]-h[q+1])/d,-.5,.5):0))*RG.st;V[t]=h[q];q=B[t][q]}
+    const v=q50(V);if(v>=RG.db&&v-q50(old)>=RG.gap)for(let t=a;t<e;t++){R.m[t]=M[t-a];R.o[t]=-99}}}
 const pause=()=>new Promise(r=>setTimeout(r,0));
 // Metto insieme la nota così trovata e i momenti in cui l'app sente la voce (S.voiced), chiudendo i buchi fino a 0,1 s sulla stessa nota.
 function merge(T,R){const n=T.m.length,on=T.m.map((m,i)=>T.db[i]>-55&&(m!=null&&R.c[i]>.03||R.c[i]>.2)),m=R.m.slice(),c=R.c.slice();
