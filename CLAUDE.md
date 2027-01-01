@@ -53,6 +53,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 
 ## Confronto con un riferimento
 - Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
+- Il tratto dura al massimo `MAX` = 60 s (richiesta di Aldo, 1 gen 2027; prima 20), la versione cantata il doppio. La frase proposta da sola resta entro `FR` = 20 s. `sveglia` tiene acceso lo schermo durante ascolto e calcolo.
 - La versione cantata resta in memoria. I riferimenti salvati stanno nell'archivio `recs` con il campo `ref` (nome): `allRecs()` li esclude, `rawRecs()` no.
 - Esempi pronti: file in `esempi/` e crediti in `esempi/esempi.json` (file, titolo, voce, tecnica, cantante, da/a = note MIDI, autore, licenza, licenzaUrl, fonte, nota). Il repository è pubblico: solo audio con licenza che permette di ridistribuirlo. Si scaricano solo quando servono. Gli esempi `grunge-*` e `rock-*` sono CC BY-NC-SA 4.0: se l'app diventasse a pagamento vanno tolti. Non togliere le note: contengono crediti, modifiche e avvisi.
 - L'app è per uomini e donne con estensioni diverse (Aldo, 29 dic 2026): niente testi o soglie nuovi pensati solo per il baritono.
