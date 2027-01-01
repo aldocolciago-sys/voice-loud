@@ -998,6 +998,29 @@ test('confronto: in un file lungo propone la prima frase e il tratto si può spo
   p.$('ccfe').dispatchEvent(new p.w.MouseEvent('click',{clientX:0,bubbles:true}));assert.equal(R.a,0,'il tocco sul grafico sposta l\'inizio');
   assert.deepEqual(Array.from(guess(new Float32Array(600).fill(.2),30)),[0,10],'senza pause: 10 secondi');assert.ok(envOf(R.buf).length>500);done(p)});
 
+test('confronto: il tratto arriva a 60 secondi, e la frase proposta da sola resta breve',async()=>{
+  const p=await open({fileMs:200}),x=new Float32Array(75*48000);for(let i=0;i<x.length;i++)x[i]=.2*Math.sin(i*.03);p.nextFile(x);setFile(p,'lungo.mp3');await until(p,()=>!p.$('cfe').hidden,'riferimento');
+  const R=p.w.VoiceLoud.cf.ref,set=(id,v)=>{p.$(id).value=v;p.$(id).dispatchEvent(new p.w.Event('input'))};assert.equal(R.d,10,'senza pause propone 10 secondi');
+  assert.equal(+p.$('cfd').max,60);set('cfa','5');set('cfd','60');assert.equal(R.d,60);assert.equal(p.text('cfdv'),'60 s');set('cfa','40');assert.ok(Math.abs(R.d-35)<.11,'non supera la fine del file: '+R.d);
+  p.nextFile(x.subarray(0,45*48000));setFile(p,'medio.mp3');await until(p,()=>p.text('cfname')==='medio.mp3','secondo file');assert.equal(+p.$('cfd').max,45);assert.equal(p.w.VoiceLoud.cf.ref.d,10);done(p)});
+
+test('confronto: 60 secondi cantati al doppio del tempo, l\'errore in fondo si trova al posto giusto',async()=>{
+  const p=await open(),{compare}=p.w.VoiceLoud.cf,mk=(k,bad)=>{const m=[];for(let i=0;i<60;i++)for(let j=0;j<20*k;j++)m.push(j>=18*k?null:[50,53,55,57,52][i%5]+(i%7===0?2:0)+(i===bad?2:0));const z=m.map(()=>0);return{dt:.05,m,d:z,s:z,db:z,v:z}};
+  const ok=compare(mk(1),mk(2));assert.equal(ok.ok,100);assert.equal(ok.pts.length,0);assert.ok(ok.A.t>59&&ok.B.t>118);
+  const r=compare(mk(1),mk(2,52));assert.ok(r.ok>=97&&r.ok<100,'note giuste '+r.ok);assert.equal(r.pts.length,1);assert.ok(Math.abs(r.pts[0].a*.05-52)<.3,'punto a '+r.pts[0].a*.05);assert.ok(Math.abs(r.pts[0].d-200)<5);done(p)});
+
+test('confronto: il riferimento si registra fino a 60 secondi, poi si ferma da solo',async()=>{
+  const p=await open();p.mic(melody(M1));p.nextFile(melody(M1));p.click('cfrr');await until(p,()=>/Canta adesso/.test(p.text('cfmsg')),'registrazione');
+  const now=p.w.performance.now.bind(p.w.performance);let più=50000;p.w.performance.now=()=>now()+più;await p.wait(500);assert.equal(p.w.VoiceLoud.cf.state,'rec','a 50 secondi registra ancora');
+  più=61000;await until(p,()=>!p.$('cfe').hidden,'riferimento');assert.equal(p.w.VoiceLoud.cf.state,'');done(p)});
+
+test('confronto: lo schermo resta acceso mentre ascolti e durante il calcolo, poi si libera',async()=>{
+  const p=await open({fileMs:150});let on=0;const seen={};Object.defineProperty(p.w.navigator,'wakeLock',{configurable:true,value:{request:async()=>{on++;return{addEventListener(){},release:async()=>{on--}}}}});
+  const id=p.w.setInterval(()=>{const s=p.w.VoiceLoud.cf.state;if(s)seen[s]=Math.max(seen[s]||0,on)},5);
+  p.nextFile(melody(M1));setFile(p,'a.wav');await until(p,()=>!p.$('cfgo').disabled,'pronto');p.mic(melody(M1));p.nextFile(melody(M1));p.click('cfgo');
+  await until(p,()=>p.w.VoiceLoud.cf.state==='rec'&&/Canta adesso/.test(p.text('cfmsg')),'registrazione');await p.wait(100);p.click('cfgo');await until(p,()=>!p.$('cfout').hidden,'risultato');await p.wait(30);p.w.clearInterval(id);
+  assert.deepEqual(seen,{pre:1,rec:1,calc:1});assert.equal(on,0,'alla fine lo schermo può spegnersi');done(p)});
+
 test('confronto: file, ascolto, canto e risultato; i pulsanti di ascolto funzionano e nulla va nello Storico',async()=>{
   const p=await open({fileMs:150});p.click('tab-conf');assert.equal(p.$('cfgo').disabled,true,'serve un riferimento');
   const A=melody(M1),B=melody(M1.map((x,i)=>i===4?[59,.8]:x));p.nextFile(A);setFile(p,'<b>frase</b>.wav');await until(p,()=>!p.$('cfgo').disabled,'pronto');assert.equal(p.text('cfname'),'<b>frase</b>.wav');
