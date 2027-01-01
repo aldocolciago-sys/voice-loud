@@ -1549,6 +1549,13 @@ test('analisi: estensione, note con durata, punto più alto, frasi e volume di u
   p.d.querySelector('[data-z="0"]')?.click();for(const e of['pointerdown','pointerup'])p.$('can').dispatchEvent(new p.w.MouseEvent(e,{clientX:197,bubbles:true}));p.click('anplay');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-3.15)<.2,'tocco a metà: '+p.st.starts.at(-1));
   p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.match(p.text('anbig'),/C3–A3/);p.click('anclose');assert.equal(p.$('anp').hidden,true);assert.match(p.text('recs'),/Do2–La2/,'l\'estensione compare anche nell\'elenco');done(p)});
 
+test('riascolto: la nota grande è quella dell\'analisi anche dove dal vivo se ne riconosce un\'altra, e il microfono torna a quella dal vivo',async()=>{
+  const p=await open({fileMs:60000}),b=p.w.VoiceLoud;p.nextFile(voice({...P.pulita,f0:hz(59),secs:6}));imp(p,'file','urlo.mp3');await anFine(p);
+  const T=b.an.res.t;for(let i=0;i<T.m.length;i++)T.m[i]=i<60?71:null; // come nel caso reale: l'analisi dice 71, dal vivo si riconosce altro
+  p.click('anplay');await p.wait(400);assert.equal(p.text('nn'),'Si3');assert.match(p.text('hz'),/^49[34]/);assert.equal(p.text('annow').slice(0,3),p.text('nn'),'lettore e nota grande uguali');assert.equal(Math.round(b.S.m),71);
+  p.$('anr').value=4;p.$('anr').dispatchEvent(new p.w.Event('input',{bubbles:true}));await p.wait(300);assert.equal(b.S.voiced,false,'dove l\'analisi non ha una nota');assert.ok(p.$('nn').classList.contains('off'));
+  p.click('anclose');p.click('hclose');p.mic(voice({...P.pulita,f0:hz(59)}));p.click('mic');await p.wait(500);assert.equal(Math.round(b.S.m),59);done(p)});
+
 // --- rapporto approfondito (VoiceLoud.rt) ---
 const rtFine=async p=>{for(let i=0;i<600&&!p.$('rtq');i++)await p.wait(50);assert.ok(p.$('rtq'),'rapporto pronto: '+p.text('anmsg'))};
 const rtDeep=async(p,x,m,o={})=>{const n=Math.floor(x.length/2400),c=(a,b)=>m(((a+.58)*.05)),T={dt:.05,m:Array.from({length:n},(_,i)=>c(i)),db:Array(n).fill(-20),d:Array(n).fill(0)};return p.w.VoiceLoud.rt.deep(Float32Array.from(x),48000,T,new Int16Array(n),['r'],{range:null,...o})};
