@@ -254,7 +254,7 @@ test('distorsione sicura: voce pulita e distorsione leggera non contano come dis
 test('vista anatomica: se non si carica resta la vista semplice; i pulsanti cambiano vista',async()=>{
   const p=await open();await p.wait(100);p.$('anat').dispatchEvent(new p.w.Event('load'));
   assert.equal(p.$('simple').hidden,false);assert.equal(p.$('anat').hidden,true);
-  p.click('vA');assert.equal(p.$('anat').hidden,false);assert.equal(p.$('simple').hidden,true);assert.ok(p.$('vA').classList.contains('on'));
+  assert.equal(p.$('simple').hasAttribute('hidden'),false,'prima la vista semplice restava invisibile');assert.equal(p.$('glsem').hasAttribute('hidden'),false);p.click('vA');assert.equal(p.$('anat').hidden,false);assert.equal(p.$('simple').hidden,true);assert.ok(p.$('simple').hasAttribute('hidden'));assert.ok(p.$('vA').classList.contains('on'));
   p.click('vS');assert.equal(p.$('simple').hidden,false);done(p)});
 
 // ---------- esercizi guidati ----------
@@ -1702,7 +1702,7 @@ test('analisi: Spettro e Anatomia si leggono a file fermo, nel momento scelto',a
   const x=p.w.VoiceLoud.an.res.x,i=30;let k=0;for(let j=1;j*x.bw<400;j++)if(x.fq[i*x.B+j]>x.fq[i*x.B+k])k=j;const h=(k+.375)*x.bw/110;assert.ok(Math.abs(h-Math.round(h))<.15&&Math.round(h)>0,'picco a '+k*x.bw);
   // Anatomia: i valori arrivano al disegno; nel silenzio torna a riposo.
   p.click('anv-cor');const f=p.$('anan');assert.ok(f);Object.defineProperty(f,'contentWindow',{value:{VoceVista:{set:v=>L.push(v),rest:()=>L.push('riposo')}},configurable:true});
-  chip('Più distorta').click();const d=L.at(-1);assert.ok(d.dist>.5,JSON.stringify(d));assert.ok(d.ct>0&&d.ct<=1&&d.op>=0);rng(3);assert.equal(L.at(-1),'riposo');assert.match(p.text('ananm'),/non c'è voce/);
+  chip('Più distorta').click();const d=L.at(-1);assert.ok(d.dist>.5,JSON.stringify(d));assert.ok(d.ct>0&&d.ct<=1&&d.op>=0);assert.ok(d.f1>0&&d.f2>d.f1&&d.cq>=.28&&d.cq<=.72);assert.equal(d.lar,0);assert.equal(d.velo,false,'da una registrazione il palato non si conosce');rng(3);assert.equal(L.at(-1),'riposo');assert.match(p.text('ananm'),/non c'è voce/);
   // L'ascolto parte dal momento scelto e lo segue; la vista resta aperta cambiando notazione.
   rng(1);p.click('anplay');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-1)<.06,'parte da '+p.st.starts.at(-1));p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.ok(vis('cor'));assert.match(p.text('anmo'),/A2|A1/);
   p.click('anclose');assert.equal(p.$('anan'),null);p.$('recs').querySelector('[data-an]').click();await p.wait(20);assert.ok(vis('rie'),'si riapre dal riepilogo');done(p)});
