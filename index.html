@@ -1886,7 +1886,7 @@ let last=0;
 // Riascoltando una registrazione già analizzata, la nota mostrata è quella dell'analisi, non quella riconosciuta dal vivo: con la voce distorta
 // la seconda salta sulle armoniche (caso reale dell'1 gen 2027: un Si4 tenuto mostrato come Re6 e Sol1 mentre Analisi e Rapporto dicevano Si4).
 // I timbri restano calcolati con la nota dal vivo, come le loro tarature. s: nota da disegnare nella linea che scorre.
-function segui(){if(!P||!P.playing||P.track.live||!fsrc)return;const T=P.track,m=T.m[Math.floor(pbPos()/T.dt)]??null,h=hist[hist.length-1];if(h)h.s=m;S.voiced=m!=null;if(m!=null){S.m=m;S.f0=440*2**((m-69)/12)}}
+function segui(){const T=P&&P.track;if(!T||!P.playing||T.r===undefined||!fsrc)return;const m=T.m[Math.floor(pbPos()/T.dt)]??null,h=hist[hist.length-1];if(h)h.s=m;S.voiced=m!=null;if(m!=null){S.m=m;S.f0=440*2**((m-69)/12)}}
 const nota=h=>h.s===undefined?h.m:h.s;
 function loop(t){requestAnimationFrame(loop);if(running&&an){exTick(t);frame(t);drawSpec();classify(t);segui();vtTick(t)}else if(!running&&S.voiced){S.voiced=false}
   if(vtr&&!running)vtTick(t);drawPitch(t);drawFreq();drawVowel();drawTract(t);if(running&&an){safety(t);trkTick(t);ringTick(t);dbTick(t);refTick(t)}hTick(t);pathTick(t);wuTick(t);if(t-last>120){settle(t);hud();xhud();drawTypes();feedAnat();pbUi();spTick(t);ringHud();dbHud();pathHud(t);useHud();wHear();vtHud();miniHud();last=t}}
@@ -2864,7 +2864,7 @@ window.VoiceLoud.rt={PV,LIM,deep,giudica,html,drawMap,drawSp,print};
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,RT=window.VoiceLoud.rt,fftc=window.VoiceLoud.dx.fftc,VER=7,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+const {ana,level,mono}=window.VoiceLoud.cf,RT=window.VoiceLoud.rt,fftc=window.VoiceLoud.dx.fftc,VER=8,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
 let tok=0,R=null,A=null,buf=null,mt=0,vw='rie',mv=false,zw=10,wv=null; // R registrazione aperta, A sua analisi, buf audio decodificato, mt momento scelto (s), vw vista,
 // mv il momento l'ha scelto chi guarda, zw secondi mostrati nel grafico (0 = tutto), wv volume disegnato nel lettore
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
@@ -2926,7 +2926,7 @@ async function pitch(x,fs,n,dt,alive){const{E,K,W}=kern(),N=PT.n,Q=K.length,S=[]
   let q=0;for(let k=1;k<Q;k++)if(prev[k]>prev[q])q=k;const R={m:new Array(n),c:new Array(n),o:new Array(n)};
   for(let i=n-1;i>=0;i--){const s=S[i],d=q>0&&q<Q-1?s[q-1]-2*s[q]+s[q+1]:0,m=PT.lo+(q+(d<0?cl(.5*(s[q-1]-s[q+1])/d,-.5,.5):0))*PT.st,f=440*2**((m-69)/12)*N/fs;
     const P=h=>{const k=Math.round(f*h);let v=0;for(let j=k-1;j<=k+1;j++)v=Math.max(v,A[i][j]||0);return v*v};R.m[i]=m;R.c[i]=s[q];R.o[i]=10*Math.log10((P(.5)+P(1.5)+P(2.5)+1e-20)/(P(1)+P(2)+P(3)+1e-20));q=B[i][q]}
-  righe(R,A,N/fs);return R}
+  righe(R,A,N/fs);conferma(R,A,N/fs);return R}
 // Urlo con molto rumore (caso reale del 31 dic 2026: un Si4 tenuto letto Re♯5 e La4): la nota può finire sul bordo di una zona di rumore, attorno a
 // 1-1,2 kHz, e restarci. Nei tratti sopra il Fa4 (698 Hz) si fa la media dello spettro su 0,65 s: il rumore si spiana,
 // le armoniche vere restano righe. Vale la nota le cui prime quattro armoniche sporgono di più (dB sopra il rumore attorno), se il distacco è netto.
@@ -2941,6 +2941,18 @@ function righe(R,A,u){const n=R.m.length,Q=(RG.hi-RG.lo)/RG.st+1,nb=A[0]?A[0].le
     let q=0;for(let k=1;k<Q;k++)if(prev[k]>prev[q])q=k;const M=[],V=[];
     for(let t=e-a-1;t>=0;t--){const h=H[t],d=q>0&&q<Q-1?h[q-1]-2*h[q]+h[q+1]:0;M[t]=RG.lo+(q+(d<0?cl(.5*(h[q-1]-h[q+1])/d,-.5,.5):0))*RG.st;V[t]=h[q];q=B[t][q]}
     const v=q50(V);if(v>=RG.db&&v-q50(old)>=RG.gap)for(let t=a;t<e;t++){R.m[t]=M[t-a];R.o[t]=-99}}}
+// Ultimo controllo sulle righe vere dello spettro (caso reale dell'1 gen 2027: un finale tenuto di La4 letto Re4, e un Fa5 nato dal soffio dopo la voce).
+// 1) Dal Mi5 (659 Hz) in su, se non sporge né la prima né la seconda armonica, è rumore: c = 0. Negli esempi veri una delle due sporge almeno 10 dB, nel rumore meno di 5.
+// 2) Con la sotto-armonica a un terzo la nota può finire una quinta sotto. Sulle righe dell'ottava sotto (f/2) la 3 e la 9 sono armoniche della quinta
+// sopra, 2, 4, 8 e 10 della nota letta: se le prime sono più forti, la nota vera è la quinta sopra.
+const CF={hi:76,db:6,len:6,gap:2,x:3};
+function conferma(R,A,u){const n=R.m.length,nb=A[0]?A[0].length:0,L=new Float64Array(nb);
+  const at=p=>{const k=Math.floor(p);return k+1<nb?Math.max(L[k],L[k+1]):-120},spo=(f,h)=>{const d=Math.max(3,Math.round(f*.35)),k=Math.floor(f*h);return k+d>=nb?-6:cl(at(f*h)-q50(Array.from(L.subarray(Math.max(0,k-d),k+d+1))),-6,15)};
+  for(let i=0;i<n;){const a=i;i++;while(i<n&&Math.abs(R.m[i]-R.m[i-1])<=1)i++;const e=i;if(e-a<4)continue;const H=[[],[]],V=[],Q=[],X=[],Y=[];
+    for(let t=a;t<e;t++){L.fill(1e-12);const m=R.m[t],f=440*2**((m-69)/12)*u;for(let j=Math.max(a,t-RG.w);j<=Math.min(e-1,t+RG.w);j++)if(Math.abs(R.m[j]-m)<.5)for(let k=0;k<nb;k++)L[k]+=A[j][k]**2;for(let k=0;k<nb;k++)L[k]=10*Math.log10(L[k]);
+      const v=[1,2,3,4].map(h=>spo(f,h)),r=h=>at(f/2*h);H[0].push(v[0]);H[1].push(v[1]);V.push((v[0]+v[1]+v[2]+v[3])/4);Q.push([1,2,3,4].reduce((s,h)=>s+spo(f*1.5,h),0)/4);X.push(r(3)-(r(2)+r(4))/2);Y.push(r(9)-(r(8)+r(10))/2)}
+    if(q50(R.m.slice(a,e))>=CF.hi){if(Math.max(q50(H[0]),q50(H[1]))<CF.db)for(let t=a;t<e;t++)R.c[t]=0}
+    else if(e-a>=CF.len&&q50(V)>=CF.db&&q50(Q)>q50(V)-CF.gap&&q50(X)>CF.x&&q50(Y)>CF.x)for(let t=a;t<e;t++){R.m[t]+=12*Math.log2(1.5);R.o[t]=-99}}}
 const pause=()=>new Promise(r=>setTimeout(r,0));
 // Metto insieme la nota così trovata e i momenti in cui l'app sente la voce (S.voiced), chiudendo i buchi fino a 0,1 s sulla stessa nota.
 function merge(T,R){const n=T.m.length,on=T.m.map((m,i)=>T.db[i]>-55&&(m!=null&&R.c[i]>.03||R.c[i]>.2)),m=R.m.slice(),c=R.c.slice();
@@ -3130,7 +3142,7 @@ $('pban').onclick=()=>{if(P&&P.rid)byId(P.rid)};$('anlast').onclick=()=>byId($('
 setInterval(tick,100);setInterval(()=>{if(A&&vw==='rie'&&suona())tick()},33);
 $('notaz').addEventListener('change',()=>{if(A)draw()});
 anHook.open=open;anHook.close=close;
-window.VoiceLoud.an={calc,pitch,segs,summary,open,close,get res(){return A},get rec(){return R}};
+window.VoiceLoud.an={conferma,calc,pitch,segs,summary,open,close,get res(){return A},get rec(){return R}};
 })();
 
 // Copia di sicurezza: localStorage 'vl-*' e registrazioni (audio in base64) in un file JSON, e ripristino.

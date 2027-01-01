@@ -1644,6 +1644,22 @@ test('analisi: un urlo coperto dal rumore resta sulla nota tenuta, e un acuto ve
   const a=await W(urloRumore(71,3.5));assert.ok(a.every(m=>Math.abs(m-71)<.7),'Si4 tenuto: '+a.map(m=>m.toFixed(1)).join(' '));
   const b=await W(urloRumore(79,2.5));assert.ok(b.every(m=>Math.abs(m-79)<.7),'Sol5 tenuto: '+b.map(m=>m.toFixed(1)).join(' '));done(p)});
 
+// Finale distorto (caso reale dell'1 gen 2027): un La4 con la sotto-armonica a un terzo letto Re4, una quinta sotto. Le righe a f/3 hanno i livelli in dB
+// misurati lì. La voce sintetica non inganna la ricerca della nota come quella vera, perciò si prova il controllo da solo, partendo dalla nota sbagliata.
+const LIV3=[-41,-34,-18,-18,-25,0,-14,-24,-17,-21,-14,-2,-11,-16,-14,-17,-20,-23,-31,-28,-27,-21,-21,-20];
+test('analisi: con la sotto-armonica a un terzo la nota non resta una quinta sotto, e un Re4 con l\'ottava sotto resta Re4',async()=>{
+  const p=await open(),u=4096/48000,riga=(f,dB)=>{const a=new Float32Array(514).fill(10**(-50/20));dB.forEach((v,k)=>{const c=f*(k+1)*u;for(let j=Math.floor(c)-1;j<=Math.floor(c)+2;j++)if(j<514)a[j]=Math.max(a[j],10**(v/20)*Math.max(0,1-Math.abs(j-c)/2))});return a};
+  const C=(f,dB,m,n=20)=>{const R={m:new Array(n).fill(m),c:new Array(n).fill(.23),o:new Array(n).fill(0)};p.w.VoiceLoud.an.conferma(R,Array.from({length:n},()=>riga(f,dB)),u);return R};
+  let R=C(hz(69.4)/3,LIV3,62.38);assert.ok(R.m.every(m=>Math.abs(m-69.4)<.1),'La4: '+R.m[9]);assert.ok(R.c.every(c=>c>0));
+  const ott=Array.from({length:20},(_,k)=>k%2?-k:-8-k);R=C(hz(62)/2,ott,62);assert.ok(R.m.every(m=>m===62),'Re4: '+R.m[9]);done(p)});
+// Soffio dopo la voce, forte quanto la voce (stesso caso): un rumore sopra 1 kHz dava un Fa5 o un Mi6 mai cantato.
+test('analisi: il rumore dopo la voce non diventa una nota acuta, un acuto vero con lo stesso rumore sì',async()=>{
+  const p=await open();let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647,N=Array.from({length:500},()=>[900+1500*rnd()**1.5,6.283*rnd()]);
+  const ru=(secs,g)=>Float32Array.from({length:Math.round(48000*secs)},(_,i)=>{let z=0;for(const[q,w]of N)z+=Math.sin(6.2832*q*i/48000+w);return z*g/Math.sqrt(N.length)}),n=(m,secs)=>voice({...P.pulita,f0:hz(m),secs});
+  const R=ru(.6,.15),ac=n(79,.6).map((v,i)=>v+R[i]*.5);
+  p.nextFile(cat(n(69,1.5),R,silence(.6)));imp(p,'file','soffio.mp3');await anFine(p);let o=p.w.VoiceLoud.an.res.o;assert.deepEqual([...o.range],[69,69],JSON.stringify(o.notes));p.click('anclose');
+  p.nextFile(cat(n(69,1.5),ac,silence(.6)));imp(p,'file','acuto.mp3');await anFine(p);o=p.w.VoiceLoud.an.res.o;assert.equal(o.range[1],79,JSON.stringify(o.notes));done(p)});
+
 // Riverbero e residui dopo una parola (caso reale: Sol5 dopo la voce di uno speaker): la voce si ferma e resta un suono acuto che si spegne.
 test('analisi: la coda che si spegne dopo la voce non è una nota nuova, ma una nota acuta cantata piano sì',async()=>{
   const p=await open(),n=(m,secs,g=1)=>voice({...P.pulita,f0:hz(m),secs}).map(v=>v*g),coda=n(79,.4,.2).map((v,i)=>v*10**(-70*i/48000/20));
