@@ -61,6 +61,11 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Un file scelto da qui non conta nei progressi nemmeno se `#imst` è spuntata: può essere la voce di un altro. Testi in terza persona ("la voce"), per lo stesso motivo.
 - Ogni giudizio porta, se può, il punto da riascoltare. Mai diagnosi, mai dire che la persona si sforza.
 
+## Profilo psicologico della voce
+- Richiesta di Aldo (1 gen 2027): un profilo psicologico del cantante e di ciò che esprime in quella registrazione. Parte del Rapporto (`#rtpsi`, dentro `VoiceLoud.rt`: `pezzi`, `tinta`, `soft`, `animo`, `ritratto`, `profilo`). È una lettura interpretativa: mai diagnosi, mai parole sulla salute o sullo stato d'animo di chi canta. L'app serve anche agli allievi.
+- «Cosa esprime» è misurato: pesi `TW` calcolati su 506 frasi cantate di RAVDESS (23 attori, CC BY-NC-SA 4.0; l'audio non è nel repository; se l'app diventasse a pagamento vanno tolti). Su attori mai visti: 42% al primo colpo su cinque tinte (caso 20%), 71% tra le prime due, 80% raccolta/accesa. Se cambiano `tinta`, `pezzi` o una misura di `deep`, i pesi vanno ricalcolati e `PV` aumentato. Note e volume assoluto sono esclusi di proposito: dipendono da melodia, tipo di voce e microfono.
+- «Che persona fa immaginare» non è provato da studi: limiti e testi scelti a mano guardando i 45 esempi. Parla sempre di ciò che può immaginare chi ascolta. Le percentuali scritte nella pagina sono quelle della prova: se cambiano i pesi, cambiano anche lì.
+
 ## Confronto con un riferimento
 - Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
 - Il tratto dura al massimo `MAX` = 60 s (richiesta di Aldo, 1 gen 2027; prima 20), la versione cantata il doppio. La frase proposta da sola resta entro `FR` = 20 s. `sveglia` tiene acceso lo schermo durante ascolto e calcolo.
