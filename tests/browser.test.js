@@ -261,7 +261,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp'];
+  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano'];
   assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t)),CANTA,'viste di Canta');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
@@ -420,3 +420,12 @@ test('analisi completa: su telefono e computer si legge senza sbordare, resta sa
     for(const id of['anplay','anstop','anbk','anfw'])assert.ok(await pg.evaluate(id=>{const b=document.getElementById(id).getBoundingClientRect();return b.top>0&&b.bottom<=innerHeight},id),'lettore sempre a schermo: '+id);
     await pg.click('#anout [data-g=d] [data-k=dist] button');await pg.waitForFunction(()=>!document.getElementById('pb').hidden&&window.VoiceLoud.player.playing);assert.ok(await pg.isVisible('#anbig'));
     await pg.reload();await storico(pg);await pg.click('#recs [data-an]');await pg.waitForSelector('#anbig',{timeout:700});await pg.click('#anv-spe');await pg.waitForTimeout(300);assert.ok(await blank(pg,'ansp')>500,'spettrogramma riletto dall\'archivio');assert.deepEqual(errs,[]);await ctx.close()}))});
+
+test('piano: su telefono e computer si legge senza sbordare, i testi non si sovrappongono e la stampa contiene solo il piano',async()=>{
+  const d=1,V={v:1,sex:'f',young:false,old:[],R:{bassa:{n:53,d},alta:{n:67,d},leggera:{n:79,d},pas:{n:66,j:4,d},fiato:{t:9,st:28,h:6,sf:-23,cl:.9,vib:0,d},onda:{db:12,dr:0,d},eco:{c:30,ok:2,b:-20,d},col:{ar:1,sq:0,ds:2,d}}};
+  for(const [w,h,m] of [[360,780,true],[1366,768,false]]){const {pg,ctx,errs}=await page(w,h,m);await pg.evaluate(V=>localStorage.setItem('vl-voce',JSON.stringify(V)),V);await pg.reload();await tab(pg,'piano');await pg.click('#pnmk');
+    await pg.evaluate(()=>document.querySelectorAll('#pnout details').forEach(e=>e.open=true));
+    const z=await pg.evaluate(()=>{const R=e=>e.getBoundingClientRect(),bad=[];for(const q of document.querySelectorAll('#pnout .vtq')){const c=[...q.children].map(R);for(let i=1;i<c.length;i++)for(let j=0;j<i;j++)if(c[i].left<c[j].right-1&&c[j].left<c[i].right-1&&c[i].top<c[j].bottom-1&&c[j].top<c[i].bottom-1)bad.push(q.textContent.slice(0,40))}
+      for(const e of document.querySelectorAll('#pnout *'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push('sborda: '+e.textContent.slice(0,40));return{bad,w:document.documentElement.scrollWidth,small:[...document.querySelectorAll('#pnsec button,#pnsec summary')].filter(e=>e.offsetParent&&R(e).height<44).length}});
+    assert.deepEqual(z.bad,[]);assert.ok(z.w<=w,'larghezza '+z.w);assert.equal(z.small,0);
+    await pg.evaluate(()=>{window.print=()=>{}});await pg.click('#pnpr');await pg.emulateMedia({media:'print'});assert.deepEqual(await pg.evaluate(()=>['dock','pnsend','pnty'].map(i=>!!document.getElementById(i).offsetParent)),[false,false,true]);await pg.emulateMedia({media:'screen'});assert.deepEqual(errs,[]);await ctx.close()}});

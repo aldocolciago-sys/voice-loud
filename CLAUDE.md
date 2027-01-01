@@ -69,6 +69,16 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Tutto ciò che dipende dall'estensione passa da qui: `vRange` (zona usabile), `vStart` (partenza degli esercizi), `vShift` (note del riscaldamento), `vNote` (note alte del Percorso), `baseV` (laringe), `xTop` (limite degli esercizi). Senza profilo valgono i valori di partenza. Non aggiungere note fisse altrove.
 - `VTY` (valori attesi per tipo di voce) è una stima scelta a mano da estensioni di repertorio e passaggi di Miller, mai verificata su voci classificate. La voce parlata non entra nel tipo di proposito.
 
+## Piano di lavoro
+- Richiesta di Aldo (1 gen 2027): dopo il Voice test di un nuovo allievo, dire se la voce è forte, leggera o bilanciata e creare un piano a settimane con stato attuale, percorso, respirazione, vocalizzi e risultato. Vista `piano` in tutte e due le porte, modulo in fondo a `index.html` (`VoiceLoud.pn`). Il resto dell'app lo chiama solo con `pnHook.draw`; il piano avvia i respiri con `rsHook.start`.
+- `vPeso` (vicino a `vtTrait`) dà il tipo: segnali pesati tra -1 (leggera) e +1 (forte). Le soglie del timbro vengono da 12 scale vere di `esempi/` (piene e belting contro soffiate, gli stessi file nel test); gli altri segnali sono pratica didattica, mai verificati su allievi. L'insegnante può scegliere il tipo a orecchio (`#pnt`) e la sua scelta vince.
+- Si salvano solo i dati da cui nasce il piano (`vl-piano` per il proprietario, campo `pn` dell'allievo) e il registro delle sessioni; `build` ricostruisce settimane e testi. Cambiare `build`, `VO` o `VT` cambia quindi anche i piani già creati.
+- Ogni vocalizzo passa da `fit`: mai note fuori dall'estensione misurata. Voce in crescita: niente salite, respiri al massimo medi.
+- Le settimane avanzano con le sessioni fatte, non col calendario. Due sessioni faticose di fila alleggeriscono la settimana (`ease`).
+- I traguardi (`aims`) sono quantità prudenti scelte a mano, non promesse. Le fonti in `SRC` sono state lette (Zhang 2016 e Hijleh e Pinto nel testo, le altre nel riassunto); sillabe e durata delle fasi sono pratica comune, e la pagina lo dice.
+- Link `#piano=`: numeri e obiettivo, mai il nome. `clean` accetta solo campi e limiti di `SP`. Chi lo riceve deve accettarlo (`vl-pianoin`); il Voice test del piano si usa solo se non ne ha già uno. Le sessioni segnate dall'allievo restano nel suo browser: l'insegnante non le vede.
+- Una vista nuova va aggiunta anche alla riga CSS che elenca `main[data-tab=...]>section`, altrimenti resta nascosta.
+
 ## Respiro
 - Vista `resp` in tutte e due le porte, modulo in fondo a `index.html` (`RSX` = esercizi, `VoiceLoud.rs` per i test). Guidati (`plan`, fasi in secondi, senza microfono) e prove col microfono (`mis`). Il resto dell'app lo chiama solo con `rsHook.halt` (da `haltOwn` e `setTab`) e `rsHook.draw`.
 - Progressi: `vl-resp` per il proprietario, campo `rs` dell'allievo in `vl-allievi`. Opzioni: `vl-ropt`.

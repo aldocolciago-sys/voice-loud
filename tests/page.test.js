@@ -734,7 +734,7 @@ test('due porte: Insegno va da elenco a scheda a lezione, con gli altri strument
   p.click('shw');assert.equal(dove(p),'act');assert.equal(p.$('hwg').value,'Più squillo');assert.equal(p.$('hwbox').open,true);assert.equal(p.$('tabs').hidden,true,'una lezione passata non ha strumenti');p.click('back');assert.equal(dove(p),'stu');await p.wait(20);
   p.click('svt');assert.equal(p.$('main').dataset.tab,'test');assert.equal(p.text('asub'),'Canta Anna');p.click('back');await p.wait(20);
   p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(300);assert.equal(p.text('atit'),'Lezione con Anna');assert.equal(p.$('back').hidden,true);assert.deepEqual(vis(p),[]);assert.equal(p.$('lend').hidden,false);assert.equal(p.$('hwbox').open,false,'durante la lezione i compiti restano chiusi');
-  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test','resp']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
+  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test','resp','piano']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
   p.click('lend');await p.wait(80);assert.equal(p.$('back').hidden,false);assert.equal(p.$('tabs').hidden,true);assert.equal(p.$('hwbox').open,true);p.click('back');assert.equal(dove(p),'stu');assert.equal(p.d.querySelectorAll('#lpast [data-l]').length,2,'la lezione appena finita è nella scheda');done(p)});
 
 test('due porte: uscendo da un\'attività il microfono si ferma e la registrazione si salva; il tasto Indietro segue le schermate',async()=>{
@@ -1272,7 +1272,7 @@ test('voice test: tipo di voce per uomini, donne e sesso non detto; in muta o co
 test('voice test: la candela misura durata e fermezza, l\'onda la dinamica, i tre colori il timbro',async()=>{
   const p=await open({storage:vst('m',41,65)}),V=p.w.VoiceLoud,C=V.vt.CFG;C.tone=.05;p.click('tab-test');const go=k=>{p.d.querySelector(`#vtres [data-v=${k}]`).click();p.click('vtgo')};
   p.mic(voice({...P.pulita,f0:hz(50)}));go('fiato');await p.wait(4000);p.mic(silence());assert.ok(await vtwait(p,()=>V.vt.run.ph==='fatto',4000));
-  let r=V.vt.own.R.fiato;assert.ok(r.t>3&&r.t<4.6,'durata '+r.t);assert.ok(r.st<=5,'ferma '+r.st);assert.match(p.text('vtd'),/molto ferma/);p.click('vtgo');assert.match(p.text('vtres'),/Voce (piena|equilibrata|leggera), /);
+  let r=V.vt.own.R.fiato;assert.ok(r.t>3&&r.t<4.6,'durata '+r.t);assert.ok(r.st<=5,'ferma '+r.st);assert.match(p.text('vtd'),/molto ferma/);p.click('vtgo');assert.match(p.text('vtres'),/Voce (forte|bilanciata|leggera), /);
   const w=voice({...P.pulita,f0:hz(50),secs:5,amp:.5});for(let i=0;i<w.length;i++)w[i]*=10**(-1.5*Math.abs(2*i/w.length-1));p.mic(w);go('onda');await p.wait(5000);p.click('vtdone');
   r=V.vt.own.R.onda;assert.ok(r&&r.db>=12&&r.db<=30,'dinamica '+JSON.stringify(r));assert.ok(Math.abs(r.dr)<10);p.click('vtgo');
   C.prep=.5;C.col=1.6;const seq=[{...P.pulita,f0:hz(50),tilt:-14},{...P.pulita,f0:hz(50)},{...P.twang,f0:hz(50)}].map(voice);let j=-1;const tm=setInterval(()=>{const v=V.vt.run;if(v&&v.j!==j&&v.j>=0&&v.j<3){j=v.j;p.mic(seq[j])}},20);
@@ -1315,6 +1315,82 @@ test('voice test in lezione: i compiti partono da una nota adatta all\'allievo',
 test('voice test: le note alte cantate con spinta non diventano il limite degli esercizi, ma contano per il tipo',async()=>{
   const q=prof('m',41,66);q.R.alta.str=64;const p=await open({storage:{'vl-voce':JSON.stringify(q)}});assert.match(p.text('vtad'),/limite Re♯3/);assert.match(p.text('vtres'),/Da Mi3 in su sentivo spinta/);
   assert.equal(p.w.VoiceLoud.vt.note(1),62);assert.equal(p.text('vttype'),'Baritono');done(p)});
+
+// --- Piano di lavoro ---
+// Risultati completi di un Voice test. forte: suono ricco e spinta in alto; leggera: suono morbido e voce piena che si ferma presto.
+const pnR=(t,o={})=>{const d=1;return{parla:{n:46,vtl:17,d},bassa:{n:41,d},alta:{n:65,...(t==='forte'?{str:63}:{}),d},leggera:{n:72,d},pas:{n:61,j:4,d},fiato:{t:11,st:28,...{forte:{h:-7,sf:-9},leggera:{h:5,sf:-25},bilanciata:{h:-2,sf:-17}}[t],cl:.95,vib:0,d},onda:{db:12,dr:0,d},eco:{c:30,ok:2,b:-20,d},col:{ar:1,sq:0,ds:2,d},...o}};
+const pnP=(t,o={},x={})=>({v:1,sex:'m',young:false,R:pnR(t,o),old:[],...x});
+const pnOwn=(t,o)=>({'vl-voce':JSON.stringify(pnP(t,o))});
+const pnSt=(...L)=>({'vl-allievi':JSON.stringify({v:1,al:L,les:[]})});
+
+test('piano: riconosce voce forte, leggera e bilanciata, dice da cosa, e con segnali opposti lascia decidere l\'orecchio',async()=>{
+  const p=await open(),w=p.w.VoiceLoud.vt.weight;for(const t of['forte','leggera','bilanciata'])assert.equal(w(pnP(t)).k,t);
+  assert.equal(w(prof('m',41,65)),null,'senza la candela non si sbilancia');assert.equal(w(pnP('forte',{},{young:true})).k,'bilanciata','voce in crescita');
+  const m=w(pnP('forte',{fiato:{t:9,st:20,h:5,sf:-25,cl:.95,vib:0,d:1}}));assert.equal(m.sure,false);assert.ok(w(pnP('leggera')).sure);
+  // Misure delle scale vere in esempi/ [H1–H2, energia 2–4 kHz]: piene e belting da una parte, soffiate dall'altra.
+  const s=(h,sf)=>w(pnP('bilanciata',{fiato:{t:12,st:10,h,sf,cl:.97,vib:0,d:1}})).L[0][0];
+  for(const[h,sf]of[[-3.4,-16],[-6.3,-20],[-7.5,-4.1],[-2.4,-7.4],[-7.9,-12.3],[-7.6,-15.7],[-.3,-6.2],[-4.1,-10.9]])assert.ok(s(h,sf)>0,'piena '+h+' '+sf);
+  for(const[h,sf]of[[4.5,-22.2],[-4.7,-22.5],[2.6,-28.1],[-1.4,-18.2]])assert.ok(s(h,sf)<0,'soffiata '+h+' '+sf);done(p)});
+
+test('piano: senza test, o con prove mancanti, dice cosa serve e porta al Voice test',async()=>{
+  const p=await open();p.click('ar-studio');p.d.querySelector('#m-al [data-act=piano]').click();assert.equal(p.text('atit'),'Piano di lavoro');assert.match(p.text('pnneed'),/Prima serve il Voice test/);assert.equal(p.$('pnform').hidden,true);
+  p.click('pntest');assert.equal(p.w.VoiceLoud.tab,'test');p.click('back');await p.wait(60);assert.equal(p.w.VoiceLoud.tab,'piano');done(p);
+  const q=await open({storage:vst('m',41,65)});assert.match(q.text('pnneed'),/manca questa prova: La candela/);assert.equal(q.w.VoiceLoud.pn.plan,null);done(q)});
+
+test('piano: ogni durata, tipo e voce dà settimane complete, con note dentro l\'estensione misurata',async()=>{
+  const p=await open(),V=p.w.VoiceLoud,N=V.pn,voci=[['m',37,61,66],['m',41,65,72],['m',48,72,79],['f',53,70,77],['f',57,74,86],['x',45,54,57]];
+  for(const[sx,lo,hi,hl]of voci)for(const t of['forte','leggera','bilanciata'])for(const w of[4,8,12])for(const y of[false,true]){
+    const R=pnR(t,{bassa:{n:lo,d:1},alta:{n:hi,d:1},leggera:{n:hl,d:1},pas:{n:hi-1,j:3,d:1}}),P={w,g:4,t,sx,y,ob:'',R,log:[]},W=N.build(P),top=Math.max(hi,hl);
+    assert.equal(W.length,w);assert.equal(W[w-1].test,'tutto');assert.equal(new Set(W.map(x=>x.f)).size,4,'quattro fasi');assert.equal(new Set(W.map(x=>x.foc)).size,w,'ogni settimana ha il suo tema');
+    for(const x of W){assert.ok(x.br.length>=2&&x.voc.length>=3&&x.why&&x.goal&&x.song,'settimana completa');assert.ok(x.m>=12&&x.m<=35,'minuti '+x.m);assert.ok(!/undefined|null|NaN/.test(JSON.stringify(x,(k,v)=>v===undefined?'undefined':v)),'testi interi');
+      for(const v of x.voc)if(v.k){const s=Math.max(...V.EXS[v.k][1]);assert.ok(v.st>=lo&&v.st+s<=top,`${sx} ${lo}-${hi} ${v.key}: ${v.st}+${s}`);if(v.key!=='ng')assert.ok(v.st+s<=Math.max(hi,hl-3),v.key+' troppo alto');if(y)assert.equal(v.up,false,'voce in crescita: niente salite')}}}
+  const keys=t=>N.build({w:8,g:4,t,sx:'m',R:pnR(t),log:[]}).flatMap(x=>x.voc.map(v=>v.key));assert.ok(keys('forte').includes('gu')&&!keys('forte').includes('bab'));assert.ok(keys('leggera').includes('bab')&&!keys('leggera').includes('gu'));
+  assert.deepEqual([...N.weak(pnR('forte'))],['eco','ng','ferma','onda','gne']);done(p)});
+
+test('piano: creato dal Voice test mostra stato, percorso e traguardi; Inizia apre l\'esercizio pronto e Indietro torna al piano',async()=>{
+  const p=await open({storage:pnOwn('forte')}),N=p.w.VoiceLoud.pn;p.mic(silence());p.click('ar-studio');assert.equal(p.text('mpn'),'Da creare, il test è pronto');p.d.querySelector('#m-al [data-act=test]').click();p.click('vtpn');assert.equal(p.w.VoiceLoud.tab,'piano');assert.match(p.text('pnneed'),/risulta forte/);
+  p.$('pnob').value='Cantare <b>piano</b>';pick(p,'pnw','4');p.click('pnmk');assert.equal(p.text('pnty'),'Forte');assert.equal(p.d.querySelectorAll('.pnw').length,4);assert.match(p.text('pnev'),/spinta da Re♯3/);assert.match(p.text('pnobt'),/<b>piano<\/b>/);
+  assert.match(p.text('pnres'),/Alla fine delle 4 settimane/);assert.match(p.d.querySelector('.pnt [data-k=spinta]').textContent,/libera fino a Fa3/);assert.match(p.d.querySelector('.pnt [data-k=eco]').textContent,/2 su 53 su 5/);
+  const v=N.build(N.plan)[1].voc,i=v.findIndex(x=>x.key==='gu');p.d.querySelector(`[data-w="2"] [data-v="${i}"]`).click();await p.wait(150);
+  assert.equal(p.w.VoiceLoud.tab,'allena');assert.equal(p.w.VoiceLoud.ex.p.st,v[i].st);assert.equal(p.w.VoiceLoud.ex.up,true);p.click('back');await p.wait(80);assert.equal(p.w.VoiceLoud.tab,'piano');assert.equal(p.w.VoiceLoud.ex,null,'esercizio fermato');assert.equal(p.$('stop').hidden,true,'microfono fermato');
+  p.d.querySelector('[data-w="1"] [data-b=basso]').click();assert.equal(p.w.VoiceLoud.tab,'resp');assert.equal(p.text('rst'),'Respiro basso');p.click('back');await p.wait(80);assert.equal(p.w.VoiceLoud.tab,'piano');assert.equal(p.w.VoiceLoud.rs.run,null);
+  p.click('back');await p.wait(60);assert.equal(p.w.VoiceLoud.scr,'menu');assert.match(p.text('mpn'),/Settimana 1 di 4, voce forte/);
+  p.d.querySelector('#m-al [data-act=piano]').click();p.click('pndel');assert.ok(N.plan,'serve la conferma');p.click('pndel');assert.equal(N.plan,null);assert.equal(p.w.localStorage.getItem('vl-piano'),null);done(p)});
+
+test('piano: le sessioni fanno avanzare le settimane, una al giorno; due faticose di fila alleggeriscono',async()=>{
+  const p=await open({storage:pnOwn('leggera')}),V=p.w.VoiceLoud,N=V.pn;let g=1;V.setClock(()=>new Date(2027,0,g,18));const s=i=>p.d.querySelector(`#pnout [data-s="${i}"]`).click();
+  pick(p,'pnw','4');pick(p,'png','3');p.click('pnmk');s(1);s(0);assert.equal(N.plan.log.length,1,'un giorno conta una volta');assert.equal(N.plan.log[0].s,0);p.click('pnundo');assert.equal(N.plan.log.length,0);
+  s(1);g=2;s(1);g=5;s(1);assert.equal(N.week,2);assert.match(p.text('pnmsg'),/Settimana 1 completata/);
+  const a=N.build(N.plan)[1].voc[1];g=6;s(2);g=7;s(2);assert.match(p.text('pnmsg'),/Due sessioni faticose/);const b=N.build(N.plan)[1].voc[1];assert.ok(b.st<a.st&&!b.up);
+  for(g=8;g<30&&N.week<=4;g++)s(1);assert.equal(N.week,5);assert.match(p.text('pnmsg'),/Rifai il Voice test/);done(p)});
+
+test('piano: il Voice test rifatto si confronta con la partenza',async()=>{
+  const d=Date.now(),R=pnR('leggera'),pl={v:1,d:d-5e9,w:4,g:3,t:'leggera',sx:'m',y:false,ob:'',R,log:[]},new1={...R,fiato:{t:14,st:12,h:-2,sf:-17,cl:.97,vib:0,d},eco:{c:12,ok:5,b:0,d}};
+  const p=await open({storage:{'vl-piano':JSON.stringify(pl),'vl-voce':JSON.stringify(pnP('leggera',new1))}});assert.match(p.text('pnres'),/Dopo il nuovo test: [34] traguardi raggiunti/);
+  assert.match(p.d.querySelector('.pnt [data-k=fiato]').textContent,/✓ 14 s/);assert.match(p.d.querySelector('.pnt [data-k=eco]').textContent,/✓ 5 su 5/);assert.match(p.d.querySelector('.pnt [data-k=alta]').textContent,/–$/,'prova non rifatta');done(p)});
+
+test('piano in Insegno: sta nella scheda dell\'allievo, l\'insegnante può cambiare il tipo e i dati del proprietario non cambiano',async()=>{
+  const own=pnOwn('forte'),p=await open({storage:{...own,'vl-xopt':'{"k":"arp"}',...pnSt({id:1,n:'Anna',c:1,vt:pnP('leggera')},{id:2,n:'Luca',c:1})}});p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();p.click('spn');assert.match(p.text('pnwho'),/Anna/);
+  pick(p,'pnt','bilanciata');p.click('pnmk');assert.equal(p.text('pnty'),'Bilanciata');assert.match(p.text('pnov'),/aveva proposto "leggera"/);p.mic(silence());p.d.querySelector('[data-w="1"] [data-v="0"]').click();await p.wait(100);
+  const al=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.equal(al[0].pn.t,'bilanciata');assert.equal(al[1].pn,undefined);assert.equal(p.w.localStorage.getItem('vl-piano'),null);assert.equal(p.w.localStorage.getItem('vl-xopt'),'{"k":"arp"}');assert.equal(p.w.localStorage.getItem('vl-voce'),own['vl-voce']);
+  p.click('back');await p.wait(80);p.click('back');await p.wait(60);p.click('back');await p.wait(60);p.d.querySelector('[data-al="2"]').click();assert.equal(p.text('spnx'),'Nasce dal Voice test');p.click('spn');assert.equal(p.$('pnout').textContent,'');done(p)});
+
+test('piano: il link porta il piano senza il nome; l\'allievo lo accetta, trova i suoi limiti e non perde nulla di suo',async()=>{
+  const p=await open({storage:pnSt({id:1,n:'Annabella',c:1,vt:pnP('leggera')})});p.click('ar-lezioni');p.d.querySelector('[data-al]').click();p.click('spn');p.$('pnob').value='Ritornello';p.click('pnmk');let tx='';p.w.navigator.share=async o=>{tx=o.text};p.click('pnsend');await p.wait(30);
+  assert.match(tx,/Settimana 8: /);assert.match(tx,/Obiettivo: Ritornello/);const h=/#piano=[\w-]+/.exec(tx)[0];assert.doesNotMatch(tx+Buffer.from(h.slice(7),'base64url'),/Annabella/);done(p);
+  const q=await open();q.w.location.hash=h;q.w.dispatchEvent(new q.w.Event('hashchange'));await q.wait(50);assert.equal(q.w.VoiceLoud.tab,'piano');assert.equal(q.w.location.hash,'');assert.equal(q.$('pnin').hidden,false);assert.equal(q.w.VoiceLoud.pn.plan,null,'prima si accetta');
+  q.click('pnyes');assert.equal(q.w.VoiceLoud.pn.plan.t,'leggera');assert.equal(q.w.VoiceLoud.vt.own.R.alta.n,65);assert.match(q.text('pnres'),/Alla fine delle 8 settimane/,'il test ricevuto non vale come nuovo');assert.equal(q.w.localStorage.getItem('vl-pianoin'),null);done(q);
+  const o=pnOwn('forte'),r=await open({storage:o});r.w.location.hash=h;r.w.dispatchEvent(new r.w.Event('hashchange'));await r.wait(50);r.click('pnyes');assert.equal(r.w.localStorage.getItem('vl-voce'),o['vl-voce'],'il test di chi lo ha già resta');done(r)});
+
+test('piano: un link rovinato o con valori inventati non entra nell\'app',async()=>{
+  const p=await open(),N=p.w.VoiceLoud.pn,e=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),ok={w:8,g:4,t:'forte',sx:'m',y:0,ob:'',R:pnR('forte')};assert.ok(N.parse(e(ok)));
+  for(const x of[{...ok,w:400},{...ok,t:'__proto__'},{...ok,R:null},{...ok,R:{...ok.R,bassa:{n:'<img src=x>'}}},{...ok,R:{...ok.R,fiato:{t:9}}},5,null])assert.equal(N.parse(e(x)),null,JSON.stringify(x).slice(0,60));
+  const z=N.parse(e({...ok,ob:'<img src=x onerror=1>',R:{...ok.R,eco:{c:'<b>',ok:2,b:0},altro:{n:1}}}));assert.equal(z.R.eco,undefined);assert.equal(z.R.altro,undefined);
+  p.w.location.hash='#piano=abc';p.w.dispatchEvent(new p.w.Event('hashchange'));await p.wait(50);assert.match(p.text('pnmsg'),/non è valido/);assert.equal(p.$('pnin').hidden,true);done(p)});
+
+test('piano: la stampa apre tutte le settimane e poi le richiude',async()=>{
+  const p=await open({storage:pnOwn('bilanciata')});p.click('pnmk');let n=0;p.w.print=()=>{n=p.d.querySelectorAll('.pnw[open]').length;assert.ok(p.d.documentElement.classList.contains('pnp'))};p.click('pnpr');assert.equal(n,8);p.w.dispatchEvent(new p.w.Event('afterprint'));assert.equal(p.d.querySelectorAll('.pnw[open]').length,1);assert.ok(!p.d.documentElement.classList.contains('pnp'));
+  p.click('pnedit');assert.equal(p.$('pnnew').hidden,false);assert.ok(p.w.VoiceLoud.pn.plan,'il piano resta finché non se ne crea uno nuovo');p.click('pnback');assert.equal(p.$('pnnew').hidden,true);done(p)});
 
 // --- Respiro ---
 // Soffio finto: rumore acuto (una "s"), eventualmente con il volume che cala di drop dB o con una voce sotto (una "z").

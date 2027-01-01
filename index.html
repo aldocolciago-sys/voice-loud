@@ -145,7 +145,7 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button{flex:1 0 auto;justify-content:center;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--mut);border:1px solid transparent;border-radius:22px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 main>section[data-tab]:not([data-tab~=all]){display:none}
-main[data-tab=live]>section[data-tab~=live],main[data-tab=test]>section[data-tab~=test],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione],main[data-tab=conf]>section[data-tab~=conf],main[data-tab=resp]>section[data-tab~=resp]{display:block}
+main[data-tab=live]>section[data-tab~=live],main[data-tab=test]>section[data-tab~=test],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione],main[data-tab=conf]>section[data-tab~=conf],main[data-tab=resp]>section[data-tab~=resp],main[data-tab=piano]>section[data-tab~=piano]{display:block}
 main[data-area=lezioni]>:is(#comp,#wu,#path),main[data-area=lezioni] .own{display:none!important}
 /* due porte: schermata iniziale, elenco di ogni porta, attività. Ciano = canto io, corallo = canta un allievo */
 html[data-area=studio]{--ac:light-dark(#0b7d99,#35c6e6);--tint:#0d3a46}html[data-area=lezioni]{--ac:light-dark(#c2411f,#ff7a5c);--tint:#5a2519}
@@ -192,7 +192,7 @@ html:not(.vl-lock) body{display:grid;grid-template-columns:320px minmax(0,1fr);g
 #home,#menu{grid-column:1/-1}#home{padding-top:8vh}.doors{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.doors .door{min-height:240px}
 .hero>.top{margin:-16px -18px 0;padding:10px 18px}
 .hero{grid-row:1/-1;grid-column:1;position:sticky;top:0;align-self:start;height:var(--vh);overflow-y:auto;padding:16px 18px}
-.tabs{grid-column:2;padding:8px 18px}.tabs button{flex:0 0 auto;padding:0 18px}html[data-les] .tabs button{padding:0 8px}html[data-les] .tabs{padding-left:12px;padding-right:12px}
+.tabs{grid-column:2;padding:8px 18px}.tabs button{flex:0 0 auto;padding:0 18px}html[data-les] .tabs button{padding:0 5px}html[data-les] .tabs{gap:2px;padding-left:12px;padding-right:12px}
 #dock>*{max-width:1100px}#histp{left:320px}
 main{grid-column:2;grid-row:2;padding:14px 18px 24px;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;align-items:start;align-content:start}
 main>section{border:1px solid var(--line);border-radius:12px;padding:12px 14px}main>section>h2{margin-top:0}
@@ -247,6 +247,16 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 @media(min-width:900px){.vtg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.vtq{align-content:start}}
 #vtres ul{margin:4px 0;padding-left:20px;font-size:15px}
 
+/* Piano di lavoro */
+@media(max-width:1199px){html:has(main[data-tab=piano]) .hero>:is(.note,.meter,.volr,.mode){display:none}html:has(main[data-tab=piano]) .hero{padding-bottom:0}}
+#pnsec h3{font-size:20px;margin:26px 0 8px}#pnsec h4{font-size:16px;margin:16px 0 2px}#pnsec textarea{width:100%;font:16px "Hanken Grotesk",sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#pnsec .teach{margin-top:10px}
+#pnout>p,#pnout li,.pnw>p{font-size:16px;max-width:70ch}.pnprt{display:none}.pnnow{padding:14px;border-radius:12px;background:var(--card)}.pnnow>b{display:block;font-size:22px;line-height:1.25}.pnnow p{margin:4px 0}.pnnow .plain{background:var(--bg)!important}.pnnow [aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+.pnbal{position:relative;height:12px;border-radius:6px;margin:12px 0 4px;background:linear-gradient(90deg,var(--yel),var(--cyan),var(--coral))}.pnbal i{position:absolute;top:-5px;width:8px;height:22px;margin-left:-4px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}.pnax{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:8px}
+.pnph{display:flex;gap:4px;margin-bottom:10px}.pnph div{min-width:78px;padding:8px;border-radius:8px;background:var(--card);border-top:4px solid var(--line)}.pnph .on{border-color:var(--coral)}.pnph .ok{border-color:var(--cyan)}.pnph b,.pnph small{display:block;font-size:14px}@media(max-width:600px){.pnph div{flex:1 1 0!important;min-width:0;padding:8px 5px}.pnph b{font-size:13px}}
+#pnsec .vtq p{grid-column:1/-1}#pnsec .vtq button{grid-row:1}#pnst .vtq{display:block}#pnsec .vtq .rip{display:inline}
+#pnsec details.pnw{border-top:1px solid var(--line);padding:4px 0}.pnw>summary{padding:10px 0;cursor:pointer;font-size:17px;line-height:1.35;min-height:44px}.pnw>summary small{display:block;color:var(--mut);font-size:14px;font-weight:400;margin-top:2px}.pnw em{font-style:normal;font-weight:600}.pnw .vtq p b{color:var(--ink);font-weight:600}.pnw .vtq i{font-style:normal;display:block;margin-top:2px}.pngo{padding:12px;border-radius:10px;background:var(--card)}
+.pnt{width:100%;border-collapse:collapse;font-size:15px}.pnt th,.pnt td{text-align:left;vertical-align:top;padding:8px 6px 8px 0;border-top:1px solid var(--line)}.pnt th{color:var(--mut);font-weight:600;border:0}
+@media print{html.pnp{color-scheme:light!important;--bg:#fff;--ink:#111;--mut:#444;--line:#ccc;--card:#f4f5f7}html.pnp body>*:not(main),html.pnp main>section:not(#pnsec),html.pnp .np{display:none!important}html.pnp main{display:block;margin:0;padding:0}html.pnp .pnprt{display:block;font-size:22px;font-weight:800}html.pnp .vtq,html.pnp tr,html.pnp .vtty,html.pnp .pngo{break-inside:avoid}html.pnp h3,html.pnp h4,html.pnp summary{break-after:avoid}html.pnp #pnsec .rip{display:none}html.pnp :is(.vtq,.pnw p,.pnw>summary,#pnout>p,#pnout li,.pnt,.pnw h4){font-size:10.5pt!important;line-height:1.35;max-width:none!important}html.pnp .vtq{padding:4px 0}html.pnp :is(.pnw p,.pngo,.pnw h4){margin:4px 0}html.pnp #pnsec{border:0;padding:0}html.pnp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* Respiro */
 @media(max-width:1199px){html:has(main[data-tab=resp]) .hero>:is(.note,.meter,.volr,.mode){display:none}html:has(main[data-tab=resp]) .hero{padding-bottom:0}}
 #respsec:has(#rsrun:not([hidden]))>:not(h2,#rsrun,#rsmsg){display:none}#rsrun{margin-top:12px;padding:14px;border-radius:12px;background:var(--card)}#rsrun h3{font-size:20px;margin:2px 0 4px}#rsrun p{margin:0}#rsrun .plain{background:var(--bg)!important}#rsd{font-size:16px}
@@ -327,6 +337,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <div id="m-al" class="acts">
     <button class="act" data-act="canta"><span><b>Canta</b><small>Nota, timbro, anatomia, armoniche</small></span></button>
     <button class="act" data-act="allena"><span><b>Esercizi</b><small id="mex">Riscaldamento, scale, percorso</small></span></button>
+    <button class="act" data-act="piano"><span><b>Piano di lavoro</b><small id="mpn"></small></span></button>
     <button class="act" data-act="resp"><span><b>Respiro</b><small id="mrs"></small></span></button>
     <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase, guarda i movimenti da manuale</small></span></button>
     <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
@@ -345,7 +356,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   </div>
   <div id="m-st" hidden>
     <button id="lgo" class="go">Inizia lezione</button>
-    <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="srs"><span><b>Respiro</b><small id="srsx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
+    <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="spn"><span><b>Piano di lavoro</b><small id="spnx"></small></span></button><button class="act" id="srs"><span><b>Respiro</b><small id="srsx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
     <div id="simp"><label class="file">Importa audio o video<input type="file" id="sfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"></label><p class="sample">Per una registrazione mandata dall'allievo. Di un video si tiene solo l'audio.</p></div>
     <div id="lpast"></div>
   </div>
@@ -375,6 +386,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <button role="tab" id="tab-conf" data-t="conf">Confronto</button>
   <button role="tab" id="tab-test" data-t="test">Voice test</button>
   <button role="tab" id="tab-resp" data-t="resp">Respiro</button>
+  <button role="tab" id="tab-piano" data-t="piano">Piano</button>
 </div></nav>
 <main id="main" data-area="studio" data-tab="live">
   <section data-tab="lezione" class="wide" id="les">
@@ -412,6 +424,23 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
       <div class="teach"><button id="vtgo">Inizia</button><button id="vtdone">Ho finito</button><button id="vtskip" class="plain">Salta</button><button id="vtstop" class="plain">Interrompi</button></div>
     </div>
     <div id="vtres"></div>
+  </section>
+  <section data-tab="piano" class="wide" id="pnsec">
+    <h2 class="np">Piano di lavoro</h2>
+    <p class="sample np" id="pnwho"></p>
+    <div id="pnin" class="vtty np" hidden><p id="pnint"></p><div class="teach"><button id="pnyes">Usa questo piano</button><button id="pnno" class="plain">Non mi serve</button></div></div>
+    <p class="flag np" id="pnmsg" aria-live="polite"></p>
+    <div id="pnnew" class="np">
+      <p class="h">Dal Voice test nasce un percorso a settimane: com'è la voce oggi, respirazione, vocalizzi sulle note giuste e traguardi da verificare alla fine.</p>
+      <p id="pnneed"></p>
+      <button id="pntest" hidden>Apri il Voice test</button>
+      <div id="pnform">
+        <div class="teach"><select id="pnt" aria-label="Tipo di voce"></select><select id="pnw" aria-label="Durata del piano"></select><select id="png" aria-label="Giorni a settimana"></select></div>
+        <label for="pnob" class="sample">Obiettivo o brano (facoltativo, senza nomi di persone)</label><textarea id="pnob" rows="2" maxlength="300" placeholder="Per esempio: cantare il ritornello senza stringere la gola"></textarea>
+        <div class="teach"><button id="pnmk">Crea il piano</button><button id="pnback" class="plain" hidden>Torna al piano di prima</button></div>
+      </div>
+    </div>
+    <div id="pnout"></div>
   </section>
   <section data-tab="resp" class="wide" id="respsec">
     <h2>Respiro</h2>
@@ -798,7 +827,8 @@ let rid=null,recDone=null,recOk=()=>{}; // rid: registrazione di una lezione
 let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
 function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
 function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>res(null)}catch(e){res(null)}})}
-const rsHook={halt(){},draw(){}}; // Respiro: halt ferma l'esercizio in corso, draw ridisegna i progressi di chi canta adesso
+const rsHook={halt(){},draw(){},start(){},secs(){return 0},get(){}}; // Respiro: halt ferma l'esercizio in corso, draw ridisegna i progressi di chi canta adesso
+const pnHook={draw(){}}; // Piano di lavoro: ridisegna quando cambiano il Voice test o chi canta
 const anHook={open(){},close(){}}; // Analisi completa: open(registrazione), close chiude la scheda e ferma il calcolo
 const mem=[],cfHook={recs(){},who(){}}; // cfHook: avvisa il confronto quando cambiano le registrazioni o chi canta
 let AL={v:1,al:[],les:[]};try{const o=JSON.parse(localStorage.getItem('vl-allievi')||'null');if(o&&Array.isArray(o.al)&&Array.isArray(o.les))AL=o}catch(e){}
@@ -1245,7 +1275,7 @@ function xopts(){$('xsel').innerHTML=Object.entries(EXS).map(([k,v])=>`<option v
 function xinfo(){if(X&&X.phase!=='fine')return;const p=plan(xo.k,xo.st,SPD[xo.spd][1],xo.drone),top=xo.up?Math.max(p.hi,Math.min(p.hi+7,xTop())):p.hi;
   let t=`Note da ${nname(p.st)} a ${nname(p.hi)}`+(xo.up&&top>p.hi?`, poi salendo fino a ${nname(top)}`:'')+'.';
   const vr=vRange(vp());
-  if(vr){if(p.hi>vr[1])t+=` Attenzione: ${nname(p.hi)} è sopra l'estensione misurata nel Voice test (${nname(vr[0])}–${nname(vr[1])}). Scegli una partenza più bassa.`;else if(p.st<vr[0])t+=` Attenzione: ${nname(p.st)} è sotto la nota più bassa del Voice test (${nname(vr[0])}). Scegli una partenza più alta.`}
+  if(vr){if(p.hi>(p.glide&&vp().R.leggera?Math.max(vr[1],vp().R.leggera.n):vr[1]))t+=` Attenzione: ${nname(p.hi)} è sopra l'estensione misurata nel Voice test (${nname(vr[0])}–${nname(vr[1])}). Scegli una partenza più bassa.`;else if(p.st<vr[0])t+=` Attenzione: ${nname(p.st)} è sotto la nota più bassa del Voice test (${nname(vr[0])}). Scegli una partenza più alta.`}
   else if(altrui()||HW);else if(p.hi>BAR[1]||p.st<BAR[0]-5)t+=` ${nname(p.hi>BAR[1]?p.hi:p.st)} è fuori dalla zona di partenza dell'app (${nname(BAR[0])}–${nname(BAR[1])}): fai il Voice test per usare la tua estensione.`;
   if(p.eco)t+=!xo.ref?' Senza nota di riferimento: canti a memoria.':xo.drone?` La nota suona mentre canti (${String(p.sing).replace('.',',')} s a nota): usa le cuffie, altrimenti il microfono sente il telefono invece della tua voce.`:` Per ogni nota ascolti 1 secondo, poi la canti per ${String(p.sing).replace('.',',')} secondi e vedi subito in alto se sei calante o crescente.`;
   $('xinfo').textContent=t}
@@ -1733,14 +1763,24 @@ function vtSay(k,r,p){
   return[(1+r.ar+r.sq)+' colori su 3 ben distinti',r.ar&&r.sq?'Sai cambiare suono sulla stessa nota.':!r.ar&&!r.sq?'I tre suoni si somigliano: esagera, anche se sembra buffo.':r.ar?'L\'aria si sente, lo squillo ancora poco.':'Lo squillo si sente, la voce con aria è ancora simile a quella normale.']}
 function vtTips(R){const L=[];if(R.eco&&R.eco.c>25)L.push('Orecchio: esercizio "Intonazione: ascolta e ripeti".');if(R.fiato&&R.fiato.t<12)L.push('Fiato: "L\'espirazione lunga" e "La S lunga", in Respiro.');if(R.fiato&&R.fiato.st>35)L.push('Nota ferma: note lunghe guardando l\'ago in alto.');
   if(R.pas&&R.pas.n)L.push('Passaggio: "Sirena d\'ottava" lenta attraverso '+nname(R.pas.n)+'.');if(R.col&&!R.col.sq)L.push('Squillo: "Twang leggero" del riscaldamento.');if(R.onda&&R.onda.db<10)L.push('Dinamica: ripeti "L\'onda" piano, senza spingere.');return L.slice(0,3)}
-const vtTrait=f=>{const t=cl((f.sf+26)/16,0,1);return[f.h<4?'piena':f.h>9?'leggera':'equilibrata',ringLv(t)==='presente'?'con un po\' di squillo':ringLv(t),f.cl<.8?'con aria':'pulita'].join(', ')};
-function vtShow(){rsHook.draw();const p=vp(),a=altrui(),id=vtWid(),run=!!vtr;$('vtwho').textContent=a?(id?'Canta: '+vtStu().n+'. Il risultato resta nella sua scheda, separato dal tuo.':'Scegli prima un allievo dall\'elenco di Insegno.'):'Il risultato resta in questo browser e adatta l\'app alla tua voce.';
+// Voce forte, bilanciata o leggera: somma di segnali tra -1 (leggera) e +1 (forte), ognuno col suo peso. Servono nota più bassa, più alta e candela.
+// Soglie del timbro (H1–H2 e energia 2–4 kHz) scelte sulle 12 scale piene, belting e soffiate di esempi/: dal solo H1–H2 piene e soffiate si mescolano.
+// Gli altri segnali vengono dalla pratica didattica (chi spinge salendo, chi non trova la voce leggera) e non sono verificati su allievi veri.
+function vPeso(p){const R=p&&p.R;if(!R||!R.fiato||!R.alta||!R.bassa)return null;const L=[],add=(v,w,t)=>L.push([cl(v,-1,1),w,t]),F=R.fiato,t=(cl((F.sf+17)/6,-1,1)+cl((-2.5-F.h)/5,-1,1))/2;
+  add(t,2,t>=.25?'Sulla nota comoda il suono è ricco e deciso.':t<=-.25?'Sulla nota comoda il suono è morbido, con poche armoniche alte.':'Sulla nota comoda il suono non è né pesante né leggero.');
+  if(F.cl<.8)add(-1,1,'Nella nota tenuta si sente aria.');if(R.alta.str!=null)add(1,1.5,'Salendo in voce piena compare la spinta da '+nname(R.alta.str)+'.');
+  if(R.leggera){const g=R.leggera.n-R.alta.n;if(g<=2)add(.6,1,'La voce leggera non sale oltre la voce piena.');else if(g>=8&&R.alta.n-R.bassa.n<17)add(-.7,1,'La voce piena si ferma presto, mentre la voce leggera sale ancora di '+g+' semitoni.')}
+  if(R.onda&&R.onda.dr>=25)add(.8,.5,'Quando il volume cresce la nota sale: segno di spinta.');
+  const s=L.reduce((a,x)=>a+x[0]*x[1],0)/L.reduce((a,x)=>a+x[1],0),k=p.young?'bilanciata':s>=.35?'forte':s<=-.35?'leggera':'bilanciata';
+  return{k,s,L,sure:!(L.some(x=>x[0]>=.4)&&L.some(x=>x[0]<=-.4))}}
+const vtTrait=(f,p)=>{const t=cl((f.sf+26)/16,0,1),z=vPeso(p);return[...(z&&!p.young?[z.k]:[]),ringLv(t)==='presente'?'con un po\' di squillo':ringLv(t),f.cl<.8?'con aria':'pulita'].join(', ')};
+function vtShow(){rsHook.draw();pnHook.draw();const p=vp(),a=altrui(),id=vtWid(),run=!!vtr;$('vtwho').textContent=a?(id?'Canta: '+vtStu().n+'. Il risultato resta nella sua scheda, separato dal tuo.':'Scegli prima un allievo dall\'elenco di Insegno.'):'Il risultato resta in questo browser e adatta l\'app alla tua voce.';
   $('vtsex').value=p?p.sex:'';$('vtyoung').checked=!!(p&&p.young);['vtsex','vtyoung','vtall','vtest'].forEach(i=>$(i).disabled=run||!id);
   if(!p||!Object.keys(p.R).length){$('vtres').innerHTML='';return}
   const R=p.R,r=vRange(p),T=vType(p),nm=k=>VTY[k][0];let h='';
   if(R.bassa&&R.alta){const close=T&&T[0][1]<.65,w=R.leggera?Math.max(R.leggera.n,R.alta.n):R.alta.n;
     h+=`<div class="vtty"><p class="sample">Tipo di voce più probabile</p><b id="vttype">${p.young?'Ancora presto per dirlo':!T?'Non ancora chiaro':close?'Tra '+nm(T[0][0])+' e '+nm(T[1][0]):nm(T[0][0])}</b><p>${p.young?'La voce sta ancora cambiando: guarda solo l\'estensione, che è utile da subito.':!T?'L\'estensione misurata è troppo piccola. Rifai la nota più bassa e la più alta a voce calda.':
-      `Lo ricavo dalla nota più bassa (${nname(R.bassa.n)}), dalla più alta (${nname(R.alta.n)}${p.sex!=='m'&&w>R.alta.n?', leggera '+nname(w):''})${p.sex!=='f'&&R.pas&&R.pas.n?' e dallo stacco dei registri ('+nname(R.pas.n)+')':''}. È un'ipotesi: chi inizia di solito guadagna note, e il tipo vero lo conferma un insegnante ascoltando timbro e zona comoda.`}</p>${R.fiato?`<p>Voce ${vtTrait(R.fiato)}.</p>`:''}</div>`;
+      `Lo ricavo dalla nota più bassa (${nname(R.bassa.n)}), dalla più alta (${nname(R.alta.n)}${p.sex!=='m'&&w>R.alta.n?', leggera '+nname(w):''})${p.sex!=='f'&&R.pas&&R.pas.n?' e dallo stacco dei registri ('+nname(R.pas.n)+')':''}. È un'ipotesi: chi inizia di solito guadagna note, e il tipo vero lo conferma un insegnante ascoltando timbro e zona comoda.`}</p>${R.fiato?`<p>Voce ${vtTrait(R.fiato,p)}.</p>`:''}</div>`;
     const ts=p.young?[]:Object.keys(VTY).filter(k=>p.sex==='x'||VTY[k][1]===p.sex),A=Math.min(R.bassa.n,p.sex==='f'?50:38)-2,B=Math.max(w,p.sex==='m'?74:86)+2,X0=m=>(m-A)/(B-A)*100,bar=(a,b,c)=>`<i class="${c||''}" style="left:${X0(a)}%;width:${X0(b)-X0(a)}%"></i>`;
     let ax='';for(let m=Math.ceil(A/12)*12;m<B;m+=12)ax+=`<em style="left:${cl(X0(m),4,96)}%">${nname(m)}</em>`;
     h+=`<h3>Estensione: ${nname(R.bassa.n)}–${nname(R.alta.n)}${w>R.alta.n?', fino a '+nname(w)+' in voce leggera':''} (${w-R.bassa.n} semitoni)</h3><div class="vtr tu"><span>Misurata</span><div>${w>R.alta.n?bar(Math.max(R.bassa.n,R.alta.n-1),w,'lg'):''}${bar(R.bassa.n,Math.max(R.bassa.n,R.alta.n))}</div></div>`+
@@ -1749,8 +1789,8 @@ function vtShow(){rsHook.draw();const p=vp(),a=altrui(),id=vtWid(),run=!!vtr;$('
     if(r)h+=`<h3>Cosa ho adattato</h3><p class="sample" id="vtad">${a?`Nuovi compiti e riferimenti degli esercizi: partenza consigliata ${nname(vStart(p))}, limite ${nname(r[1])}. Anche l'altezza della laringe usa la voce dell'allievo.`:`Esercizi: partenza consigliata ${nname(vStart(p))}, limite ${nname(r[1])}. Riscaldamento e defaticamento: note spostate di ${vShift(p)>0?'+':''}${vShift(p)} semitoni. Percorso: note alte da ${nname(vNote(0))} e ${nname(vNote(1))}. Storico e altezza della laringe usano la tua voce.`}</p>`}
   const tips=vtTips(R);if(tips.length)h+='<h3>Su cosa lavorare</h3><ul>'+tips.map(t=>`<li>${t}</li>`).join('')+'</ul>';
   for(const g in VTG)h+=`<h3>${VTG[g]}</h3><div class="vtg">`+VTS.filter(s=>s.g===g).map(s=>{const x=R[s.k],y=x?vtSay(s.k,x,p):['da fare',''];return`<div class="vtq" data-k="${s.k}"><span>${s.n}: <b>${y[0]}</b></span><button class="plain" data-v="${s.k}"${run?' disabled':''} aria-label="${x?'Rifai':'Fai'}: ${esc(s.n)}">${x?'Rifai':'Fai'}</button><p>${y[1]}</p></div>`}).join('')+'</div>';
-  $('vtres').innerHTML=h+`<div class="teach"><button class="plain" id="vtclr"${run?' disabled':''}>Cancella il Voice test</button></div>`}
-$('vtres').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){vtStart(VTS.filter(s=>s.k===b.dataset.v));return}
+  $('vtres').innerHTML=h+`<div class="teach"><button id="vtpn"${run?' disabled':''}>Piano di lavoro</button><button class="plain" id="vtclr"${run?' disabled':''}>Cancella il Voice test</button></div>`}
+$('vtres').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='vtpn'){setTab('piano',true);window.scrollTo(0,0);return}if(b.dataset.v){vtStart(VTS.filter(s=>s.k===b.dataset.v));return}
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella i risultati';return}
   if(altrui()){delete vtStu().vt;lSave()}else{VPR=null;try{localStorage.removeItem('vl-voce')}catch(x){}}vtMsg('Voice test cancellato: l\'app torna ai valori di partenza.');vtApply();vtShow()};
 function vtDraw(){const v=vtr;$('vtrun').hidden=!v;if(!v)return;const st=v.q[v.i],va=v.ph==='va',fatto=v.ph==='fatto';
@@ -1769,7 +1809,7 @@ const TKEY={studio:'vl-tab',lezioni:'vl-tab-lez'},THOME={studio:'live',lezioni:'
 // Ogni area ha le sue tab: Lezione esiste solo in Lezioni; le altre servono in tutte e due.
 function tabHas(t){return(t!=='lezione'||area==='lezioni')&&!!document.querySelector('main>section[data-tab~="'+t+'"]')}
 function tabSaved(){try{return localStorage.getItem(TKEY[area])}catch(e){return null}}
-const CANTA=['live','qualita','corpo','armo'],ANOM={allena:'Esercizi',conf:'Confronto',test:'Voice test',resp:'Respiro'};
+const CANTA=['live','qualita','corpo','armo'],ANOM={allena:'Esercizi',conf:'Confronto',test:'Voice test',resp:'Respiro',piano:'Piano di lavoro'};
 let scr='home',ltools=false,fromProg=false,canta='live';
 // In Mi alleno si scelgono solo le quattro viste di Canta; in lezione gli altri strumenti compaiono a richiesta.
 const tabVis=t=>area==='studio'?CANTA.includes(curTab)&&CANTA.includes(t):!!LES&&ltools&&tabHas(t);
@@ -1795,22 +1835,22 @@ function hist0(rep,from){const o={s:scr,a:area,t:curTab,al:$('lsel').value,from:
 function quit(){if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();stop();if(P)$('pbclose').onclick();if(cfHook.quit)cfHook.quit();if(VoiceLoud.dx.playing)$('dxplay').onclick()}
 function show(s){if(LES)s='act';if(s==='stu'&&!vtStu())s='menu';if(scr==='act'&&s!=='act'){quit();S.m=null;$('nn').textContent='–';$('nn').className='off';$('nit').textContent='Canta una nota';$('hz').textContent='— Hz'}if(s!==scr){msg('');lmsg('')}histShow(false);anHook.close();$('anlast').hidden=true;if(s!=='act'){LV0=null;$('lview').hidden=true}scr=s;if(s==='stu')lPast();menus();head();window.scrollTo(0,0)}
 function go(s){if(s===scr){show(s);hist0(true);return}const from=scr;show(s);hist0(false,from)}
-function up(){if(LES){lmsg('Termina la lezione prima di uscire.');return}const p=UP[area][scr],b=(history.state||{}).from===p;if(!p)return;show(p);if(b)history.back();else hist0(true)}
+function up(){if(LES){lmsg('Termina la lezione prima di uscire.');return}const p=UP[area][scr],b=(history.state||{}).from===p;if(!p)return;if(scr==='act'&&(history.state||{}).from==='piano'&&curTab!=='piano'){history.back();return}show(p);if(b)history.back();else hist0(true)}
 const act=t=>{setTab(t,true);go('act')};
 function prog(){setTab(canta,true);go('act');histShow(true);fromProg=true;head()}
 window.addEventListener('popstate',e=>{const o=e.state;if(!o||!o.s)return;if(LES){hist0(false,'stu');lmsg('Termina la lezione prima di uscire.');return}
   if(o.a!==area&&!setArea(o.a)){show('home');return}if(o.a==='lezioni'&&AL.al.some(a=>a.id==o.al)&&$('lsel').value!=o.al){$('lsel').value=o.al;$('lsel').onchange()}
-  if(o.s==='act'&&o.a==='lezioni'&&o.t==='lezione'&&!LV0)o.s='stu';if(o.s==='act')setTab(o.t);show(o.s);hist0(true)});
+  if(o.s==='act'&&o.a==='lezioni'&&o.t==='lezione'&&!LV0)o.s='stu';if(o.s==='act'){if(scr==='act'&&o.t==='piano')quit();setTab(o.t)}show(o.s);hist0(true)});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-up]'))up()});
 $('areas').onclick=e=>{const b=e.target.closest('[data-ar]');if(b&&setArea(b.dataset.ar))go('menu')};
 $('m-al').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;k==='prog'?prog():act(k==='canta'?canta:k)};
 $('hcomp').onclick=()=>{setArea('studio');act('allena')};$('hbk').onclick=()=>{setArea('studio');go('menu');prog();const b=$('bksec');b.scrollIntoView&&b.scrollIntoView()};
 $('ltools').onclick=()=>{ltools=!ltools;if(!ltools&&curTab!=='lezione')setTab('lezione',true);else head()};
 $('lstud').onclick=e=>{const b=e.target.closest('[data-al]');if(!b)return;$('lsel').value=b.dataset.al;$('lsel').onchange();go('stu')};
-$('svt').onclick=()=>act('test');$('srs').onclick=()=>act('resp');$('shw').onclick=()=>{const l=lLast(l=>l.hw.g||l.hw.x.length)||lLast();if(l){lOpen(l);act('lezione')}};
+$('svt').onclick=()=>act('test');$('srs').onclick=()=>act('resp');$('spn').onclick=()=>act('piano');$('shw').onclick=()=>{const l=lLast(l=>l.hw.g||l.hw.x.length)||lLast();if(l){lOpen(l);act('lezione')}};
 const vtn=k=>VTY[k][0],vtLine=p=>{const R=vRange(p),T=R&&vType(p);return p&&R?(p.young?'Voce in crescita':T?(T[0][1]<.65?'Tra '+vtn(T[0][0])+' e '+vtn(T[1][0]):vtn(T[0][0])):'Estensione')+', da '+nname(Math.round(R[0]))+' a '+nname(Math.round(R[1])):'Estensione e tipo di voce, da fare'};
 const lLast=f=>AL.les.filter(l=>l.al==$('lsel').value&&(!f||f(l))).sort((a,b)=>b.id-a.id)[0];
-function menus(){rsHook.draw();$('m-al').hidden=area!=='studio';$('m-in').hidden=area!=='lezioni'||scr==='stu';$('m-st').hidden=area!=='lezioni'||scr!=='stu';
+function menus(){rsHook.draw();pnHook.draw();$('m-al').hidden=area!=='studio';$('m-in').hidden=area!=='lezioni'||scr==='stu';$('m-st').hidden=area!=='lezioni'||scr!=='stu';
   $('hcomp').hidden=!HW;if(HW)$('hcg').textContent=HW.g||HW.x.length+(HW.x.length===1?' esercizio':' esercizi');$('mex').textContent=(HW?'I tuoi compiti, r':'R')+'iscaldamento, scale, percorso';$('mvt').textContent=vtLine(VPR);
   $('lstud').innerHTML=AL.al.map(a=>{const L=AL.les.filter(l=>l.al===a.id).map(l=>l.id);return`<button class="act" data-al="${a.id}"><span><b>${esc(a.n)}</b><small>${L.length?'Ultima lezione '+fdate(new Date(Math.max(...L))):'Ancora nessuna lezione'}</small></span></button>`}).join('')||'<p class="empty">Aggiungi il primo allievo per cominciare.</p>';
   const a=vtStu();if(!a)return;const l=lLast(l=>l.hw.g||l.hw.x.length),n=l?l.hw.x.length:0;$('svtx').textContent=vtLine(a.vt);$('shw').hidden=!lLast();
@@ -1948,7 +1988,7 @@ $('notaz').addEventListener('change',()=>{lSel();if(LV0)lOpen(LV0);hwShow()});
 window.addEventListener('hashchange',hwHash);setInterval(()=>{if(LES)lBar()},300);
 lSel();vtShow();hwShow();show('home');hist0(true);hwHash();
 requestAnimationFrame(loop);
-window.VoiceLoud={AU,audioOf,mp4Audio,recExt,vt:{CFG:CFGV,STEPS:VTS,type:vType,brk:vtBreak,calc:vtCalc,start:vStart,note:vNote,base:baseV,get run(){return vtr},get prof(){return vp()},get own(){return VPR}},S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,setArea,get area(){return area},get tab(){return curTab},histShow,go,up,set areaOk(f){areaOk=f;if(!f(area)&&!LES){setArea('studio');show('home')}},get scr(){return scr},lez:{from:lezFrom,has:u=>AL.al.some(a=>a.uid===u),phrase,meas,diff,hwText,hwParse,wavOf,get les(){return LES},get al(){return AL},get hw(){return HW}}};
+window.VoiceLoud={AU,audioOf,mp4Audio,recExt,vt:{weight:vPeso,CFG:CFGV,STEPS:VTS,type:vType,brk:vtBreak,calc:vtCalc,start:vStart,note:vNote,base:baseV,get run(){return vtr},get prof(){return vp()},get own(){return VPR}},S,TS,SES,yin,lpc,EXS,plan,tsum,hFlush,hRender,setClock(f){clock=f},get days(){return days},get player(){return P},get trk(){return trk},get ex(){return X},get guide(){return guide},get train(){return train},get sr(){return sr},CFG,LV,get path(){return PS},get pt(){return PT},get wu(){return W},get lim(){return LIM},aw,get dbcal(){return dbcal},get dbm(){return DBM},get vref(){return vref},get rm(){return RM},REFC,REFM,rules,VIBC,vibOf,setTab,setArea,get area(){return area},get tab(){return curTab},histShow,go,up,set areaOk(f){areaOk=f;if(!f(area)&&!LES){setArea('studio');show('home')}},get scr(){return scr},lez:{from:lezFrom,has:u=>AL.al.some(a=>a.uid===u),phrase,meas,diff,hwText,hwParse,wavOf,get les(){return LES},get al(){return AL},get hw(){return HW}}};
 // --- scomposizione: armoniche e formanti di un tratto della registrazione, da ascoltare da sole o insieme ---
 (()=>{
 const KMAX=40,FMAX=5000,SEG=20,mel=f=>Math.log(1+f/250),imel=m=>250*(Math.exp(m)-1);
@@ -2499,8 +2539,182 @@ function draw(){const a=altrui(),st=a?vtStu():null,L=logs(),busy=!!run,no=a&&!st
   $('rsres').innerHTML=h}
 let hud=0;(function tick(){requestAnimationFrame(tick);const v=run;if(!v||v.ph!=='va')return;const t=performance.now();if(v.who!==vtWid()){halt('Esercizio interrotto: è cambiato chi canta.');return}
   if(!v.q[v.i].mis){guided(t);return}mis(t);if(run===v&&v.ph==='va'&&t-hud>60){hud=t;misHud()}})();
-rsHook.halt=halt;rsHook.draw=draw;body(0);draw();
+rsHook.halt=halt;rsHook.draw=draw;rsHook.get=k=>RSX.find(x=>x.k===k);rsHook.secs=(k,l)=>rsHook.get(k).plan(l).reduce((a,f)=>a+f.n,0);
+// Dal piano di lavoro: la durata vale per questa volta, la scelta salvata non cambia.
+rsHook.start=(k,l)=>{opt.lv=l;$('rslv').value=l;start([rsHook.get(k)])};body(0);draw();
 window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return logs()}};
+})();
+
+// --- Piano di lavoro: dal Voice test a un percorso di settimane, con respiro, vocalizzi e traguardi ---
+// Un piano per il proprietario ('vl-piano') e uno per ogni allievo (campo pn dell'allievo). Si salva solo ciò da cui nasce (risultati del test,
+// tipo di voce, durata) e il registro delle sessioni: settimane e testi li ricostruisce build, sempre uguali a parità di dati.
+// log: [{d: giorno, w: settimana, s: 0 facile, 1 giusta, 2 faticosa}]. Nel link (#piano=) viaggiano numeri e obiettivo, mai il nome.
+(function(){
+const WKS=[4,8,12],GGS=[3,4,5],PT=['forte','bilanciata','leggera'],PN={forte:'Forte',bilanciata:'Bilanciata',leggera:'Leggera'};
+// Descrizione tecnica: spessore e contatto delle corde secondo van den Berg e Zhang 2016 (simulazioni), confermate qui solo come stima dal suono.
+const PD={
+  forte:['Prevale il meccanismo pesante, quello della voce di petto: le corde vocali vibrano spesse e a ogni ciclo restano chiuse a lungo. Dà corpo e volume.','Salendo, però, il peso va lasciato poco per volta. Se resta tutto, la gola stringe, serve sempre più spinta e a un certo punto la voce si blocca o si rompe.','Imparare ad alleggerire mentre sali, senza perdere il corpo che hai già nelle note gravi.'],
+  leggera:['Prevale il meccanismo leggero, quello della voce di testa: le corde vocali vibrano sottili, si toccano per poco tempo e lasciano passare più aria. Dà morbidezza e acuti facili.','Nelle note gravi e centrali può mancare sostanza, e il fiato finisce prima perché ne esce di più.','Dare corpo alle note gravi e centrali con una chiusura più decisa, senza spingere e senza irrigidire la gola.'],
+  bilanciata:['Corpo e leggerezza sono in equilibrio: le corde vocali si chiudono bene ma riescono ad assottigliarsi quando sali.','È la base migliore da cui partire. Il rischio è fermarsi a ciò che viene facile.','Tenere l\'equilibrio su note più alte, più lunghe e a volumi diversi.']};
+const PF=['Basi','Equilibrio','Ampiezza','Canzoni'];
+const phases=w=>({4:[1,1,1,1],8:[2,3,2,1],12:[3,4,3,2]}[w]);
+// Vocalizzi. k: esercizio dell'app (EXS) che dà note e punteggio; o: distanza dalla nota di partenza; d: come si fa; p: perché; m: minuti.
+const VO={
+  cann:{n:'Sirena in cannuccia',k:'sir5',o:0,m:3,d:'Soffia la voce dentro una cannuccia, oppure fai vibrare le labbra ("brrr"). Scivola su e giù, piano. Tutta l\'aria esce dalla cannuccia, niente dal naso.',p:'Con la bocca quasi chiusa la pressione sopra le corde vocali aumenta e loro vibrano con meno sforzo.'},
+  mmm:{n:'Scala a bocca chiusa',k:'scala5',o:0,m:2,d:'"Mmm" con i denti staccati e la mascella morbida. Cerca la vibrazione su labbra e naso, a volume basso.',p:'Scalda la voce e fa sentire dove risuona, prima di aprire la bocca.'},
+  mma:{n:'Da "mmm" alla vocale',k:'scala5',o:0,m:3,d:'Una sillaba per nota: "mma, mme, mmi, mmo, mmu". La vibrazione della "m" deve restare anche nella vocale.',p:'Porta la facilità della bocca chiusa dentro le vocali che si cantano.'},
+  gu:{n:'Scala su "gu"',k:'scala5',o:2,m:3,up:1,d:'"Gu, gu, gu" con un volume da chiacchiera e le labbra morbide. Più sali, più il suono diventa piccolo: lascialo fare.',p:'La vocale stretta toglie peso alla voce mentre sali e impedisce di gridare.'},
+  sirU:{n:'Sirena d\'ottava su "u"',k:'sir8',o:0,m:3,d:'Scivola da sotto a sopra e ritorno su una "u" piccola. Passa alla voce leggera prima di sentire fatica, anche se all\'inizio si sente lo scalino.',p:'Insegna alle corde vocali ad assottigliarsi a poco a poco invece che di colpo.'},
+  lei:{n:'Scala su "lei, la"',k:'scala5',o:3,m:3,up:1,d:'Alterna "lei" e "la", una sillaba per nota, con la lingua veloce e la mascella ferma. Leggero come se parlassi.',p:'La lingua libera scioglie la gola, che in una voce forte tende a stringere.'},
+  nei:{n:'Scala su "nei"',k:'scala5',o:-2,m:3,up:1,d:'"Nei, nei, nei" con un suono sfacciato e un po\' squillante, da bambino dispettoso. Deciso, non urlato.',p:'Lo squillo aiuta le corde vocali a chiudersi bene senza spingere aria.'},
+  bab:{n:'Scala su "bab"',k:'scala5',o:-3,m:3,d:'Prima parla: "bab, bab, bab", come se chiamassi qualcuno nella stanza. Poi canta la scala con la stessa voce, senza aggiungere aria.',p:'La "b" chiude un attimo il passaggio dell\'aria e fa partire la nota con voce piena.'},
+  aaa:{n:'Arpeggio staccato su "a"',k:'arp',o:-2,m:3,d:'Una "a" breve e pulita per ogni nota, come una risata lenta. Né colpi di gola né aria prima del suono.',p:'Allena l\'attacco: le corde vocali si chiudono insieme al fiato, non dopo.'},
+  no:{n:'Arpeggio su "no"',k:'arp',o:0,m:3,up:1,d:'"No, no, no" con la stessa voce dalla prima all\'ultima nota. In alto la bocca si apre in verticale, il volume non cresce.',p:'Tiene insieme corpo e leggerezza su un\'ampiezza di un\'ottava.'},
+  ia:{n:'Scala legata "i, a"',k:'scala8',o:-1,m:3,d:'Canta la scala passando da "i" ad "a" senza staccare. Le due vocali devono avere lo stesso peso.',p:'La "i" tiene il suono raccolto, la "a" chiede di non perderlo.'},
+  ng:{n:'Sirena lenta attraverso il passaggio',k:'sir8',o:0,pas:1,spd:'lento',m:3,d:'Su "ng", come alla fine di "king". Passa piano sopra lo scalino, tante volte, a volume basso. Quando è liscia, apri su "a".',p:'Ripetere il cambio di registro piano e senza peso rende lo scalino più piccolo.'},
+  agi:{n:'Scale veloci',k:'scala5',o:1,spd:'veloce',m:3,up:1,d:'Vocale a scelta, leggera. Meglio lenta e precisa che veloce e confusa.',p:'La velocità non lascia il tempo di spingere e rende la voce agile.'},
+  ott:{n:'Scala di un\'ottava',k:'scala8',o:0,spd:'medio',m:3,d:'Su "a" o "o". Le note alte arrivano con meno volume, non con più aria.',p:'Mette in fila tutte le zone della voce in un respiro solo.'},
+  eco:{n:'Ascolta e ripeti',k:'eco5',o:0,m:3,d:'Ascolta la nota, immaginala un attimo, poi cantala. Guarda se sei sopra o sotto e correggi mentre tieni.',p:'Allena l\'orecchio a guidare la voce prima ancora di cantare.'},
+  salti:{n:'Salti da ripetere',k:'eco8',o:0,m:3,d:'Come prima, ma le note sono lontane tra loro. Pensa la nota prima di cantarla.',p:'I salti si sbagliano più delle scale: qui impari a prepararli.'},
+  ferma:{n:'Nota ferma',m:2,d:'Una nota comoda su "a", 8 secondi, cinque volte. In Canta tieni l\'ago al centro e respira tra una e l\'altra.',p:'Un fiato regolare si vede subito: la nota smette di muoversi.'},
+  onda:{n:'L\'onda del volume',m:2,d:'Su una nota comoda parti pianissimo, cresci per 4 secondi e torna pianissimo in altri 4. Cinque volte, senza che la nota salga.',p:'Insegna a cambiare volume con il fiato e non con la gola.'},
+  gne:{n:'Squillo leggero',k:'scala5',o:0,m:2,d:'"Gne, gne" squillante ma piano, come una papera. Poi la stessa scala su "e", tenendo un po\' di quello squillo.',p:'Lo squillo fa arrivare la voce lontano senza alzare il volume.'}};
+const VT={forte:['gu','sirU','lei'],leggera:['bab','nei','aaa'],bilanciata:['no','ia','sirU']};
+const FO={
+  forte:['Fiato basso, gola libera','Alleggerire mentre sali','Passare da grave ad acuto senza scalini','La voce leggera dentro le canzoni'],
+  leggera:['Fiato basso, suono pulito','Dare corpo alle note gravi e centrali','Portare il corpo più in alto','La voce piena dentro le canzoni'],
+  bilanciata:['Fiato basso, suono libero','Stessa voce su tutta la scala','Più note, più agilità','L\'equilibrio dentro le canzoni']};
+const WY={
+  0:'Prima di chiedere di più alla voce serve un\'aria che esce piano e costante, e un suono che nasce senza stringere.',
+  1:{forte:'Le corde vocali devono imparare ad assottigliarsi salendo. Si lavora piano, con vocali strette, perché con volume alto torna subito l\'abitudine di spingere.',
+    leggera:'Le corde vocali devono imparare a chiudersi meglio. Si parte dalla voce parlata, su note gravi, dove la chiusura viene più naturale.',
+    bilanciata:'L\'equilibrio c\'è già: si allena a restare uguale quando cambiano nota, vocale e volume.'},
+  2:'Ora si attraversa il punto in cui la voce cambia registro e si allarga l\'estensione di un semitono alla volta, senza forzare l\'ultima nota.',
+  3:'Un esercizio serve se cambia come canti un brano. Ogni frase difficile diventa un piccolo vocalizzo, poi tornano le parole.'};
+const TN={bassa:'Nota più bassa',alta:'Nota più alta in voce piena',leggera:'Nota più alta in voce leggera',pas:'Passaggio tra i registri',fiato:'Fiato e fermezza',onda:'Dinamica',eco:'Intonazione',col:'Controllo del timbro'};
+const SG=['Scegli un brano comodo e leggilo ad alta voce, poi canta solo la melodia a bocca chiusa.',
+  {forte:'Prendi la frase più alta del brano e cantala tutta su "gu", piano. Poi rimetti le parole con lo stesso peso.',leggera:'Prendi una frase grave del brano, dilla come se parlassi a qualcuno, poi cantala con la stessa voce.',bilanciata:'Canta una strofa su "no", poi con le parole, e controlla che il volume resti uguale.'},
+  'Canta la strofa e il ritornello di fila. Segna dove respiri e non cambiare posto.','Canta il brano intero, registralo e riascoltalo il giorno dopo nell\'Analisi.'];
+// Numeri ammessi nel link: chiunque può scriverne uno, quindi entrano solo questi campi e dentro questi limiti.
+const SP={bassa:{n:[28,80]},alta:{n:[35,96],str:[35,96]},leggera:{n:[35,100]},parla:{n:[28,80],vtl:[8,25]},pas:{n:[35,96],j:[0,12]},fiato:{t:[0,90],st:[0,900],h:[-60,60],sf:[-90,20],cl:[0,1],vib:[0,100]},onda:{db:[0,80],dr:[-900,900]},eco:{c:[0,600],ok:[0,5],b:[-600,600]},col:{ar:[0,1],sq:[0,1],ds:[-60,60]}};
+const num=(v,[a,b])=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
+function snap(R){const o={};for(const k in SP){const x=R&&R[k];if(!x||typeof x!=='object')continue;const y={};for(const f in SP[k])if(num(x[f],SP[k][f]))y[f]=x[f];if(k==='pas'?x.n===null||y.n!=null:Object.keys(y).length>0&&(SP[k].n?y.n!=null:Object.keys(SP[k]).every(f=>y[f]!=null)))o[k]=k==='pas'&&y.n==null?{n:null}:y}return o}
+const prf=p=>({v:1,sex:p.sx,young:p.y,R:p.R,old:[]});
+// Il piano si può fare? Torna il motivo se manca qualcosa.
+function why(p){if(!p||!Object.keys(p.R).length)return'Prima serve il Voice test: il piano nasce dai suoi risultati.';const m=['bassa','alta','fiato'].filter(k=>!p.R[k]).map(k=>VTS.find(s=>s.k===k).n);
+  if(m.length)return'Per il piano '+(m.length>1?'mancano queste prove':'manca questa prova')+': '+m.join(', ')+'.';const r=vRange(p);return r&&r[1]-r[0]>=7?'':'L\'estensione misurata è troppo piccola per scegliere le note degli esercizi. Rifai la nota più bassa e la più alta a voce calda.'}
+// Partenza dentro l'estensione misurata; se l'esercizio non ci sta, quello più corto della stessa famiglia.
+// Le sirene attraversano lo scalino in voce leggera: lì il limite in alto è quello della voce leggera.
+function fit(r,k,want){const sp=x=>Math.max(...EXS[x][1]);if(sp(k)>r[1]-r[0])k={sir8:'sir5',eco8:'eco5'}[k]||'scala5';return{k,st:cl(Math.max(r[0],Math.min(Math.round(want),r[1]-sp(k))),40,72)}}
+const ease=(p,n)=>{const L=p.log.filter(x=>x.w===n).slice(-2);return L.length===2&&L.every(x=>x.s===2)};
+// Punti da allenare, dal più urgente: decidono gli esercizi mirati, che ruotano di settimana in settimana.
+function weak(R){const L=[];if(R.eco&&R.eco.ok<4)L.push('eco');if(R.pas&&R.pas.n)L.push('ng');if(R.fiato.st>15)L.push('ferma');if(R.onda&&R.onda.db<18||R.onda&&Math.abs(R.onda.dr)>=25)L.push('onda');if(R.col&&!R.col.sq)L.push('gne');return L.length?L:['onda','salti']}
+function build(p){const q=prf(p),r=vRange(q),s=vStart(q),P0=phases(p.w),W=[],wk=weak(p.R),ty=p.t,last=p.y?1:2;let n=0;
+  P0.forEach((len,f)=>{for(let i=0;i<len;i++){n++;const lv=Math.min(last,Math.floor((n-1)/p.w*3)),es=ease(p,n),T=VT[ty],ks=f===0?['cann','mmm','mma']:f===1?['cann',T[i%3],T[(i+1)%3]]:f===2?['cann',T[(i+2)%3],i%2?'ott':'agi']:['cann','mma',T[i%3]];
+    const mi=f===3?[]:[wk[(n-1)%wk.length]];if(f===2&&p.R.pas&&p.R.pas.n&&!mi.includes('ng'))mi.push('ng');if(f>0&&mi[0]==='eco'&&n%2===0)mi[0]='salti';
+    const voc=[...new Set([...ks,...mi])].map(key=>{const v=VO[key],x={key,n:v.n,d:v.d,p:v.p,m:v.m,mir:!ks.includes(key)};if(!v.k)return x;
+      const up=Math.min(f===1?i:f===2?i+1:0,3)-(es?2:0),ps=v.pas&&p.R.pas&&p.R.pas.n,z=fit(ps&&p.R.leggera?[r[0],Math.max(r[1],p.R.leggera.n-2)]:r,v.k,ps?ps-6:s+v.o+up);return{...x,...z,spd:v.spd||(f===0||i===0&&f===1||es?'lento':'medio'),up:!!v.up&&!p.y&&!es&&f>0}});
+    const br=[['basso','lunga'],['sospeso','lunga'],['lunga','rapido'],['rapido','basso']][f].map(k=>({k,lv}));if((i===0||i===len-1)&&!p.y)br.push({k:'s',lv});
+    // Un minuto per ogni prova del soffio; 2 minuti di chiusura e 5 di brano.
+    const m=Math.round(br.reduce((a,x)=>a+(x.k==='s'?1:rsHook.secs(x.k,x.lv)/60),0)+voc.reduce((a,x)=>a+x.m,0)+2+5),test=n===p.w?'tutto':n===Math.ceil(p.w/2)?'estensione':'';
+    W.push({n,f,i,len,br,voc,m,es,test,foc:FO[ty][f]+(i?[['più regolare','più a lungo'],['con più note','con più costanza','a volumi diversi'],['più veloce','con più note'],['brano intero']][f].map(x=>', '+x)[i-1]:''),why:f===1?WY[1][ty]:WY[f],song:f===1?SG[1][ty]:SG[f],goal:goal(p,f)})}});return W}
+function goal(p,f){const R=p.R,r=vRange(prf(p));return f===0?'Il soffio resta uguale dall\'inizio alla fine della "s" e nelle scale lente almeno metà delle note sono intonate.':
+  f===1?{forte:'Arrivi a '+nname(r[1])+' senza gola stretta e senza alzare il volume.',leggera:'Le note intorno a '+nname(Math.round(r[0]+4))+' suonano piene, senza aria che si sente.',bilanciata:'L\'arpeggio fino a '+nname(Math.min(r[1],vStart(prf(p))+12))+' ha la stessa voce sotto e sopra.'}[p.t]:
+  f===2?(R.pas&&R.pas.n?'La sirena passa da '+nname(R.pas.n)+' senza salto, o con uno scalino più piccolo.':'La scala di un\'ottava esce in un respiro solo, con lo stesso suono.'):'Il brano scelto esce intero, senza fatica alla fine, e il Voice test mostra cosa è cambiato.'}
+// Traguardi: da dove parte, dove vuole arrivare, e la prova che lo verifica. Le quantità sono una scelta prudente dell'app, non una promessa.
+function aims(p){const R=p.R,L=[],g={4:1.15,8:1.25,12:1.35}[p.w],add=(k,n,a,b,ok,now)=>L.push({k,n,a,b,ok,now});
+  const pe=vPeso(prf(p));add('peso','Tipo di voce',PN[p.t],p.t==='bilanciata'?'Resta bilanciata':'Più vicina a bilanciata',x=>{const z=vPeso({...prf(p),R:x});return!!z&&!!pe&&(p.t==='bilanciata'?z.k==='bilanciata':z.k==='bilanciata'||Math.abs(z.s)<=Math.abs(pe.s)-.2)},x=>{const z=vPeso({...prf(p),R:x});return z?PN[z.k]:'–'});
+  const t=R.fiato.t,to=t>=20?Math.round(t):Math.min(20,Math.max(Math.round(t)+1,Math.round(t*g)));add('fiato','Nota tenuta',c1(t)+' s',(t>=20?'almeno ':'')+to+' s',x=>!!x.fiato&&x.fiato.t>=to,x=>x.fiato?c1(x.fiato.t)+' s':'–');
+  if(R.fiato.st>15){const z=R.fiato.st>35?35:15;add('fermo','Nota ferma','±'+R.fiato.st+' cents','entro ±'+z+' cents',x=>!!x.fiato&&x.fiato.st<=z,x=>x.fiato?'±'+x.fiato.st+' cents':'–')}
+  if(R.alta.str!=null)add('spinta','Acuti senza spinta','spinta da '+nname(R.alta.str),'libera fino a '+nname(Math.min(R.alta.n,R.alta.str+2)),x=>!!x.alta&&(x.alta.str!=null?x.alta.str>R.alta.str+2||x.alta.str>R.alta.n:x.alta.n>=Math.min(R.alta.n,R.alta.str+2)),x=>x.alta?x.alta.str!=null?'spinta da '+nname(x.alta.str):'nessuna spinta fino a '+nname(x.alta.n):'–');
+  else if(!p.y){const d=p.w===4?1:2;add('alta','Nota più alta in voce piena',nname(R.alta.n),nname(R.alta.n+d),x=>!!x.alta&&x.alta.n>=R.alta.n+d&&x.alta.str==null,x=>x.alta?nname(x.alta.n)+(x.alta.str!=null?' con spinta':''):'–')}
+  if(R.pas&&R.pas.n)add('passo','Scalino tra i registri',c1(R.pas.j||0)+' semitoni vicino a '+nname(R.pas.n),'più piccolo o assente',x=>!!x.pas&&(x.pas.n==null||x.pas.j<=(R.pas.j||0)-1),x=>x.pas?x.pas.n?c1(x.pas.j)+' semitoni':'assente':'–');
+  if(R.eco&&R.eco.ok<5){const z=Math.min(5,R.eco.ok+(p.w===4?1:2));add('eco','Note intonate',R.eco.ok+' su 5',z+' su 5',x=>!!x.eco&&x.eco.ok>=z,x=>x.eco?x.eco.ok+' su 5':'–')}
+  if(R.onda&&R.onda.db<18){const z=R.onda.db<10?10:18;add('onda','Differenza tra piano e forte',R.onda.db+' dB',z+' dB',x=>!!x.onda&&x.onda.db>=z,x=>x.onda?x.onda.db+' dB':'–')}
+  if(R.col&&R.col.ar+R.col.sq<2)add('col','Colori diversi',1+R.col.ar+R.col.sq+' su 3','3 su 3',x=>!!x.col&&x.col.ar+x.col.sq===2,x=>x.col?1+x.col.ar+x.col.sq+' su 3':'–');
+  return L}
+function strong(R){const L=[];if(R.fiato.t>=15)L.push('fiato lungo ('+c1(R.fiato.t)+' secondi)');if(R.fiato.st<=15)L.push('nota ferma (±'+R.fiato.st+' cents)');if(R.eco&&R.eco.ok>=4)L.push('buon orecchio ('+R.eco.ok+' note su 5)');if(R.onda&&R.onda.db>=18)L.push('dinamica ampia ('+R.onda.db+' dB)');if(R.pas&&!R.pas.n)L.push('nessuno scalino netto tra i registri');if(R.col&&R.col.ar+R.col.sq===2)L.push('tre colori ben distinti');if(R.alta.str==null)L.push('acuti senza segni di spinta');return L}
+// --- dati ---
+let OWN=null;const valid=o=>!!o&&WKS.includes(o.w)&&GGS.includes(o.g)&&PT.includes(o.t)&&!!o.R&&!why({v:1,sex:o.sx,young:!!o.y,R:o.R});
+const clean=o=>{const sx=['m','f','x'].includes(o&&o.sx)?o.sx:'x',p={v:1,d:num(o.d,[0,9e15])?o.d:Date.now(),w:o.w,g:o.g,t:o.t,sx,y:!!o.y,ob:typeof o.ob==='string'?o.ob.slice(0,300):'',R:snap(o.R),log:(Array.isArray(o.log)?o.log:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&num(x.w,[1,12])&&[0,1,2].includes(x.s)).map(x=>({d:x.d,w:x.w,s:x.s}))};return valid(p)?p:null};
+try{const o=JSON.parse(localStorage.getItem('vl-piano')||'null');if(o)OWN=clean(o)}catch(e){}
+const cur=()=>{if(!altrui())return OWN;const a=vtStu();return a&&a.pn?clean(a.pn):null};
+function save(p){if(altrui()){const a=vtStu();if(!a)return;if(p)a.pn=p;else delete a.pn;lSave()}else{OWN=p;try{p?localStorage.setItem('vl-piano',JSON.stringify(p)):localStorage.removeItem('vl-piano')}catch(e){}}}
+const say=t=>$('pnmsg').textContent=t||'',doneIn=(p,n)=>p.log.filter(x=>x.w===n).length;
+// La settimana avanza con le sessioni fatte, non col calendario: chi salta qualche giorno riprende da dove era.
+const week=p=>{for(let n=1;n<=p.w;n++)if(doneIn(p,n)<p.g)return n;return p.w+1};
+const when=(p,n)=>{const d=new Date(p.d);d.setDate(d.getDate()+7*(n-1));return dlab(dkey(d))};
+function make(){const q=vp(),e=why(q);if(e){say(e);return}const a=vPeso(q).k,t=$('pnt').value||a;save(clean({d:Date.now(),w:+$('pnw').value,g:+$('png').value,t,sx:q.sex,y:q.young,ob:$('pnob').value.trim(),R:q.R,log:[]}));editing=false;say('Piano pronto: '+$('pnw').value+' settimane.');draw()}
+// --- link ---
+const pack=p=>b64u(JSON.stringify({w:p.w,g:p.g,t:p.t,sx:p.sx,y:p.y?1:0,ob:p.ob,R:p.R}));
+function parse(t){try{return clean({...JSON.parse(ub64(t)),d:Date.now(),log:[]})}catch(e){return null}}
+function text(p){const W=build(p),L=['Piano di canto: '+p.w+' settimane, '+p.g+' giorni a settimana','Voce '+p.t+'. '+PD[p.t][2]];if(p.ob)L.push('Obiettivo: '+p.ob);L.push('');
+  for(const x of W)L.push(`Settimana ${x.n}: ${x.foc}`);L.push('','La prima volta accedi con Google e aspetta di essere abilitato.','Apri il piano con gli esercizi già pronti:',location.origin+location.pathname+'#piano='+pack(p));return L.join('\n')}
+let editing=false,IN=null;try{const t=localStorage.getItem('vl-pianoin');if(t)IN=parse(t)}catch(e){}
+function hash(){const m=/^#piano=([\w-]+)$/.exec(location.hash);if(!m)return;const p=parse(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(LES){lmsg('Hai aperto il link di un piano: termina la lezione e riaprilo.');return}if(!setArea('studio'))return;if(p){IN=p;try{localStorage.setItem('vl-pianoin',m[1])}catch(e){}}act('piano');say(p?'':'Questo link del piano non è valido o è incompleto. Fattelo rimandare.');draw()}
+function drop(){IN=null;try{localStorage.removeItem('vl-pianoin')}catch(e){}}
+// Chi riceve il piano e non ha ancora un suo Voice test usa quello da cui il piano è nato: così i limiti degli esercizi sono i suoi.
+function accept(){if(!IN||altrui())return;const p=IN;drop();p.d=Date.now();if(!VPR){const d=p.d-1,R={};for(const k in p.R)R[k]={...p.R[k],d};vtSave({...prf(p),R});vtApply();vtShow()}save(p);say('Piano salvato. Si comincia dalla settimana 1.');draw();menus()}
+// --- azioni: dal piano si apre l'esercizio già impostato, e Indietro riporta al piano ---
+function open(t,f){if(LES)setTab(t,true);else{setTab(t);hist0(false,'piano');window.scrollTo(0,0)}f&&f()}
+function play(w,i){const p=cur(),x=p&&build(p)[w-1].voc[i];if(!x)return;if(!x.k){open('live');return}if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');open('allena',()=>{Object.assign(xo,{k:x.k,st:x.st,spd:x.spd,up:x.up,ref:true,drone:false});if(!altrui())xsave();xopts();$('xgo').onclick()})}
+function mark(s){const p=cur();if(!p)return;const d=dkey(clock()),o=p.log.find(x=>x.d===d),n=o?o.w:Math.min(week(p),p.w);if(o)o.s=s;else if(week(p)<=p.w)p.log.push({d,w:n,s});else return;save(p);
+  const e=ease(p,n);say(e?'Due sessioni faticose di fila: ho abbassato di due semitoni le partenze di questa settimana e tolto le salite. Canta più piano.':week(p)>p.w?'Hai finito il piano. Rifai il Voice test e guarda i traguardi.':week(p)>n?'Settimana '+n+' completata.':'Sessione segnata.');draw()}
+function undo(){const p=cur();if(!p)return;const d=dkey(clock());p.log=p.log.filter(x=>x.d!==d);save(p);say('Ho tolto la sessione di oggi.');draw()}
+// --- disegno ---
+const opt=(L,v,f)=>L.map(x=>`<option value="${x}"${x===v?' selected':''}>${f(x)}</option>`).join('');
+function bal(s){return`<div class="pnbal" role="img" aria-label="Equilibrio tra voce leggera e voce forte"><i style="left:${50+cl(s,-1,1)*44}%"></i></div><div class="pnax"><span>Leggera</span><span>Bilanciata</span><span>Forte</span></div>`}
+function state(p){const q=prf(p),R=p.R,z=vPeso(q),T=vType(q),D=PD[p.t],r=vRange(q);let h=`<h3>Il tuo stato attuale</h3><div class="vtty"><p class="sample">La tua voce è</p><b id="pnty">${PN[p.t]}</b>${z&&!p.y?bal(z.s):''}<p>${D[0]}</p><p>${D[1]}</p>`;
+  if(z&&p.t!==z.k)h+=`<p class="sample" id="pnov">L'app aveva proposto "${PN[z.k].toLowerCase()}". Il tipo è stato scelto a orecchio, che conta di più.</p>`;
+  h+='</div>';if(z&&z.L.length&&!p.y)h+=`<details><summary>Da cosa lo ricavo</summary><ul id="pnev">${z.L.map(x=>`<li>${x[2]} <small>(${x[0]>=.25?'verso forte':x[0]<=-.25?'verso leggera':'in equilibrio'})</small></li>`).join('')}</ul><p class="sample">${z.sure?'I segnali vanno nella stessa direzione.':'I segnali non sono tutti d\'accordo: qui decide l\'orecchio dell\'insegnante.'} È una stima ricavata dal suono, non una visita alle corde vocali.</p></details>`;
+  const row=(a,b,c)=>`<div class="vtq"><span>${a}: <b>${b}</b></span><p>${c}</p></div>`;h+='<div class="vtg" id="pnst">'+row('Zona di lavoro',nname(r[0])+'–'+nname(r[1]),'Le note in cui si muovono gli esercizi del piano.'+(T&&!p.y?' Tipo di voce più probabile: '+(T[0][1]<.65?'tra '+VTY[T[0][0]][0].toLowerCase()+' e '+VTY[T[1][0]][0].toLowerCase():VTY[T[0][0]][0].toLowerCase())+'.':''));
+  for(const s of VTS)if(R[s.k]&&s.k!=='parla'){const y=vtSay(s.k,R[s.k],q);h+=row(TN[s.k],y[0],y[1])}h+='</div>';const S=strong(R);if(S.length)h+=`<p><b>Punti forti:</b> ${S.join(', ')}.</p>`;return h+`<p><b>Su cosa lavoriamo:</b> ${D[2]}</p>`}
+function wkH(p,x,now,seen){const rip=(k,t)=>{const o=seen.has(k);seen.add(k);return o?`<span class="rip">${t}</span>`:t},c=x.n===now,d=doneIn(p,x.n),L=(a,b,c,i,w)=>`<div class="vtq"><span>${a}</span>${b}<p>${c}</p></div>`;
+  return`<details class="pnw"${c?' open':''} data-w="${x.n}"><summary><span><b>Settimana ${x.n}.</b> ${x.foc}<small>${PF[x.f]} · circa ${x.m} minuti al giorno, ${p.g} giorni · dal ${when(p,x.n)} · ${d>=p.g?'completata ✓':d+' di '+p.g+' sessioni'}</small></span></summary>
+  <p>${x.why}</p>${x.es?'<p class="flag">Settimana alleggerita: partenze più basse, niente salite. Se la fatica resta, fermati un giorno.</p>':''}
+  <h4>1. Respiro</h4>${x.br.map(b=>{const e=RS(b.k);return L(`<b>${e.n}</b>${b.k==='s'?'':' · respiri '+['corti','medi','lunghi'][b.lv]}`,`<button class="plain np" data-b="${b.k}" data-l="${b.lv}" aria-label="Inizia: ${e.n}">Inizia</button>`,rip('r'+b.k,e.d+' '+e.w))}).join('')}
+  <h4>2. Vocalizzi</h4>${x.voc.map((v,i)=>L(`<b>${v.n}</b> · ${v.m} minuti${v.mir?' · <em>mirato per te</em>':''}`,`<button class="plain np" data-v="${i}" aria-label="${v.k?'Inizia':'Apri'}: ${esc(v.n)}">${v.k?'Inizia':'Apri'}</button>`,`${v.k?`<b>${EXS[v.k][0]}, parti da ${nname(v.st)}, ${SPD[v.spd][0].split(' (')[0].toLowerCase()}${v.up?', poi sali di un semitono alla volta':''}.</b> `:''}${rip(v.key,`${v.d} <i>${v.p}</i>`)}`)).join('')}
+  <h4>3. Canzone, 5 minuti</h4><p>${x.song}</p><h4>4. Chiusura, 2 minuti</h4><p>"Mmm" che scende piano verso il grave, poi un minuto di silenzio e un sorso d'acqua.</p>
+  ${x.test?`<h4>Verifica di fine settimana</h4><p>${x.test==='tutto'?'Rifai il Voice test completo a voce calda e riposata: i traguardi si aggiornano da soli.':'Metà percorso: rifai le prove dell\'estensione per vedere come va.'}</p><div class="teach np"><button class="plain" data-t>Apri il Voice test</button></div>`:''}
+  <p class="pngo"><b>Pronto per andare avanti quando:</b> ${x.goal}</p></details>`}
+const RS=k=>rsHook.get(k);
+function result(p){const q=vp(),A=aims(p),nw=q&&Object.keys(p.R).some(k=>q.R[k]&&q.R[k].d>p.d),R=nw?Object.fromEntries(Object.entries(q.R).filter(([,x])=>x.d>p.d)):null;
+  const ok=A.filter(a=>R&&a.ok(R)).length;return`<h3>Il risultato da raggiungere</h3><p id="pnres">${R?`Dopo il nuovo test: ${ok} ${ok===1?'traguardo raggiunto':'traguardi raggiunti'} su ${A.length}.`:`Alla fine delle ${p.w} settimane rifai il Voice test e confronta. Ogni voce ha i suoi tempi: sono traguardi prudenti, non promesse.`}</p><table class="pnt"><thead><tr><th>Misura</th><th>Oggi</th><th>Traguardo</th>${R?'<th>Ora</th>':''}</tr></thead><tbody>${A.map(a=>`<tr data-k="${a.k}"><td>${a.n}</td><td>${a.a}</td><td><b>${a.b}</b></td>${R?`<td>${a.ok(R)?'✓ ':''}${a.now(R)}</td>`:''}</tr>`).join('')}</tbody></table>`}
+const SRC=[['Sabol, Lee e Stemple, 1995','In 20 studenti di canto, 4 settimane di esercizi vocali aggiunti allo studio hanno allungato la nota tenuta.','https://read.qxmd.com/read/7757147/the-value-of-vocal-function-exercises-in-the-practice-regimen-of-singers'],
+  ['Bane e altri, 2017','In 28 donne, 6 settimane due volte al giorno: chi faceva ogni esercizio una volta sola è migliorata poco, chi lo ripeteva di più.','https://scholars.uky.edu/en/publications/vocal-function-exercises-for-normal-voice-the-effects-of-varying-/'],
+  ['Hijleh e Pinto, 2021','Cannuccia, labbra vibranti e bocca chiusa possono ridurre lo sforzo, ma il beneficio va portato a poco a poco sulle vocali.','https://www.nats.org/_Library/JOS_On_Point/JOS_077_03_2021_333.pdf'],
+  ['Desjardins e Bonilha, 2020','Gli esercizi di respiro aiutano la voce solo in alcuni casi: qui sono una parte del piano, non tutto.','https://read.qxmd.com/read/30819608/the-impact-of-respiratory-exercises-on-voice-outcomes-a-systematic-review-of-the-literature'],
+  ['Zhang, 2016','Corde vocali più spesse restano chiuse più a lungo e danno un suono di petto, più sottili un suono leggero.','https://pmc.ncbi.nlm.nih.gov/articles/PMC4818279']];
+function form(p,q){const z=q&&!why(q)&&vPeso(q),e=why(q);$('pnnew').hidden=!!p&&!editing;if($('pnnew').hidden)return;$('pnneed').textContent=e||(z?'Dal Voice test la voce risulta '+z.k+(q.young?' (voce in crescita: il piano resta leggero)':'')+'. Se all\'ascolto ti sembra diversa, scegli tu.':'');$('pnform').hidden=!!e;$('pntest').hidden=!e||altrui()&&!vtStu();
+  if(z)$('pnt').options[0].textContent='Tipo di voce: '+z.k+' (dal test)'}
+function draw(){const a=altrui(),st=a?vtStu():null,p=cur(),q=vp(),now=p?week(p):0;
+  const line=x=>x?(w=>w>x.w?'Finito: guarda i traguardi':'Settimana '+w+' di '+x.w+', voce '+x.t)(week(x)):'';$('mpn').textContent=IN?'Hai ricevuto un piano':line(OWN)||(why(VPR)?'Nasce dal Voice test':'Da creare, il test è pronto');if(st)$('spnx').textContent=line(st.pn&&clean(st.pn))||(why(st.vt)?'Nasce dal Voice test':'Da creare, il test è pronto');
+  $('pnwho').textContent=a?st?'Piano di '+st.n+'. Resta nella sua scheda.':'Scegli prima un allievo dall\'elenco di Insegno.':'Il piano resta in questo browser.';
+  $('pnin').hidden=!IN||a;if(IN&&!a)$('pnint').textContent=`Hai ricevuto un piano di ${IN.w} settimane per una voce ${IN.t}.`+(OWN?' Se lo usi, prende il posto del piano che hai adesso.':'');
+  form(p,q);$('pnout').hidden=!p||editing;if(!p||editing){$('pnout').innerHTML='';return}
+  const W=build(p),P0=phases(p.w),c=Math.min(now,p.w),td=p.log.find(x=>x.d===dkey(clock())),x=W[c-1];let n=0;
+  $('pnout').innerHTML=`<p class="pnprt">Piano di canto${st?' di '+esc(st.n):''}, ${p.w} settimane dal ${new Date(p.d).toLocaleDateString('it-IT')}</p>${p.ob?`<p id="pnobt"><b>Obiettivo:</b> ${esc(p.ob)}</p>`:''}
+  <div class="pnnow np"><p class="sample">${now>p.w?'Piano finito':`Settimana ${now} di ${p.w} · ${doneIn(p,c)} di ${p.g} sessioni`}</p><b>${now>p.w?'Rifai il Voice test':x.foc}</b><p>${td?'Sessione di oggi segnata. Puoi correggere come è andata.':now>p.w?'Confronta i risultati con i traguardi qui sotto.':'Com\'è andata la sessione di oggi? Segnala alla fine.'}</p>
+  ${now>p.w&&!td?'<div class="teach"><button data-t>Apri il Voice test</button></div>':`<div class="teach">${['Facile','Giusta','Faticosa'].map((l,i)=>`<button class="plain" data-s="${i}"${td?` aria-pressed="${td.s===i}"`:''}>${l}</button>`).join('')}${td?'<button class="plain" id="pnundo">Togli</button>':''}</div>`}</div>
+  ${state(p)}<h3>Il percorso</h3><div class="pnph">${P0.map((l,f)=>{const a=n+1;n+=l;return`<div style="flex:${l}"${c>=a&&c<=n&&now<=p.w?' class="on"':now>n?' class="ok"':''}><b>${PF[f]}</b><small>${l>1?a+'–'+n:a}</small></div>`}).join('')}</div>
+  <div id="pnwk">${(seen=>W.map(x=>wkH(p,x,now,seen)).join(''))(new Set())}</div>${result(p)}
+  <h3>Regole per la voce</h3><ul><li>Canta a voce riposata. Meglio 15 minuti quasi ogni giorno che un'ora una volta a settimana.</li><li>Se senti dolore, bruciore o la voce diventa rauca, fermati e riposa almeno un giorno.</li><li>Se la voce resta rauca per più di due settimane, fatti vedere da un foniatra o da un otorino.</li>${p.y?'<li>La voce sta cambiando: niente note alte a forza, volume medio, e rifai il test ogni due mesi.</li>':''}</ul>
+  <details class="np"><summary>Da dove vengono queste scelte</summary><ul>${SRC.map(s=>`<li><a href="${s[2]}" target="_blank" rel="noopener">${s[0]}</a>: ${s[1]}</li>`).join('')}</ul><p class="sample">Sillabe, ordine e durata delle fasi seguono la pratica comune dell'insegnamento del canto e sono una scelta dell'app: non c'è uno studio che provi questo piano. L'insegnante può cambiarlo.</p></details>
+  <div class="teach np"><button id="pnsend">${a?'Manda il piano all\'allievo':'Condividi il piano'}</button><button id="pnpr" class="plain">Stampa o salva in PDF</button><button id="pnedit" class="plain">Rifai il piano</button><button id="pndel" class="plain">Cancella il piano</button></div><textarea id="pntx" class="np" rows="6" readonly hidden aria-label="Testo del piano"></textarea>`}
+$('pnmk').onclick=make;$('pntest').onclick=()=>open('test');$('pnyes').onclick=accept;$('pnno').onclick=()=>{drop();draw();menus()};
+async function send(){const p=cur(),t=text(p),o=$('pntx');o.value=t;o.hidden=false;if(navigator.share){try{await navigator.share({title:'Piano di canto',text:t});say('Piano condiviso.')}catch(e){if(e.name!=='AbortError')say('Condivisione non riuscita: copia il testo in fondo.')}return}
+  try{await navigator.clipboard.writeText(t);say('Testo copiato: incollalo in un messaggio.')}catch(e){say('Copia il testo in fondo e mandalo.')}}
+// Per la stampa si aprono tutte le settimane, poi tornano com'erano.
+function print(){const D=[...$('pnout').querySelectorAll('details')],o=D.map(d=>d.open),R=document.documentElement;D.forEach(d=>d.open=true);R.classList.add('pnp');const back=()=>{D.forEach((d,i)=>d.open=o[i]);R.classList.remove('pnp');window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
+$('pnout').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=b.closest('[data-w]'),D=b.dataset;if(D.s!=null){mark(+D.s);return}if(D.t!=null){open('test');return}if(D.v!=null){play(+w.dataset.w,+D.v);return}if(D.b){open('resp',()=>rsHook.start(D.b,+D.l));return}
+  if(b.id==='pnundo')undo();else if(b.id==='pnsend')send();else if(b.id==='pnpr')print();else if(b.id==='pnedit'){const p=cur();if(why(vp())){say(why(vp()));return}editing=true;$('pnw').value=p.w;$('png').value=p.g;$('pnt').value='';$('pnob').value=p.ob;say('Il nuovo piano userà l\'ultimo Voice test e ripartirà dalla settimana 1.');draw()}
+  else if(b.id==='pndel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella piano e sessioni';return}save(null);say('Piano cancellato.');draw()}};
+$('pnback').onclick=()=>{editing=false;say('');draw()};
+$('pnw').innerHTML=opt(WKS,8,x=>x+' settimane');$('png').innerHTML=opt(GGS,4,x=>x+' giorni a settimana');$('pnt').innerHTML='<option value="">Tipo di voce: dal test</option>'+opt(PT,null,x=>'Tipo di voce: '+x+' (scelto a orecchio)');
+let who=null;pnHook.draw=()=>{const k=vtWid();if(k!==who){who=k;editing=false;$('pnob').value='';$('pnt').value='';say('')}$('pnback').hidden=!cur();draw()};pnHook.draw();
+window.addEventListener('hashchange',hash);hash();
+window.VoiceLoud.pn={build,aims,why,parse,pack,text,weak,VO,get plan(){return cur()},get week(){const p=cur();return p?week(p):0}};
 })();
 
 // --- analisi completa di una registrazione: estensione, note, timbri, intonazione, vibrato e volume, senza doverla ascoltare ---
