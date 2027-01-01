@@ -1581,7 +1581,8 @@ test('rapporto: da Mi alleno si sceglie il file e si legge, non conta nei progre
   const p=await open({storage:{'vl-impst':'1'}}),b=p.w.VoiceLoud;let scelto=0;p.click('ar-studio');p.$('rfile').click=()=>scelto++;p.d.querySelector('#m-al [data-act=file]').click();assert.equal(scelto,1);assert.equal(b.scr,'menu');
   p.nextFile(cat(silence(.5),voice({...P.vibrato,secs:3}),silence(.6),voice({...P.pulita,f0:hz(60),secs:2}),silence(.6),voice({...P.distorta,f0:hz(48),secs:2})));imp(p,'rfile','strofa <b>.mp3');await rtFine(p);
   assert.equal(p.$('anv-app').getAttribute('aria-selected'),'true');assert.equal(p.$('anmom').hidden,true);assert.equal(p.$('ansto').checked,false,'può essere la voce di un altro');assert.equal(p.w.localStorage.getItem('vl-imp')||'{}','{}');
-  const a=b.an.res,y=a.p,t=p.text('anrt');assert.match(p.text('rtq'),/La voce va da Do2 a Do3/);for(const h of['Punti forti','Da curare','Mappa della voce','Timbro medio','Come cambia salendo','Pulizia del suono','Note tenute','Attacchi','Vibrato','Frasi e fiato','Qualità del file'])assert.match(t,new RegExp(h));
+  const a=b.an.res,y=a.p,t=p.text('anrt');assert.match(p.text('rtq'),/La voce va da Do2 a Do3/);assert.ok(a.p.e.length>=1);assert.equal(p.$('rttin').children.length,5);assert.match(p.text('rtpsi'),/non una diagnosi.*meno di 10 secondi.*Chi ascolta può immaginare.*Quanto fidarsi/s);p.$('rtpsi').querySelector('.an1 button').click();await p.wait(50);assert.equal(p.$('anv-app').getAttribute('aria-selected'),'true');
+  for(const h of['Punti forti','Da curare','Profilo psicologico della voce','Mappa della voce','Timbro medio','Come cambia salendo','Pulizia del suono','Note tenute','Attacchi','Vibrato','Frasi e fiato','Qualità del file'])assert.match(t,new RegExp(h));
   assert.equal(y.f.n,a.o.ph,'stesse frasi del Riepilogo');assert.equal(y.z.length,3);assert.ok(y.z[0].h<y.z[2].h,'la parte distorta è la meno pulita');assert.ok(Math.abs(y.ru[0]-6.7)<1.5,'punto più ruvido a '+y.ru[0]);assert.equal(y.mp.reduce((s,c)=>s+c[2],0),a.t.m.filter(v=>v!=null).length,'nella mappa c\'è tutta la voce');
   assert.equal(p.$('rtn').rows.length,y.n.length+1);assert.equal(p.$('anrt').querySelector('b b'),null,'nome del file senza HTML');p.$('rtn').querySelector('button').click();await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-.4)<.3);assert.equal(p.$('anv-app').getAttribute('aria-selected'),'true');
   // Stampa: si aprono i dettagli, poi tornano chiusi.
@@ -1594,6 +1595,22 @@ test('rapporto: silenzio, scheda chiusa a metà, altre viste durante il calcolo 
   p.nextFile(voice({...P.pulita,secs:4}));imp(p,'file','a.mp3');await p.wait(50);await anFine(p);p.click('anv-app');assert.ok(p.$('rtw0'),'avanzamento');p.click('anv-rie');p.click('anv-app');await rtFine(p);assert.equal(p.d.querySelectorAll('#rtq').length,1);p.click('anclose');
   p.nextFile(voice({...P.pulita,secs:4}));imp(p,'rfile','b.mp3');await p.wait(50);await anFine(p);p.click('anclose');await p.wait(400);assert.equal(b.an.res,null);assert.equal(p.$('anout').innerHTML,'');p.click('hclose');
   b.go('home');p.click('ar-lezioni');assert.equal(p.$('m-al').hidden,true);p.d.querySelector('[data-al="1"]').click();p.nextFile(voice({...P.pulita,secs:3}));imp(p,'sfile','c.mp3');await p.wait(200);p.d.querySelector('#limp [data-an]').click();await anFine(p);p.click('anv-app');await rtFine(p);assert.equal(p.$('ansto'),null);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});done(p)});
+
+// --- profilo psicologico (dentro VoiceLoud.rt) ---
+test('profilo: voce pulita e ferma calma, ruvida rabbia, nota mossa inquietudine; pezzi da 3-5 secondi',async()=>{
+  const p=await open(),V=p.w.VoiceLoud.rt,top=e=>{const v=[...V.soft([0,3,...e])];assert.ok(Math.abs(v.reduce((a,b)=>a+b)-1)<1e-9);return V.TN[v.indexOf(Math.max(...v))][0]};
+  assert.equal(top([-13,22,30,5]),'cal');assert.equal(top([-4,11,38,7.5]),'rab');assert.equal(top([-10,14,58,7]),'inq');assert.equal(top([-13,21,37,9.5]),'mal');assert.equal(top([-5,18,42,6]),'gio');
+  // 10 s di voce, pausa, tre frasi da 1 s vicine, silenzio lungo, mezzo secondo isolato (troppo poco).
+  const m=[...Array(1000).fill(57),...Array(300).fill(null)];for(let i=0;i<3;i++)m.push(...Array(100).fill(57),...Array(60).fill(null));m.push(...Array(400).fill(null),...Array(50).fill(57));
+  const w=V.pezzi(m).map(c=>[c[0][0],c.at(-1)[1]]);assert.deepEqual(JSON.parse(JSON.stringify(w)),[[0,332],[333,665],[666,999],[1300,1719]]);done(p)});
+
+test('profilo: tinte, perché, momenti, svolta e tratti seguono le misure; il ritratto parla di chi ascolta, non diagnostica',async()=>{
+  const p=await open(),V=p.w.VoiceLoud.rt,cal=[-13,22,30,5],rab=[-4,11,38,7.5],J={sd:null,dev:null,att:[],sotto:[]},y=(L,o)=>({hnr:22,spr:-20,n:[],e:L.map((e,i)=>[i*4,3.5,...e]),...o});
+  let X=V.animo(y([cal,cal,cal,cal,rab,rab,rab,rab]),J,0);assert.equal(X.sv.a,16);assert.equal(V.TN[X.sv.da][0]+V.TN[X.sv.x][0],'calrab');assert.equal(X.top.map(k=>V.TN[k][0]).join(),'cal,cal,cal,cal,rab,rab,rab,rab');for(const m of X.mom)if(V.TN[m.k][0]==='rab')assert.ok(m.a>=20);
+  X=V.animo(y([cal,cal,cal,cal]),J,0);assert.equal(X.sv,null);assert.deepEqual([...X.why],['suono pulito','nota ferma']);assert.equal(X.R.find(r=>r[1]==='Mutevole')[2],0);assert.equal(X.R.some(r=>r[1]==='Istintiva'),false,'senza note tenute il controllo non si giudica');assert.equal(V.ritratto(X.R)[0],'Una voce intima');
+  X=V.animo(y([rab,rab],{hnr:8,spr:-9,n:[1,2,3]}),{...J,sd:40,dev:35},50);assert.equal(X.R.some(r=>r[1]==='Mutevole'),false,'con due pezzi non si parla di cambiamenti');const t=V.ritratto(X.R);assert.equal(t[0],'Una voce combattiva');assert.match(t.join(' '),/Chi ascolta può immaginare.*istintiva/);
+  assert.equal(V.animo(y([]),J,0),null);
+  for(const e of[10,50,90])for(const g of[10,50,90])for(const c of[10,90])assert.doesNotMatch(V.ritratto([['','Espansiva',e],['','Grintosa',g],['','Istintiva',c],['','Mutevole',c]]).join(' '),/undefined|depress|ansios|disturb|sofferen/i);done(p)});
 
 test('analisi: timbri con la parte di tempo e il tratto da riascoltare, vibrato, e voce spostata rispetto al La 440',async()=>{
   const p=await open();p.nextFile(cat(voice({...P.overdrive,secs:4}),silence(.6),voice({...P.distorta,secs:4})));imp(p,'file','a.mp3');await anFine(p);let o=p.w.VoiceLoud.an.res.o;
