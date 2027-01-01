@@ -113,7 +113,13 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Nei test il Firebase finto (`fakeFb`) deve avere anche `getFirestore`, altrimenti il login si ferma.
 
 ## Vista anatomica
-`anatomia.html` è una copia di `/mnt/project-files/vista-anatomica/index.html`, mantenuta da un altro thread del progetto. Per aggiornarla ricopia quel file; l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `VoceVista.rest`.
+- `anatomia.html` è l'originale (copia in `/mnt/project-files/vista-anatomica/index.html`); l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `rest` / `manual`. Rifatta il 1 gen 2027 su richiesta di Aldo («più stabile, preciso e veritiero», corde vere e false comprese).
+- Forma di bocca e gola: F1 e F2, riportati a 17 cm con `tratto()` (mai `baseV`), danno con `ART.inv` una forma che suona così. Modi e tabella vengono dalle aree in risonanza di Story 2008 (`tests/data/tratto-vocale.js`, che li rigenera); i test ricalcolano le formanti della forma disegnata. Confronto con la risonanza di una persona che canta (`riprese/canto-1.mp4`, 152 istanti): correlazione 0,4-0,5 con apertura di labbra, bocca e gola, come la regola di prima: conta come verso, non come misura.
+- Stabilità: mediana di 0,35 s, tempi di risposta per ogni parte (`SLOW`), pause sotto 0,3 s ignorate, forma ferma sopra 350 Hz. Sui 24 audio di prova i salti di oltre il 25% dell'apertura sono scesi da 183 a 43.
+- Altezza della laringe: non si disegna dal suono. Con la gola sempre di 17 cm `S.vtl` va da 13,3 a 16,6 cm solo cambiando vocale, e sulle due risonanze con voce segue poco o nulla la laringe vera (0,39 e 0,03). Solo il manuale la muove (`lar`). `S.vtl` resta nelle regole del tipo di voce.
+- Palato molle: noto solo dopo il Test, per la voce che lo ha fatto (`palOk`). Ciò che non si sa è tratteggiato e senza percentuale (`unkL`, campo `u` dei muscoli).
+- `corpo(S)` in `index.html` è l'unica stima di chiusura, fessura, TA e CT per disegni e testi (Anatomia, vista semplice, Analisi): non usare `S.cq`, `S.ta`, `S.ct`, che restano solo per altre regole. Pesi scelti a mano su 23 esempi: belting sempre più chiuso delle voci soffiate (prima una soffiata risultava chiusa al 100%). Mai verificata su misure delle corde.
+- Disegno: testa ricalcata da `riprese/palato-scala.mp4`, corde di fronte da `riprese/stroboscopia.mp4` (CC BY 4.0, crediti in «Da dove viene il disegno»). Distorsione regolare o irregolare (`reg`): due famiglie descritte da uno studio su 6 cantanti; mai dire quale struttura vibra.
 
 ## Utente
 Aldo, baritono, interessato alla voce distorta grunge. Usa l'app dal telefono. Scrive in italiano. Notazione predefinita italiana con La3 = 440 Hz. Aldo ha scelto le lettere (A4 = 440 Hz): nei testi mai nomi di note fissi, sempre `nname`, `{72}` con `noteIn` o `data-nota`.

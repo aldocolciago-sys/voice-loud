@@ -64,12 +64,27 @@ test('vista anatomica: si carica nell\'app in modalità incorporata e segue la v
   await pg.evaluate(()=>{const w=document.getElementById('anat').contentWindow,o=w.VoceVista.set;window.__calls=[];w.VoceVista.set=x=>{window.__calls.push(x);return o(x)}});
   await pg.click('#mic');await pg.waitForTimeout(2500);
   const last=await pg.evaluate(()=>window.__calls.at(-1));assert.ok(last,'la vista riceve i valori');
-  for(const k of ['op','fr','rd','lar','nas','ct','ta','loud','dist','ap'])assert.equal(typeof last[k],'number',k);
+  for(const k of ['op','fr','rd','lar','nas','ct','ta','loud','dist','ap','f1','f2','f0','cq','gap','tw','reg'])assert.equal(typeof last[k],'number',k);
   assert.ok(last.loud>0&&last.dist<.3,'voce pulita: volume presente, niente distorsione');
+  // Quello che dal suono non si sente è scritto, non inventato; il testo dice quante volte vibrano davvero le corde.
+  assert.equal(last.lar,0);assert.equal(last.velo,false);const an=await (await pg.$('#anat')).contentFrame(),tx=id=>an.evaluate(i=>document.getElementById(i).textContent,id);
+  assert.match(await tx('dyn'),/Palato molle: non noto[^]*Altezza laringe:non nota/);assert.match(await tx('vib'),/circa 2[12]\d volte al secondo/);
+  assert.ok(await an.evaluate(()=>['m_lev','m_pgl','m_inf'].every(i=>document.getElementById(i).classList.contains('unk'))));
   const h=await pg.evaluate(()=>document.getElementById('anat').offsetHeight);assert.ok(h>500,'altezza adattata '+h);
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=390,'larghezza '+sw);
   await pg.screenshot({path:path.join(ROOT,'test-results','telefono-anatomia.png'),fullPage:true});
   assert.deepEqual(errs,[]);await ctx.close()});
+
+test('vista anatomica: forma stabile, nota acuta dichiarata, pausa breve, distorsione regolare o no',async()=>{
+  const {pg,ctx,errs}=await page(390,844,true);await pg.goto(pg.url().replace(/[^/]*$/,'')+'anatomia.html#embed');
+  const go=(o,ms)=>pg.evaluate(async([o,ms])=>{const B={nas:.15,ct:.4,ta:.6,loud:.7,dist:0,f0:180,cq:.55,gap:0,tw:.3,reg:1},t=performance.now();let i=0;while(performance.now()-t<ms){const q=Array.isArray(o)?o[i++%o.length]:o;q?VoceVista.set({...B,...q}):VoceVista.rest();await new Promise(r=>setTimeout(r,16))}return{...VoceVista.now,aff:document.getElementById('aff').textContent,vib:document.getElementById('vib').textContent,ling:document.getElementById('ling').getAttribute('d')}},[o,ms]);
+  const A={f1:730,f2:1050},I={f1:325,f2:2140},a=await go(A,1200),i=await go(I,1200);assert.ok(a.op>i.op+.3,'bocca più aperta nella a');assert.ok(i.a<a.a-4);assert.notEqual(a.ling,i.ling);
+  // Uno sbaglio isolato delle formanti ogni cinque letture non muove la lingua.
+  const j=await go([A,A,A,A,I],1200);assert.ok(Math.abs(j.a-a.a)<.4,'forma '+j.a+' contro '+a.a);
+  const u=await go({f0:600,f1:600,f2:1200},500);assert.match(u.aff,/Nota acuta/);assert.ok(Math.abs(u.a-a.a)<.5,'resta sull\'ultima forma');
+  const b=await go(A,400),z=await go(null,150);assert.ok(z.loud>b.loud*.8,'una consonante non spegne il disegno');const s=await go(null,1500);assert.ok(s.loud<.05&&s.gap>.6,'a riposo le corde sono aperte');assert.match(s.vib,/ferme e aperte/);
+  assert.match((await go({...A,dist:.9,reg:.9},900)).vib,/Distorsione regolare/);assert.match((await go({...A,dist:.9,reg:.1},900)).vib,/Distorsione irregolare/);
+  const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=390);assert.deepEqual(errs.filter(e=>!/404/.test(e)),[]);await ctx.close()});
 
 test('app installabile: il service worker si registra e la pagina si apre senza rete',async()=>{
   const {pg,ctx,errs}=await page(390,844,true);
@@ -153,11 +168,11 @@ test('telefono: confronto vero, da file al risultato, in 360px',async()=>{
   await pg.selectOption('#cfexs','1');await pg.waitForSelector('#cfcred',{state:'visible'});assert.match(await pg.textContent('#cfcred'),/Voce femminile.*Registrazione: .*licenza CC BY 4\.0/);
   assert.equal(await pg.evaluate(()=>document.getElementById('cfout').hidden),true);await pg.waitForTimeout(200);assert.ok(await blank(pg,'ccfe')>200,'il volume dell\'esempio è disegnato');
   // movimenti da manuale: disegno vero, laringe che sale nel belting, stima per la voce senza tecnica dichiarata
-  let man;const iB=await pg.evaluate(()=>[...document.getElementById('cfexs').options].find(o=>/belting/.test(o.textContent)).value),fr=()=>man,pal=()=>fr().evaluate(()=>document.getElementById('dyn').textContent),tir=()=>fr().evaluate(()=>+document.querySelector('#dyn ellipse[fill="var(--bone)"]').parentNode.getAttribute('transform').match(/ (-?[\d.]+)\)/)[1]);
+  let man;const iB=await pg.evaluate(()=>[...document.getElementById('cfexs').options].find(o=>/belting/.test(o.textContent)).value),fr=()=>man,pal=()=>fr().evaluate(()=>document.getElementById('dyn').textContent),tir=()=>fr().evaluate(()=>+document.getElementById('larg').getAttribute('transform').match(/ (-?[\d.]+)\)/)[1]);
   await pg.selectOption('#cfexs',iB);await pg.waitForFunction(()=>/belting/.test(document.getElementById('cfname').textContent));await pg.click('#mnb');await pg.waitForFunction(()=>{const f=document.getElementById('mnfr');return f.contentDocument.documentElement.classList.contains('man')});
   man=await (await pg.$('#mnfr')).contentFrame();await pg.waitForTimeout(300);assert.match(await pal(),/Palato molle: non noto[^]*Altezza laringe:non nota/);assert.ok(Math.abs(await tir())<1);assert.equal(await fr().evaluate(()=>getComputedStyle(document.querySelector('.mb')).display),'none','niente percentuali stimate nel manuale');
-  const fess=()=>man.evaluate(async()=>{let m=99;for(let i=0;i<40;i++){const p=[...document.querySelectorAll('#glo path[stroke]')].map(e=>+e.getAttribute('d').match(/L([\d.]+)/)[1]);m=Math.min(m,p[1]-p[0]);await new Promise(r=>requestAnimationFrame(r))}return m});await pg.waitForTimeout(1500);assert.ok(await fess()<1.5,'nel belting le corde si toccano');
-  for(let i=0;i<3;i++)await pg.click('#mnn1');await pg.waitForTimeout(2500);assert.ok(await tir()<-13,'la laringe sale');assert.doesNotMatch(await pal(),/Altezza laringe/);
+  const fess=()=>man.evaluate(async()=>{let m=99;for(let i=0;i<80;i++){m=Math.min(m,+document.getElementById('fess').dataset.gap);await new Promise(r=>requestAnimationFrame(r))}return m});await pg.waitForTimeout(1500);assert.ok(await fess()<1.5,'nel belting le corde si toccano');
+  for(let i=0;i<3;i++)await pg.click('#mnn1');await pg.waitForTimeout(2500);assert.ok(await tir()<-30,'la laringe sale');assert.doesNotMatch(await pal(),/Altezza laringe/);
   for(let i=0;i<2;i++)await pg.click('#mnn1');await pg.waitForTimeout(2000);
   assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('#mnp button')].filter(e=>e.offsetParent).every(e=>e.getBoundingClientRect().height>=44)));assert.ok(await pg.evaluate(()=>{const f=document.getElementById('mnfr');return f.offsetHeight>400&&Math.abs(f.offsetHeight-f.contentDocument.documentElement.scrollHeight)<=4}));
   // riprese reali: ogni video si apre davvero e sta nello schermo
