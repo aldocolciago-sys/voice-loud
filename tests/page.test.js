@@ -1549,6 +1549,45 @@ test('analisi: estensione, note con durata, punto più alto, frasi e volume di u
   p.d.querySelector('[data-z="0"]')?.click();for(const e of['pointerdown','pointerup'])p.$('can').dispatchEvent(new p.w.MouseEvent(e,{clientX:197,bubbles:true}));p.click('anplay');await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-3.15)<.2,'tocco a metà: '+p.st.starts.at(-1));
   p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.match(p.text('anbig'),/C3–A3/);p.click('anclose');assert.equal(p.$('anp').hidden,true);assert.match(p.text('recs'),/Do2–La2/,'l\'estensione compare anche nell\'elenco');done(p)});
 
+// --- rapporto approfondito (VoiceLoud.rt) ---
+const rtFine=async p=>{for(let i=0;i<600&&!p.$('rtq');i++)await p.wait(50);assert.ok(p.$('rtq'),'rapporto pronto: '+p.text('anmsg'))};
+const rtDeep=async(p,x,m,o={})=>{const n=Math.floor(x.length/2400),c=(a,b)=>m(((a+.58)*.05)),T={dt:.05,m:Array.from({length:n},(_,i)=>c(i)),db:Array(n).fill(-20),d:Array(n).fill(0)};return p.w.VoiceLoud.rt.deep(Float32Array.from(x),48000,T,new Int16Array(n),['r'],{range:null,...o})};
+test('rapporto: rumore, jitter, vibrato, fermezza, deriva e attacchi corrispondono a voci costruite con valori noti',async()=>{
+  const p=await open(),v=(o)=>voice({...P.pulita,f0:196,secs:2,...o}),m=()=>55,hzs=f=>{let ph=0;const x=new Float32Array(96000);for(let i=0;i<x.length;i++){ph+=2*Math.PI*hz(f(i/48000))/48000;for(let k=1;k<9;k++)x[i]+=.1/k*Math.sin(k*ph)}return x};
+  const pul=await rtDeep(p,v(),m);assert.ok(pul.hnr>30,'pulita '+pul.hnr);assert.ok(pul.jit<.05&&pul.shi<1,JSON.stringify([pul.jit,pul.shi]));assert.equal(pul.n.length,1);assert.ok(pul.n[0].s<=3&&Math.abs(pul.n[0].d)<=5&&Math.abs(pul.n[0].c)<=3);
+  // Rumore bianco di potenza nota: 20 dB sotto la voce fa circa 20 dB, 10 sotto circa 10.
+  for(const db of[20,10]){const x=v(),e=Math.sqrt(x.reduce((a,b)=>a+b*b,0)/x.length)*10**(-db/20);let z=5;for(let i=0;i<x.length;i++){z=(z*16807)%2147483647;x[i]+=(z/2147483647*2-1)*e*Math.sqrt(3)}const r=await rtDeep(p,x,m);assert.ok(Math.abs(r.hnr-db)<2,db+' dB: '+r.hnr)}
+  const j=await rtDeep(p,v({jitter:{cents:40,ms:5}}),m);assert.ok(j.jit>.3,'jitter '+j.jit);
+  const w=await rtDeep(p,v({vib:{rate:5.5,cents:60}}),t=>55+.6*Math.sin(2*Math.PI*5.5*t)),g=w.n[0].v;assert.equal(w.n.length,1);assert.ok(g&&Math.abs(g.r-5.5)<.2&&Math.abs(g.e-60)<6,JSON.stringify(g));assert.equal(w.n[0].s,undefined,'con il vibrato la fermezza non si misura');assert.ok(w.jit<.15,'il vibrato non è jitter: '+w.jit);
+  const d=await rtDeep(p,hzs(t=>55-.3*t/2),t=>55-.3*t/2);assert.ok(Math.abs(d.n[0].d+25)<8,'cala: '+d.n[0].d);
+  // Attacco da sotto: parte due semitoni sotto e arriva in 0,15 s.
+  const f=t=>t<.15?53+2*t/.15:55,x=cat(silence(.5),hzs(f)),a=await rtDeep(p,x,t=>t<.5?null:f(t-.5));assert.ok(a.n[0].g<-100,'da sotto: '+JSON.stringify(a.n[0]));const q=await rtDeep(p,cat(silence(.5),v()),t=>t<.5?null:55);assert.ok(Math.abs(q.n[0].g)<15&&q.n[0].r<40,JSON.stringify(q.n[0]));assert.ok(q.fl<=-20);done(p)});
+
+test('rapporto: punti forti e da curare seguono le misure, con il punto da riascoltare',async()=>{
+  const p=await open(),G=p.w.VoiceLoud.rt.giudica,n=(a,o)=>({a,t:1,n:57,c:0,...o}),y={hnr:25,spr:-15,f:{x:3},n:[n(0,{s:5}),n(2,{s:8}),n(4,{s:9})]},o={range:[50,62],zone:[52,60],ty:{d:[]},dyn:12,voice:20,dev:5,pl:[0,3]};
+  let r=G(y,o);assert.match(r.pro.map(x=>x[0]).join(),/Intonazione precisa.*Note ferme/);assert.equal(r.lav.length,0);assert.match(r.q.join(' '),/Re2 a Re3.*suono è pulito, e mediamente squillante.*senza vibrato/);
+  r=G({...y,hnr:8,spr:-25,n:[n(0,{c:45,s:40}),n(2,{c:-30,s:50}),n(4,{c:10,s:30})]},{...o,dev:28,dyn:5,ty:{d:[{k:'dist',p:40}]}});const t=r.lav.map(x=>x[0]).join();assert.match(t,/28 cents.*La2, 45 cents fuori/);assert.match(t,/poco ferme: oscillano di ±40/);assert.match(t,/solo 5 dB/);assert.deepEqual([...r.lav[0][1]],[0,1]);assert.deepEqual([...r.lav[1][1]],[2,1]);assert.match(r.q[1],/ruvido, con distorsione per il 40% del tempo, e scuro/);
+  r=G({...y,n:[0,2,4,6].map((a,i)=>n(a,{v:{r:7.5,e:50,d:.2,s:.2},g:i<2?-120:0,r:50}))},o);assert.match(r.lav.map(x=>x[0]).join(),/Vibrato veloce: 7,5.*2 attacchi su 4 arrivano alla nota da sotto/);assert.match(r.q.at(-1),/vibrato in gran parte/);
+  r=G({...y,w:[{h:25,d:0,c:5,a:0},{},{h:18,d:0,c:20,a:30}]},o);assert.match(r.lav.map(x=>x[0]).join(),/meno pulito.*da 5 a 20 cents/);done(p)});
+
+test('rapporto: da Mi alleno si sceglie il file e si legge, non conta nei progressi, resta salvato e fa riascoltare',async()=>{
+  const p=await open({storage:{'vl-impst':'1'}}),b=p.w.VoiceLoud;let scelto=0;p.click('ar-studio');p.$('rfile').click=()=>scelto++;p.d.querySelector('#m-al [data-act=file]').click();assert.equal(scelto,1);assert.equal(b.scr,'menu');
+  p.nextFile(cat(silence(.5),voice({...P.vibrato,secs:3}),silence(.6),voice({...P.pulita,f0:hz(60),secs:2}),silence(.6),voice({...P.distorta,f0:hz(48),secs:2})));imp(p,'rfile','strofa <b>.mp3');await rtFine(p);
+  assert.equal(p.$('anv-app').getAttribute('aria-selected'),'true');assert.equal(p.$('anmom').hidden,true);assert.equal(p.$('ansto').checked,false,'può essere la voce di un altro');assert.equal(p.w.localStorage.getItem('vl-imp')||'{}','{}');
+  const a=b.an.res,y=a.p,t=p.text('anrt');assert.match(p.text('rtq'),/La voce va da Do2 a Do3/);for(const h of['Punti forti','Da curare','Mappa della voce','Timbro medio','Come cambia salendo','Pulizia del suono','Note tenute','Attacchi','Vibrato','Frasi e fiato','Qualità del file'])assert.match(t,new RegExp(h));
+  assert.equal(y.f.n,a.o.ph,'stesse frasi del Riepilogo');assert.equal(y.z.length,3);assert.ok(y.z[0].h<y.z[2].h,'la parte distorta è la meno pulita');assert.ok(Math.abs(y.ru[0]-6.7)<1.5,'punto più ruvido a '+y.ru[0]);assert.equal(y.mp.reduce((s,c)=>s+c[2],0),a.t.m.filter(v=>v!=null).length,'nella mappa c\'è tutta la voce');
+  assert.equal(p.$('rtn').rows.length,y.n.length+1);assert.equal(p.$('anrt').querySelector('b b'),null,'nome del file senza HTML');p.$('rtn').querySelector('button').click();await p.wait(50);assert.ok(Math.abs(p.st.starts.at(-1)-.4)<.3);assert.equal(p.$('anv-app').getAttribute('aria-selected'),'true');
+  // Stampa: si aprono i dettagli, poi tornano chiusi.
+  let st=0;p.w.print=()=>{st=[...p.d.querySelectorAll('#anrt details')].every(d=>d.open)&&p.d.documentElement.classList.contains('rtp')};p.click('rtpr');assert.equal(st,true);p.w.dispatchEvent(new p.w.Event('afterprint'));assert.equal(p.d.documentElement.classList.contains('rtp'),false);assert.equal(p.$('anrt').querySelector('details').open,false);
+  // Notazione cambiata: il rapporto si riscrive. Riaperto, non si ricalcola.
+  p.click('anclose');assert.equal(p.$('histp').hidden,false,'si torna allo Storico, dove il file è salvato');p.$('recs').querySelector('[data-an]').click();await p.wait(20);assert.equal(p.$('anv-rie').getAttribute('aria-selected'),'true');p.click('anv-app');assert.ok(p.$('rtq'),'subito, senza ricalcolo');assert.equal(b.an.res.p,y);done(p)});
+
+test('rapporto: silenzio, scheda chiusa a metà, altre viste durante il calcolo e file di un allievo',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}}),b=p.w.VoiceLoud;p.click('ar-studio');p.nextFile(silence(3));imp(p,'rfile','muto.mp3');for(let i=0;i<200&&!/non ho sentito una voce/.test(p.text('anout'));i++)await p.wait(50);assert.match(p.text('anout'),/non ho sentito una voce/);p.click('anclose');
+  p.nextFile(voice({...P.pulita,secs:4}));imp(p,'file','a.mp3');await p.wait(50);await anFine(p);p.click('anv-app');assert.ok(p.$('rtw0'),'avanzamento');p.click('anv-rie');p.click('anv-app');await rtFine(p);assert.equal(p.d.querySelectorAll('#rtq').length,1);p.click('anclose');
+  p.nextFile(voice({...P.pulita,secs:4}));imp(p,'rfile','b.mp3');await p.wait(50);await anFine(p);p.click('anclose');await p.wait(400);assert.equal(b.an.res,null);assert.equal(p.$('anout').innerHTML,'');p.click('hclose');
+  b.go('home');p.click('ar-lezioni');assert.equal(p.$('m-al').hidden,true);p.d.querySelector('[data-al="1"]').click();p.nextFile(voice({...P.pulita,secs:3}));imp(p,'sfile','c.mp3');await p.wait(200);p.d.querySelector('#limp [data-an]').click();await anFine(p);p.click('anv-app');await rtFine(p);assert.equal(p.$('ansto'),null);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});done(p)});
+
 test('analisi: timbri con la parte di tempo e il tratto da riascoltare, vibrato, e voce spostata rispetto al La 440',async()=>{
   const p=await open();p.nextFile(cat(voice({...P.overdrive,secs:4}),silence(.6),voice({...P.distorta,secs:4})));imp(p,'file','a.mp3');await anFine(p);let o=p.w.VoiceLoud.an.res.o;
   assert.equal(o.ty.c[0].k,'overdrive');const d=o.ty.d[0];assert.ok(d&&d.p>=30&&d.p<=60,'distorsione '+JSON.stringify(d));assert.ok(d.a>4.4&&d.a<6.2,'inizia a '+d.a);assert.ok(p.$('anout').querySelector('[data-g=d] [data-k=dist] button'));
