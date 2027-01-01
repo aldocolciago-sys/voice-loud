@@ -1318,7 +1318,7 @@ test('voice test: le note alte cantate con spinta non diventano il limite degli 
 
 // --- Piano di lavoro ---
 // Risultati completi di un Voice test. forte: suono ricco e spinta in alto; leggera: suono morbido e voce piena che si ferma presto.
-const pnR=(t,o={})=>{const d=1;return{parla:{n:46,vtl:17,d},bassa:{n:41,d},alta:{n:65,...(t==='forte'?{str:63}:{}),d},leggera:{n:72,d},pas:{n:61,j:4,d},fiato:{t:11,st:28,...{forte:{h:-7,sf:-9},leggera:{h:5,sf:-25},bilanciata:{h:-2,sf:-17}}[t],cl:.95,vib:0,d},onda:{db:12,dr:0,d},eco:{c:30,ok:2,b:-20,d},col:{ar:1,sq:0,ds:2,d},...o}};
+const pnR=(t,o={})=>{const d=1;return{parla:{n:46,vtl:17,d},bassa:{n:41,d},alta:{n:65,...(t==='forte'?{str:63}:{}),d},leggera:{n:72,d},pas:{n:61,j:4,d},fiato:{t:11,st:28,...{forte:{h:-7,sf:-9},leggera:{h:9,sf:-26},bilanciata:{h:4,sf:-19}}[t],cl:.95,vib:0,d},onda:{db:12,dr:0,d},eco:{c:30,ok:2,b:-20,d},col:{ar:1,sq:0,ds:2,d},...o}};
 const pnP=(t,o={},x={})=>({v:1,sex:'m',young:false,R:pnR(t,o),old:[],...x});
 const pnOwn=(t,o)=>({'vl-voce':JSON.stringify(pnP(t,o))});
 const pnSt=(...L)=>({'vl-allievi':JSON.stringify({v:1,al:L,les:[]})});
@@ -1327,10 +1327,31 @@ test('piano: riconosce voce forte, leggera e bilanciata, dice da cosa, e con seg
   const p=await open(),w=p.w.VoiceLoud.vt.weight;for(const t of['forte','leggera','bilanciata'])assert.equal(w(pnP(t)).k,t);
   assert.equal(w(prof('m',41,65)),null,'senza la candela non si sbilancia');assert.equal(w(pnP('forte',{},{young:true})).k,'bilanciata','voce in crescita');
   const m=w(pnP('forte',{fiato:{t:9,st:20,h:5,sf:-25,cl:.95,vib:0,d:1}}));assert.equal(m.sure,false);assert.ok(w(pnP('leggera')).sure);
-  // Misure delle scale vere in esempi/ [H1–H2, energia 2–4 kHz]: piene e belting da una parte, soffiate dall'altra.
-  const s=(h,sf)=>w(pnP('bilanciata',{fiato:{t:12,st:10,h,sf,cl:.97,vib:0,d:1}})).L[0][0];
-  for(const[h,sf]of[[-3.4,-16],[-6.3,-20],[-7.5,-4.1],[-2.4,-7.4],[-7.9,-12.3],[-7.6,-15.7],[-.3,-6.2],[-4.1,-10.9]])assert.ok(s(h,sf)>0,'piena '+h+' '+sf);
-  for(const[h,sf]of[[4.5,-22.2],[-4.7,-22.5],[2.6,-28.1],[-1.4,-18.2]])assert.ok(s(h,sf)<0,'soffiata '+h+' '+sf);done(p)});
+  // Misure vere (tests/data/forte-leggera.json) riportate a come suonano da un telefono. Con le soglie di prima i belting "forti" erano 2 su 20.
+  const F=require('./data/forte-leggera.json'),[dh,ds]=F.telefono,k=(h,sf)=>{const x=w(pnP('bilanciata',{fiato:{t:12,st:10,h,sf,cl:.97,vib:0,d:1}})).L[0][0];return x>=.35?'forte':x<=-.35?'leggera':'bilanciata'};
+  const n=(L,t,a=dh,b=ds)=>L.filter(([h,sf])=>k(h+a,sf+b)===t).length;
+  assert.ok(n(F.belting,'forte')>=16&&n(F.belting,'leggera')<=1,'belting');assert.ok(n(F.soffiata,'leggera')>=15&&n(F.soffiata,'forte')<=1,'soffiata');
+  assert.equal(n(F.verifica.normale,'leggera',0,0),0,'altri cantanti, voce normale');assert.ok(n(F.verifica.soffiata,'leggera',0,0)>=4,'altri cantanti, soffiata');
+  for(const t of['forte','leggera'])assert.ok(n(F.normale,t)<=F.normale.length/2,'voce normale quasi sempre '+t);
+  // Chi inizia e riceve una breve lezione: la voce si rinforza almeno in qualcuno, quindi il giudizio non è uguale per tutti.
+  assert.ok(n(F.principianti.dopo,'bilanciata',0,0)>=2);done(p)});
+
+test('piano: cantando piano la voce risulta leggera, quindi la candela e il piano avvisano di cantare a voce piena',async()=>{
+  const p=await open({storage:pnOwn('leggera')});assert.match(p.w.VoiceLoud.vt.STEPS.find(s=>s.k==='fiato').d,/a voce piena, non sottovoce/);p.click('ar-studio');p.d.querySelector('#m-al [data-act=piano]').click();
+  assert.match(p.text('pnneed'),/rifalla a voce piena/);p.click('pnmk');assert.match(p.text('pnpiano'),/rifalla a voce piena/);done(p);
+  const q=await open({storage:pnOwn('forte')});q.click('ar-studio');q.d.querySelector('#m-al [data-act=piano]').click();assert.doesNotMatch(q.text('pnneed'),/rifalla/);q.click('pnmk');assert.equal(q.$('pnpiano'),null);done(q)});
+
+test('voice test: uno scivolo veloce non è uno stacco, uno stacco vero sì, e sotto la nota più bassa è solo rumore',async()=>{
+  const p=await open(),V=p.w.VoiceLoud.vt,mk=(dt,f,T)=>Array.from({length:Math.floor(T/dt)},(_,i)=>[i*dt,f(i*dt)]);
+  for(const dt of[.05,1/60]){for(const T of[.25,.4,.6,1]){const f=t=>45+12*Math.min(1,Math.max(0,(t-.6)/T));assert.equal(V.brk(mk(dt,f,2.4)).b,null,'scivolo in '+T+' s, passo '+dt)}
+    const z=V.brk(mk(dt,t=>45+3*t+(t>1.5?4:0),3)).b;assert.ok(z&&Math.abs(z.d-4)<.8&&Math.abs(z.n-49)<=1,'stacco, passo '+dt+' '+JSON.stringify(z))}
+  // Scivolo vero di un principiante (SingBAP, INEX-5), un valore ogni 0,05 s: un'ottava in meno di mezzo secondo, senza stacchi.
+  const g=[53,53,53,54,54,55,56,58,60,62,63,63,64,65,65,65,65,65,65,64,63,60,58,57,55,54,54,53,53];assert.equal(V.brk(g.map((m,i)=>[i*.05,m])).b,null);
+  const s=mk(.05,t=>t<.5?(t<.25?34:38):45+4*t,3),st=V.STEPS.find(x=>x.k==='pas');assert.equal(V.calc(st,{s},41).r.n,null);done(p)});
+
+test('voice test: senza sesso indicato lo stacco non fa vincere le voci femminili',async()=>{
+  const p=await open(),P=prof('x',45,65);P.R.pas={n:53,j:3,d:1};assert.match(p.w.VoiceLoud.vt.type(P)[0][0],/tenore|baritono/);done(p)});
+
 
 test('piano: senza test, o con prove mancanti, dice cosa serve e porta al Voice test',async()=>{
   const p=await open();p.click('ar-studio');p.d.querySelector('#m-al [data-act=piano]').click();assert.equal(p.text('atit'),'Piano di lavoro');assert.match(p.text('pnneed'),/Prima serve il Voice test/);assert.equal(p.$('pnform').hidden,true);
@@ -1365,7 +1386,7 @@ test('piano: le sessioni fanno avanzare le settimane, una al giorno; due faticos
   for(g=8;g<30&&N.week<=4;g++)s(1);assert.equal(N.week,5);assert.match(p.text('pnmsg'),/Rifai il Voice test/);done(p)});
 
 test('piano: il Voice test rifatto si confronta con la partenza',async()=>{
-  const d=Date.now(),R=pnR('leggera'),pl={v:1,d:d-5e9,w:4,g:3,t:'leggera',sx:'m',y:false,ob:'',R,log:[]},new1={...R,fiato:{t:14,st:12,h:-2,sf:-17,cl:.97,vib:0,d},eco:{c:12,ok:5,b:0,d}};
+  const d=Date.now(),R=pnR('leggera'),pl={v:1,d:d-5e9,w:4,g:3,t:'leggera',sx:'m',y:false,ob:'',R,log:[]},new1={...R,fiato:{t:14,st:12,h:4,sf:-19,cl:.97,vib:0,d},eco:{c:12,ok:5,b:0,d}};
   const p=await open({storage:{'vl-piano':JSON.stringify(pl),'vl-voce':JSON.stringify(pnP('leggera',new1))}});assert.match(p.text('pnres'),/Dopo il nuovo test: [34] traguardi raggiunti/);
   assert.match(p.d.querySelector('.pnt [data-k=fiato]').textContent,/✓ 14 s/);assert.match(p.d.querySelector('.pnt [data-k=eco]').textContent,/✓ 5 su 5/);assert.match(p.d.querySelector('.pnt [data-k=alta]').textContent,/–$/,'prova non rifatta');done(p)});
 

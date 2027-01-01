@@ -853,8 +853,9 @@ const VTY={basso:['Basso','m',40,64,37,61,61],baritono:['Baritono','m',45,69,41,
   contralto:['Contralto','f',53,77,50,73],mezzo:['Mezzosoprano','f',57,81,53,77],soprano:['Soprano','f',60,84,56,81]};
 function vType(p){const r=vRange(p);if(!r||p.young)return null;const top=p.sex==='m'||!p.R.leggera?p.R.alta.n:Math.max(p.R.alta.n,p.R.leggera.n);if(top-r[0]<10)return null;const pas=p.R.pas&&p.R.pas.n;
   const L=Object.entries(VTY).filter(([,t])=>p.sex==='x'||t[1]===p.sex).map(([k,t])=>{const hi=t[1]==='m'?p.R.alta.n:top;
+    // Lo stacco conta solo tra voci maschili: le femminili non hanno un valore atteso, e senza sesso indicato vincerebbero sempre loro.
     // Una nota alta che manca dice poco (con l'allenamento arriva), una che c'è dice molto.
-    let s=((r[0]-t[4])/2.5)**2+((hi-t[5])/(hi<t[5]?6:3.5))**2;if(pas&&t[6])s+=((pas-t[6])/3)**2;return[k,Math.exp(-s/2)]}),z=L.reduce((a,x)=>a+x[1],0);
+    let s=((r[0]-t[4])/2.5)**2+((hi-t[5])/(hi<t[5]?6:3.5))**2;if(pas&&t[6]&&p.sex==='m')s+=((pas-t[6])/3)**2;return[k,Math.exp(-s/2)]}),z=L.reduce((a,x)=>a+x[1],0);
   if(!(z>0))return null;L.sort((a,b)=>b[1]-a[1]);L.forEach(x=>x[1]/=z);return L}
 // Note alte del Percorso (prima e seconda soglia), secondo il tipo, senza mai superare la nota più alta misurata.
 const VPN={basso:[57,61],baritono:[60,64],tenore:[64,67],contralto:[65,69],mezzo:[67,70],soprano:[69,72]};
@@ -1669,7 +1670,7 @@ const VTS=[
   {k:'alta',g:'e',dir:1,n:'La nota più alta in voce piena',d:'Stesso gioco, salendo. Usa la voce con cui chiameresti qualcuno, senza sforzo. Se devi spingere o la voce si alleggerisce di colpo, premi il pulsante.',fin:'Non ci arrivo più'},
   {k:'leggera',g:'e',dir:1,n:'La nota più alta in voce leggera',d:'Ora sali con voce leggera, di testa o falsetto, piano, su "u". Vai avanti finché resta facile.',fin:'Non ci arrivo più'},
   {k:'pas',g:'c',n:'Lo scalino nascosto',d:'Su "u" scivola lentamente dalla nota più grave alla più acuta, in circa 8 secondi, senza fermarti. Se la voce fa un salto, lascialo succedere: è quello che cerco.',fin:'Ho finito',max:15},
-  {k:'fiato',g:'c',n:'La candela',d:'Fai un bel respiro e tieni una "a" comoda, sempre uguale, più a lungo che puoi. Mi fermo da solo quando finisci il fiato.',fin:'Ho finito',max:45},
+  {k:'fiato',g:'c',n:'La candela',d:'Fai un bel respiro e tieni una "a" comoda, sempre uguale, più a lungo che puoi. Canta a voce piena, non sottovoce: chi canta piano risulta più leggero di quello che è. Mi fermo da solo quando finisci il fiato.',fin:'Ho finito',max:45},
   {k:'onda',g:'q',n:'L\'onda',d:'Su una sola nota comoda parti pianissimo, cresci fino a forte e torna pianissimo, in circa 8 secondi.',fin:'Ho finito',max:20},
   {k:'eco',g:'q',n:'L\'eco',d:'Ascolta cinque note, una alla volta, e ripeti ognuna su "a" appena finisce.'},
   {k:'col',g:'q',n:'I tre colori',d:'Stessa nota comoda, tre voci diverse da 3 secondi: con tanta aria, normale, squillante come una papera. Ti dico io quando cambiare.'}];
@@ -1728,13 +1729,17 @@ function vtEco(t){const v=vtr,seq=[0,4,2,7,5],b=vtMid()-3,slot=CFGV.tone+.25+CFG
   if(t>=v.mute+CFGV.echo*250&&S.voiced&&S.m!=null)v.res[j].push((S.m-v.tg)*100)}
 function vtCol(t){const v=vtr,slot=CFGV.prep+CFGV.col,r=(t-v.t0)/1000,j=Math.floor(r/slot);if(j!==v.j){v.j=j;if(j>=3){vtEnd();return}v.res[j]=[]}
   if(r-j*slot>CFGV.prep+.4&&S.voiced&&S.h1h2!=null)v.res[j].push([S.h1h2,S.sf,S.clar])}
-// Stacco del registro: salto di almeno 1,8 semitoni in meno di 0,3 s, molto più rapido dello scivolo intorno. Oltre 9 semitoni è quasi sempre un errore d'ottava.
+// Stacco del registro: salto di almeno 1,8 semitoni in meno di 0,3 s, molto più rapido dello scivolo intorno (prima 7 principianti su 7 di SingBAP ne avevano uno falso). Oltre 9 semitoni è quasi sempre un errore d'ottava.
 function vtBreak(s){let b=null;const rng=s.length?qAt(s.map(x=>x[1]),.95)-qAt(s.map(x=>x[1]),.05):0;
   for(let i=1;i<s.length-1;i++){if(s[i+1][0]-s[i][0]>.3)continue;const A=[],B=[];for(let j=i;j>=0&&s[i][0]-s[j][0]<=.12;j--)A.push(s[j][1]);for(let j=i+1;j<s.length&&s[j][0]-s[i+1][0]<=.12;j++)B.push(s[j][1]);
-    if(A.length<3||B.length<3)continue;const a=q50(A),d=Math.abs(q50(B)-a);if(d>=1.8&&d<=9&&(!b||d>b.d))b={n:Math.round(a),d}}
+    if(A.length<3||B.length<3)continue;const a=q50(A),d=Math.abs(q50(B)-a);
+    // Uno scivolo veloce si sposta poco a ogni istante, uno stacco fa quasi tutto il salto in un colpo (in al massimo 0,06 s, o dopo un vuoto di voce).
+    let u=i,w=i+1;const gap=s[w][0]-s[u][0];while(gap<.06&&w<s.length-1&&s[w+1][0]-s[u][0]<=.06)w++;while(gap<.06&&u>0&&s[w][0]-s[u-1][0]<=.06)u--;
+    const sl=(x,y)=>Math.abs(s[y][1]-s[x][1])/(s[y][0]-s[x][0]||1),run=gap>.07?gap*Math.max(sl(i-A.length+1,i),sl(i+1,i+B.length)):0;
+    if(Math.abs(s[w][1]-s[u][1])<d*.65||d-run<1.8)continue;if(d<=9&&(!b||d>b.d))b={n:Math.round(a),d}}
   return{rng,b}}
 // Analisi delle prove: {r: risultato da salvare} oppure {e: motivo per riprovare}
-function vtCalc(st,v){const s=v.s,no={e:'Non ho sentito abbastanza voce. Avvicinati al microfono e riprova.'};
+function vtCalc(st,v,lo){const s=st.k==='pas'&&lo!=null?v.s.filter(x=>x[1]>=lo-1.5):v.s,no={e:'Non ho sentito abbastanza voce. Avvicinati al microfono e riprova.'};
   const dur=s.reduce((a,x,i)=>a+(i?Math.min(.1,x[0]-s[i-1][0]):0),0),k=st.k;
   if(k==='parla'){if(dur<1.5)return no;const L=s.map(x=>x[6]).filter(x=>x!=null);return{r:{n:Math.round(q50(s.map(x=>x[1]))*10)/10,vtl:L.length?Math.round(q50(L)*10)/10:null}}}
   if(st.dir)return v.best==null?no:{r:{n:v.best,...(v.str!=null?{str:v.str}:{})}};
@@ -1748,7 +1753,7 @@ function vtCalc(st,v){const s=v.s,no={e:'Non ho sentito abbastanza voce. Avvicin
     return{r:{c:Math.round(ok.reduce((a,x)=>a+Math.abs(x),0)/ok.length),ok:ok.filter(x=>Math.abs(x)<=25).length,b:Math.round(ok.reduce((a,x)=>a+x,0)/ok.length)}}}
   if(k==='col'){if(v.res.slice(0,3).filter(a=>a&&a.length>=10).length<3)return no;const[a,n,w]=v.res.map(r=>[0,1,2].map(i=>q50(r.map(x=>x[i]))));
     return{r:{ar:a[0]-n[0]>=3||n[1]-a[1]>=4||n[2]-a[2]>=.1?1:0,sq:w[1]-n[1]>=4?1:0,ds:Math.round(w[1]-n[1])}}}}
-function vtEnd(){const v=vtr,st=v.q[v.i],z=vtCalc(st,v);if(z.e){v.ph='leggi';v.out=z.e;vtDraw();return}
+function vtEnd(){const v=vtr,st=v.q[v.i],z=vtCalc(st,v,(vp()||{R:{}}).R.bassa?.n);if(z.e){v.ph='leggi';v.out=z.e;vtDraw();return}
   const p=vtProf();p.R[st.k]={...z.r,d:Date.now()};vtSave(p);v.ph='fatto';const[a,b]=vtSay(st.k,z.r,p);v.out=a+'. '+b;vtApply();vtShow();vtDraw()}
 // Valore e spiegazione di ogni prova, in parole semplici.
 function vtSay(k,r,p){
@@ -1764,9 +1769,11 @@ function vtSay(k,r,p){
 function vtTips(R){const L=[];if(R.eco&&R.eco.c>25)L.push('Orecchio: esercizio "Intonazione: ascolta e ripeti".');if(R.fiato&&R.fiato.t<12)L.push('Fiato: "L\'espirazione lunga" e "La S lunga", in Respiro.');if(R.fiato&&R.fiato.st>35)L.push('Nota ferma: note lunghe guardando l\'ago in alto.');
   if(R.pas&&R.pas.n)L.push('Passaggio: "Sirena d\'ottava" lenta attraverso '+nname(R.pas.n)+'.');if(R.col&&!R.col.sq)L.push('Squillo: "Twang leggero" del riscaldamento.');if(R.onda&&R.onda.db<10)L.push('Dinamica: ripeti "L\'onda" piano, senza spingere.');return L.slice(0,3)}
 // Voce forte, bilanciata o leggera: somma di segnali tra -1 (leggera) e +1 (forte), ognuno col suo peso. Servono nota più bassa, più alta e candela.
-// Soglie del timbro (H1–H2 e energia 2–4 kHz) scelte sulle 12 scale piene, belting e soffiate di esempi/: dal solo H1–H2 piene e soffiate si mescolano.
+// Soglie del timbro tarate su 20 cantanti di VocalSet (belting, voce normale, soffiata sulla nota comoda), spostate di quanto cambia un telefono rispetto
+// al microfono da studio (+4,4 dB H1–H2, -1,7 dB energia 2–4 kHz: mediane delle stesse voci nelle due riprese in SingBAP). L'energia 2–4 kHz distingue meglio e pesa di più.
+// Con le soglie di prima, prese da registrazioni in studio, dal telefono quasi ogni voce risultava leggera. Dati e verifica: tests/data/forte-leggera.json.
 // Gli altri segnali vengono dalla pratica didattica (chi spinge salendo, chi non trova la voce leggera) e non sono verificati su allievi veri.
-function vPeso(p){const R=p&&p.R;if(!R||!R.fiato||!R.alta||!R.bassa)return null;const L=[],add=(v,w,t)=>L.push([cl(v,-1,1),w,t]),F=R.fiato,t=(cl((F.sf+17)/6,-1,1)+cl((-2.5-F.h)/5,-1,1))/2;
+function vPeso(p){const R=p&&p.R;if(!R||!R.fiato||!R.alta||!R.bassa)return null;const L=[],add=(v,w,t)=>L.push([cl(v,-1,1),w,t]),F=R.fiato,t=.7*cl((F.sf+19)/6.5,-1,1)+.3*cl((4-F.h)/5,-1,1);
   add(t,2,t>=.25?'Sulla nota comoda il suono è ricco e deciso.':t<=-.25?'Sulla nota comoda il suono è morbido, con poche armoniche alte.':'Sulla nota comoda il suono non è né pesante né leggero.');
   if(F.cl<.8)add(-1,1,'Nella nota tenuta si sente aria.');if(R.alta.str!=null)add(1,1.5,'Salendo in voce piena compare la spinta da '+nname(R.alta.str)+'.');
   if(R.leggera){const g=R.leggera.n-R.alta.n;if(g<=2)add(.6,1,'La voce leggera non sale oltre la voce piena.');else if(g>=8&&R.alta.n-R.bassa.n<17)add(-.7,1,'La voce piena si ferma presto, mentre la voce leggera sale ancora di '+g+' semitoni.')}
@@ -2667,7 +2674,7 @@ const opt=(L,v,f)=>L.map(x=>`<option value="${x}"${x===v?' selected':''}>${f(x)}
 function bal(s){return`<div class="pnbal" role="img" aria-label="Equilibrio tra voce leggera e voce forte"><i style="left:${50+cl(s,-1,1)*44}%"></i></div><div class="pnax"><span>Leggera</span><span>Bilanciata</span><span>Forte</span></div>`}
 function state(p){const q=prf(p),R=p.R,z=vPeso(q),T=vType(q),D=PD[p.t],r=vRange(q);let h=`<h3>Il tuo stato attuale</h3><div class="vtty"><p class="sample">La tua voce è</p><b id="pnty">${PN[p.t]}</b>${z&&!p.y?bal(z.s):''}<p>${D[0]}</p><p>${D[1]}</p>`;
   if(z&&p.t!==z.k)h+=`<p class="sample" id="pnov">L'app aveva proposto "${PN[z.k].toLowerCase()}". Il tipo è stato scelto a orecchio, che conta di più.</p>`;
-  h+='</div>';if(z&&z.L.length&&!p.y)h+=`<details><summary>Da cosa lo ricavo</summary><ul id="pnev">${z.L.map(x=>`<li>${x[2]} <small>(${x[0]>=.25?'verso forte':x[0]<=-.25?'verso leggera':'in equilibrio'})</small></li>`).join('')}</ul><p class="sample">${z.sure?'I segnali vanno nella stessa direzione.':'I segnali non sono tutti d\'accordo: qui decide l\'orecchio dell\'insegnante.'} È una stima ricavata dal suono, non una visita alle corde vocali.</p></details>`;
+  h+='</div>';if(z&&z.L.length&&!p.y)h+=`<details><summary>Da cosa lo ricavo</summary><ul id="pnev">${z.L.map(x=>`<li>${x[2]} <small>(${x[0]>=.25?'verso forte':x[0]<=-.25?'verso leggera':'in equilibrio'})</small></li>`).join('')}</ul><p class="sample">${z.sure?'I segnali vanno nella stessa direzione.':'I segnali non sono tutti d\'accordo: qui decide l\'orecchio dell\'insegnante.'} È una stima ricavata dal suono, non una visita alle corde vocali.${z.k==='leggera'?' <span id="pnpiano">Chi è all\'inizio spesso canta piano, e cantando piano quasi ogni voce suona leggera: se nella candela il volume era basso, rifalla a voce piena prima di fidarti.</span>':''}</p></details>`;
   const row=(a,b,c)=>`<div class="vtq"><span>${a}: <b>${b}</b></span><p>${c}</p></div>`;h+='<div class="vtg" id="pnst">'+row('Zona di lavoro',nname(r[0])+'–'+nname(r[1]),'Le note in cui si muovono gli esercizi del piano.'+(T&&!p.y?' Tipo di voce più probabile: '+(T[0][1]<.65?'tra '+VTY[T[0][0]][0].toLowerCase()+' e '+VTY[T[1][0]][0].toLowerCase():VTY[T[0][0]][0].toLowerCase())+'.':''));
   for(const s of VTS)if(R[s.k]&&s.k!=='parla'){const y=vtSay(s.k,R[s.k],q);h+=row(TN[s.k],y[0],y[1])}h+='</div>';const S=strong(R);if(S.length)h+=`<p><b>Punti forti:</b> ${S.join(', ')}.</p>`;return h+`<p><b>Su cosa lavoriamo:</b> ${D[2]}</p>`}
 function wkH(p,x,now,seen){const rip=(k,t)=>{const o=seen.has(k);seen.add(k);return o?`<span class="rip">${t}</span>`:t},c=x.n===now,d=doneIn(p,x.n),L=(a,b,c,i,w)=>`<div class="vtq"><span>${a}</span>${b}<p>${c}</p></div>`;
@@ -2686,7 +2693,7 @@ const SRC=[['Sabol, Lee e Stemple, 1995','In 20 studenti di canto, 4 settimane d
   ['Hijleh e Pinto, 2021','Cannuccia, labbra vibranti e bocca chiusa possono ridurre lo sforzo, ma il beneficio va portato a poco a poco sulle vocali.','https://www.nats.org/_Library/JOS_On_Point/JOS_077_03_2021_333.pdf'],
   ['Desjardins e Bonilha, 2020','Gli esercizi di respiro aiutano la voce solo in alcuni casi: qui sono una parte del piano, non tutto.','https://read.qxmd.com/read/30819608/the-impact-of-respiratory-exercises-on-voice-outcomes-a-systematic-review-of-the-literature'],
   ['Zhang, 2016','Corde vocali più spesse restano chiuse più a lungo e danno un suono di petto, più sottili un suono leggero.','https://pmc.ncbi.nlm.nih.gov/articles/PMC4818279']];
-function form(p,q){const z=q&&!why(q)&&vPeso(q),e=why(q);$('pnnew').hidden=!!p&&!editing;if($('pnnew').hidden)return;$('pnneed').textContent=e||(z?'Dal Voice test la voce risulta '+z.k+(q.young?' (voce in crescita: il piano resta leggero)':'')+'. Se all\'ascolto ti sembra diversa, scegli tu.':'');$('pnform').hidden=!!e;$('pntest').hidden=!e||altrui()&&!vtStu();
+function form(p,q){const z=q&&!why(q)&&vPeso(q),e=why(q);$('pnnew').hidden=!!p&&!editing;if($('pnnew').hidden)return;$('pnneed').textContent=e||(z?'Dal Voice test la voce risulta '+z.k+(q.young?' (voce in crescita: il piano resta leggero)':'')+'. Se all\'ascolto ti sembra diversa, scegli tu.'+(z.k==='leggera'&&!q.young?' Se nella candela la voce era sottovoce, rifalla a voce piena: il volume basso la fa sembrare leggera.':''):'');$('pnform').hidden=!!e;$('pntest').hidden=!e||altrui()&&!vtStu();
   if(z)$('pnt').options[0].textContent='Tipo di voce: '+z.k+' (dal test)'}
 function draw(){const a=altrui(),st=a?vtStu():null,p=cur(),q=vp(),now=p?week(p):0;
   const line=x=>x?(w=>w>x.w?'Finito: guarda i traguardi':'Settimana '+w+' di '+x.w+', voce '+x.t)(week(x)):'';$('mpn').textContent=IN?'Hai ricevuto un piano':line(OWN)||(why(VPR)?'Nasce dal Voice test':'Da creare, il test è pronto');if(st)$('spnx').textContent=line(st.pn&&clean(st.pn))||(why(st.vt)?'Nasce dal Voice test':'Da creare, il test è pronto');
