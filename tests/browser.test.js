@@ -291,7 +291,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano'];
+  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano','diario'];
   assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t)),CANTA,'viste di Canta');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
@@ -387,6 +387,22 @@ test('respiro: su telefono e computer il disegno, il conto e Interrompi stanno i
     const d0=await pg.getAttribute('#rsdia','d');await pg.waitForTimeout(1200);assert.notEqual(await pg.getAttribute('#rsdia','d'),d0,'il diaframma si muove');
     const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top);for(const id of ['rsv','rsct','rsstop']){const b=await pg.locator('#'+id).boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=top,w+': #'+id+' '+JSON.stringify(b)+' barra a '+top)}
     assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w);await pg.screenshot({path:path.join(ROOT,'test-results',`respiro-${w}.png`)});await pg.click('#rsstop');assert.equal(await pg.isVisible('#rsres'),true);assert.deepEqual(errs,[]);await ctx.close()}});
+
+test('diario: su telefono e computer si risponde col dito, il grafico si disegna e si tocca un giorno, senza sbordare',async()=>{
+  for(const [w,h,m] of [[360,740,true],[1366,768,false]]){const {pg,ctx,errs}=await page(w,h,m);
+    await pg.evaluate(()=>{const k=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},g={},y={};
+      for(let i=1;i<14;i++){if(i%5)g[k(i)]={f:i%4,r:i%3,s:(i+1)%4};if(i%4)y[k(i)]={v:300+i*90,x:i%2?400:40,h:0,n:{},dv:0,dt:0,es:0,en:0}}localStorage.setItem('vl-diario',JSON.stringify({v:1,g}));localStorage.setItem('vl-days',JSON.stringify(y))});
+    await pg.reload();await tab(pg,'diario');for(const[q,v]of[['f',1],['r',1],['s',2]])await pg.click(`#diq [data-q=${q}][data-v="${v}"]`);assert.match(await pg.textContent('#diadv'),/lascia stare la distorsione/);
+    await pg.locator('#cdi').scrollIntoViewIfNeeded();await pg.waitForTimeout(150);const b=await pg.locator('#cdi').boundingBox(),t0=await pg.textContent('#disel');assert.ok(await blank(pg,'cdi')>5000,'grafico disegnato');
+    await pg.locator('#cdi').click({position:{x:50+(b.width-54)/14*10.5,y:60}});assert.notEqual(await pg.textContent('#disel'),t0);assert.match(await pg.textContent('#disel'),/Lavoro: voce \d/);
+    await pg.click('#disec details summary');assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w,w+': sborda');
+    assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('#disec button')].every(e=>e.scrollWidth<=e.clientWidth&&e.getBoundingClientRect().height>=44)),'pulsanti leggibili');
+    await pg.evaluate(()=>window.scrollTo(0,0));await pg.screenshot({path:path.join(ROOT,'test-results',`diario-${w}.png`),fullPage:true});assert.deepEqual(errs,[]);await ctx.close()}});
+
+test('copia di sicurezza: dopo il ripristino la pagina si ricarica e lo storico dei giorni resta',async()=>{
+  const {pg,ctx,errs}=await page(360,740,true),d={v:600,x:120,h:0,n:{57:30},dv:300,dt:30,es:0,en:0};
+  await pg.evaluate(d=>window.VoiceLoud.backup.restore({app:'voiceloud',v:1,ls:{'vl-days':JSON.stringify({'2026-12-10':d}),'vl-diario':JSON.stringify({v:1,g:{'2026-12-10':{f:1}}})},recs:[]}),d);
+  await pg.reload();assert.equal(await pg.evaluate(()=>window.VoiceLoud.days['2026-12-10']?.v),600);assert.equal(await pg.evaluate(()=>window.VoiceLoud.di.log['2026-12-10']?.f),1);assert.deepEqual(errs,[]);await ctx.close()});
 
 // --- importazione di audio e video ---
 // File veri fatti con ffmpeg dalla voce sintetica (La2, 4 s): tests/media. Le impronte sono dell'audio estratto da ffmpeg con "-c copy -f adts".
