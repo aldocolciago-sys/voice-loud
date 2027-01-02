@@ -329,6 +329,7 @@ html.vl-lock #gate{display:grid;place-content:center;justify-items:center;gap:14
 #gate .teach{justify-content:center;margin:0}
 /* Ruoli: solo l'admin vede Utenti, lo studente non vede ciò che serve per insegnare. */
 html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{display:none!important}
+#golap:not([hidden]){display:flex}#golap{position:fixed;inset:0;z-index:45;flex-direction:column;background:#05090c;color:#eaf6f8}.gh{display:flex;align-items:center;gap:8px;padding:8px 10px}.gh h2{flex:1;margin:0;font-size:18px}.gh button{min-height:44px;background:#0d171c;color:#eaf6f8;border-color:#4a6068}#golaf{margin:0 10px}#golaf:empty{display:none}#golab{flex:1;min-height:0}#golab iframe{display:block;width:100%;height:100%;border:0}
 #utp{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--bg);padding:0 max(4vw,14px) 32px}#utp[hidden]{display:none}
 #utm{color:var(--ink);font-size:15px;font-weight:600;margin:6px 0 10px}#utp .uin{max-width:900px;margin:0 auto}#utl{display:grid;gap:12px;margin-top:12px}@media(min-width:900px){#utl{grid-template-columns:1fr 1fr}}
 .ut{padding:14px;border-radius:12px;background:var(--card);display:grid;gap:10px;align-content:start;min-width:0}.ut p{margin:0;overflow-wrap:anywhere}.ut b{font-size:17px}.ut.new{box-shadow:inset 0 0 0 2px var(--coral)}
@@ -364,6 +365,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <p class="flag" id="mmsg" aria-live="polite"></p>
   <div id="m-al" class="acts">
     <button class="act" data-act="canta"><span><b>Canta</b><small>Nota, timbro, anatomia, armoniche</small></span></button>
+    <button class="act" data-act="gola"><span><b>La gola su di te</b><small>Con la fotocamera: laringe, corde e palato sul tuo collo</small></span></button>
     <button class="act" data-act="allena"><span><b>Esercizi</b><small id="mex">Riscaldamento, scale, percorso</small></span></button>
     <button class="act" data-act="piano"><span><b>Piano di lavoro</b><small id="mpn"></small></span></button>
     <button class="act" data-act="file"><span><b>Analisi approfondita</b><small>Scegli un audio con la sola voce: rapporto completo</small></span></button>
@@ -689,7 +691,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <p class="h">Sezione anatomica che si muove con le stime dall'audio, con false corde, ariepiglottici e muscoli numerati. È un modello, non un'immagine reale dei tuoi muscoli.</p>
     <div class="tract">
       <div class="svgbox">
-      <div class="vt"><button id="vA" class="on">Anatomica</button><button id="vS">Semplice</button></div>
+      <div class="vt"><button id="vA" class="on">Anatomica</button><button id="vS">Semplice</button><button id="vG">Su di te</button></div>
       <iframe id="anat" src="anatomia.html#embed" title="Vista anatomica animata"></iframe>
       <svg id="simple" hidden viewBox="0 0 360 340" role="img" aria-label="Sezione del tratto vocale">
         <path d="M150 8C95 8 58 40 55 88L36 124Q34 131 44 133L50 135L46 150Q52 157 62 155" fill="none" stroke="var(--mut)" stroke-width="2"/>
@@ -832,6 +834,11 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   </div>
   <div id="pdout"></div>
   </div>
+</div>
+<div id="golap" role="dialog" aria-modal="true" aria-labelledby="golat" hidden>
+  <div class="gh"><h2 id="golat">La gola su di te</h2><button id="golam">Microfono</button><button id="golac">Chiudi</button></div>
+  <p class="flag" id="golaf" aria-live="polite"></p>
+  <div id="golab"></div>
 </div>
 <div id="histp" role="dialog" aria-modal="true" aria-labelledby="hht" hidden>
   <div class="hin">
@@ -1766,7 +1773,7 @@ $('ulimv').value=LIM.v;$('ulimx').value=LIM.x;
 useHud();
 // --- vista anatomica ---
 function anatWin(f=$('anat')){try{return f&&f.contentWindow&&f.contentWindow.VoceVista?f.contentWindow:null}catch(e){return null}}
-function feedAnat(){const f=$('anat');if(f.hidden||curTab!=='corpo')return;const w=anatWin();if(!w)return;
+function feedAnat(){if(!$('golap').hidden){golaFeed();return}const f=$('anat');if(f.hidden||curTab!=='corpo')return;const w=anatWin();if(!w)return;
   anatFit(f);const V=w.VoceVista;if(!S.voiced||!running){V.rest&&V.rest();return}V.set(anatPose(S))}
 function anatFit(f){try{const h=f.contentDocument.documentElement.scrollHeight;if(h>200&&Math.abs(h-f.offsetHeight)>4)f.style.height=h+'px'}catch(e){}}
 // Corde dal suono, per tutti i disegni e i testi (Anatomia, vista semplice, Analisi): cq = quota del ciclo a corde chiuse, gap = fessura, ta e ct = muscoli.
@@ -1788,6 +1795,20 @@ function vview(a){$('anat').hidden=!a;for(const k of['simple','glsem']){$(k).hid
 $('vA').onclick=()=>vview(true);$('vS').onclick=()=>vview(false);
 $('anat').addEventListener('load',()=>{if(!anatWin())vview(false)});
 setTimeout(()=>{if(!anatWin())vview(false)},4000);
+// --- gola in realtà aumentata: gola.html, che tiene fotocamera e disegno; da qui arrivano solo i numeri della voce ---
+// La correzione fatta col dito vale per una persona: quella del proprietario resta in vl-gola, quella di un allievo solo finché l'app è aperta.
+const GFIX=new Map();let golaFr=null;
+const golaFix=()=>{if(altrui())return GFIX.get(palChi())||null;try{return JSON.parse(localStorage.getItem('vl-gola')||'null')}catch(e){return null}};
+function golaSave(f){if(altrui()){GFIX.set(palChi(),f);return}try{f?localStorage.setItem('vl-gola',JSON.stringify(f)):localStorage.removeItem('vl-gola')}catch(e){}}
+function golaFeed(){if(document.documentElement.classList.contains('vl-lock')){golaClose();return} // accesso chiuso: la fotocamera si spegne
+  const on=!!(running&&stream);$('golam').textContent=on?'Ferma':'Microfono';let G=null;try{G=golaFr&&golaFr.contentWindow&&golaFr.contentWindow.GolaAR}catch(e){}if(!G)return;
+  if(!golaFr.ok){golaFr.ok=true;G.setFix(golaFix());G.hook.fix=golaSave}
+  if(!S.voiced||!running){G.rest();return}const p=vp();G.set({...anatPose(S),sex:p&&p.sex||'',nota:S.m!=null?nname(Math.round(S.m)):''})}
+async function golaMic(){await startMic();$('golaf').textContent=stream?'':'Il microfono è bloccato: il disegno resta fermo. Consentilo nelle impostazioni del browser.';if(stream&&$('golap').hidden&&scr!=='act')stop()}
+function golaOpen(){if(!$('golap').hidden)return;if(vtr)vtAbort('Test interrotto. Le prove già fatte sono salvate.');$('golaf').textContent='';$('golap').hidden=false;$('anat').style.display='none'; // il disegno di Anatomia si ferma: la fotocamera ha bisogno di tutto il telefono
+  const f=golaFr=document.createElement('iframe');f.id='gola';f.title='La tua immagine con la gola disegnata sopra';f.setAttribute('allow','camera');f.src='gola.html';$('golab').replaceChildren(f);$('golac').focus();if(!running)golaMic()}
+function golaClose(){if($('golap').hidden)return;try{golaFr.contentWindow.GolaAR.stop()}catch(e){}golaFr=null;$('golab').replaceChildren();$('golap').hidden=true;$('anat').style.display='';if($('vG').offsetParent)$('vG').focus()}
+$('vG').onclick=golaOpen;$('golac').onclick=golaClose;$('golam').onclick=()=>running&&stream?stop():golaMic();
 // --- Voice test ---
 // k: chiave, g: gruppo, n: titolo, d: istruzioni, fin: testo del pulsante per finire, max: durata massima in secondi
 const VTS=[
@@ -1965,7 +1986,7 @@ const UP={studio:{act:'menu',menu:'home'},lezioni:{act:'stu',stu:'menu',menu:'ho
 // La cronologia del browser segue le schermate, così funziona anche il tasto Indietro del telefono.
 function hist0(rep,from){const o={s:scr,a:area,t:curTab,al:$('lsel').value,from:rep?(history.state||{}).from:from};try{history[rep?'replaceState':'pushState'](o,'')}catch(e){}}
 // Uscendo da un'attività si ferma tutto: nelle altre schermate non c'è la barra per fermare il microfono.
-function quit(){$('xbr').hidden=true;if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();stop();if(P)$('pbclose').onclick();if(cfHook.quit)cfHook.quit();if(VoiceLoud.dx.playing)$('dxplay').onclick()}
+function quit(){golaClose();$('xbr').hidden=true;if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();stop();if(P)$('pbclose').onclick();if(cfHook.quit)cfHook.quit();if(VoiceLoud.dx.playing)$('dxplay').onclick()}
 function show(s){if(LES)s='act';if(s==='stu'&&!vtStu())s='menu';if(scr==='act'&&s!=='act'){quit();S.m=null;$('nn').textContent='–';$('nn').className='off';$('nit').textContent='Canta una nota';$('hz').textContent='— Hz'}if(s!==scr){msg('');lmsg('')}histShow(false);anHook.close();$('anlast').hidden=true;if(s!=='act'){LV0=null;$('lview').hidden=true}scr=s;if(s==='stu')lPast();menus();head();window.scrollTo(0,0)}
 function go(s){if(s===scr){show(s);hist0(true);return}const from=scr;show(s);hist0(false,from)}
 function up(){if(LES){lmsg('Termina la lezione prima di uscire.');return}const p=UP[area][scr],b=(history.state||{}).from===p;if(!p)return;if(scr==='act'&&(history.state||{}).from==='piano'&&curTab!=='piano'){history.back();return}show(p);if(b)history.back();else hist0(true)}
@@ -1976,7 +1997,7 @@ window.addEventListener('popstate',e=>{const o=e.state;if(!o||!o.s)return;if(LES
   if(o.s==='act'&&o.a==='lezioni'&&o.t==='lezione'&&!LV0)o.s='stu';if(o.s==='act'){if(scr==='act'&&o.t==='piano')quit();setTab(o.t)}show(o.s);hist0(true)});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-up]'))up()});
 $('areas').onclick=e=>{const b=e.target.closest('[data-ar]');if(b&&setArea(b.dataset.ar))go('menu')};
-$('m-al').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;k==='file'||k==='brano'?(rvw=k==='file'?'app':'bra',$('rfile').click()):k==='pd'?pdHook.open():k==='prog'?prog():act(k==='canta'?canta:k)};
+$('m-al').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;k==='file'||k==='brano'?(rvw=k==='file'?'app':'bra',$('rfile').click()):k==='pd'?pdHook.open():k==='prog'?prog():k==='gola'?(act('corpo'),golaOpen()):act(k==='canta'?canta:k)};
 $('hcomp').onclick=()=>{setArea('studio');act('allena')};$('hbk').onclick=()=>{setArea('studio');go('menu');prog();const b=$('bksec');b.scrollIntoView&&b.scrollIntoView()};
 $('ltools').onclick=()=>{ltools=!ltools;if(!ltools&&curTab!=='lezione')setTab('lezione',true);else head()};
 $('lstud').onclick=e=>{const b=e.target.closest('[data-al]');if(!b)return;$('lsel').value=b.dataset.al;$('lsel').onchange();go('stu')};
@@ -1994,7 +2015,7 @@ setTab(tabSaved());
 function histShow(on){if(!on&&fromProg){fromProg=false;head()}$('histp').hidden=!on;$('hbtn').classList.toggle('on',on);$('hbtn').setAttribute('aria-expanded',on);if(on)$('hclose').focus()}
 function histClose(){if(fromProg){up();return}histShow(false);$('hbtn').focus()}
 $('hbtn').onclick=()=>{if(!$('anp').hidden){anHook.close();histShow(true);return}$('histp').hidden?histShow(true):histClose()};$('hclose').onclick=histClose;
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('anp').hidden)anHook.close();else if(!$('histp').hidden)histClose()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('golap').hidden)golaClose();else if(!$('anp').hidden)anHook.close();else if(!$('histp').hidden)histClose()});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--dockh',Math.ceil($('dock').getBoundingClientRect().height)+'px')).observe($('dock'));
 let heroOn=true;if(window.IntersectionObserver)new IntersectionObserver(es=>{heroOn=es[es.length-1].isIntersecting}).observe(document.querySelector('.note'));
 function miniHud(){const on=running&&(!heroOn||!$('histp').hidden);$('mini').hidden=!on;if(!on)return;const q=P&&P.playing&&!P.track.live?P.track.m[Math.floor(pbPos()/P.track.dt)]??null:undefined;$('mnn').textContent=q===undefined?$('nn').textContent:q===null?'–':nname(Math.round(q));$('mhz').textContent=S.voiced&&q===undefined?$('nit').textContent:'';$('mdb').textContent=$('dbv').textContent}

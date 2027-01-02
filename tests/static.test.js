@@ -33,11 +33,12 @@ test('login con Cloudflare Access: il service worker non salva mai il rimando al
   const self={addEventListener:(t,f)=>L[t]=f,skipWaiting(){},clients:{claim(){}}};
   const ctx={self,location:{origin:'https://app.test'},URL,caches:{open:async()=>({put:(q,r)=>puts.push(r)}),match:async()=>'copia'},fetch:async()=>next};
   vm.runInNewContext(fs.readFileSync(R('sw.js'),'utf8'),ctx);
-  const go=async r=>{next=r;let out;L.fetch({request:{url:'https://app.test/',method:'GET'},respondWith:p=>out=p});const v=await out;await new Promise(s=>setTimeout(s,0));return v};
+  const go=async(r,u='/')=>{next=r;let out;L.fetch({request:{url:'https://app.test'+u,method:'GET'},respondWith:p=>out=p});const v=await out;await new Promise(s=>setTimeout(s,0));return v};
   const ok={ok:true,status:200,type:'basic',redirected:false,clone(){return'clone'}};
   assert.equal(await go(ok),ok);assert.equal(puts.length,1,'la pagina vera si salva');
   for(const r of [{ok:false,status:0,type:'opaqueredirect',redirected:false},{ok:true,status:200,type:'basic',redirected:true},{ok:false,status:403,type:'basic',redirected:false},{ok:true,status:200,type:'opaque',redirected:false}])
     assert.equal(await go({...r,clone(){return'clone'}}).then(x=>x.type),r.type);
+  assert.equal(await go(ok,'/vendor/x/a.wasm'),'copia','la libreria già scaricata non si riscarica');
   assert.equal(puts.length,1,'rimando al login, errori e risposte di altri siti non finiscono nella copia offline')});
 test('login Google: nessuna email nel repository pubblico, autorizzazione per codice utente Firebase',()=>{const h=fs.readFileSync(R('index.html'),'utf8');
   assert.doesNotMatch(h,/[\w.+-]+@(gmail|googlemail)\.com/);assert.match(h,/allow:\[[^\]]*\]/);assert.doesNotMatch(h,/[0-9a-f]{64}/,'nessuna impronta di email');
@@ -54,6 +55,13 @@ test('ruoli: regole Firestore e pagina hanno lo stesso amministratore principale
 test('riprese reali: file leggeri, con anteprima, tutti usati nella pagina',()=>{const h=fs.readFileSync(R('index.html'),'utf8'),L=fs.readdirSync(R('riprese')),v=L.filter(f=>f.endsWith('.mp4'));assert.ok(v.length>=9);
   for(const f of L){assert.match(f,/^[a-z0-9-]+\.(mp4|jpg|png)$/);assert.ok(fs.statSync(R('riprese/'+f)).size<4e6,f+' troppo grande');if(!f.endsWith('.jpg'))assert.ok(h.includes(`f:'${f}'`),f+' senza crediti')}
   for(const f of v)assert.ok(L.includes(f.replace('.mp4','.jpg')),f+' senza anteprima');for(const m of h.matchAll(/f:'([a-z0-9-]+\.(?:mp4|png))'/g))assert.ok(L.includes(m[1]),m[1]+' manca')});
+test('gola in realtà aumentata: stesso modello di Anatomia, niente audio, niente rete fuori dal sito, libreria con licenza',()=>{const g=fs.readFileSync(R('gola.html'),'utf8'),a=fs.readFileSync(R('anatomia.html'),'utf8'),post=h=>h.slice(h.indexOf('/*POST*/'),h.indexOf('/*/POST*/'));
+  assert.ok(post(a).length>500);assert.equal(post(g),post(a),'POST va cambiato in tutti e due i file');
+  const csp=/Content-Security-Policy" content="([^"]+)"/.exec(g)[1];assert.match(csp,/default-src 'none'/);assert.match(csp,/connect-src 'self';/);assert.doesNotMatch(csp,/https?:|\*/);
+  assert.match(g,/audio:false/);assert.doesNotMatch(g,/MediaRecorder|toDataURL|toBlob/,'le immagini non si salvano');
+  const d='vendor/mediapipe-0.10.21/';for(const f of ['vision_bundle.mjs','vision_wasm_internal.js','vision_wasm_internal.wasm','face_landmarker.task','LICENSE'])assert.ok(fs.existsSync(R(d+f)),f);assert.match(fs.readFileSync(R(d+'LICENSE'),'utf8'),/Apache License/);
+  // Le versioni nuove mandano statistiche a Google: se qualcuno aggiorna la libreria questo test lo dice.
+  for(const f of ['vision_bundle.mjs','vision_wasm_internal.js','vision_wasm_internal.wasm'])assert.doesNotMatch(fs.readFileSync(R(d+f),'latin1'),/odml\.pa\.googleapis|play\.googleapis\.com\/log|clearcut/i,f)});
 
 // Trovato con la Mappa della voce: un id già usato dal menu faceva finire i testi nel posto sbagliato, e i test non se ne accorgevano.
 test('ogni id della pagina è unico',()=>{const h=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8').replace(/<script[\s\S]*?<\/script>/g,''),I=[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
