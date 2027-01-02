@@ -292,7 +292,11 @@ html:has(#anp:not([hidden])) #dock{display:none}
 .rtf{height:230px;background:#0f1218}.rtpr{display:none}#anrt{padding-top:12px}#anrt .pnnow p{font-size:16px}.rtb{padding:8px 0 2px}.rtb>div{position:relative;height:14px}.rtb i{position:absolute;top:0;bottom:0;background:#ff5a4e;border-radius:7px 0 0 7px}.rtb i+i{background:#ffd23f;border-radius:0}.rtb i+i+i{background:#35c6e6;border-radius:0 7px 7px 0}.rtb b{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}.rtl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
 #anrt .an1>b,#anrt .an1>button,.rtt button{white-space:nowrap;flex:none}.rtt{overflow-x:auto}.rtt td{vertical-align:middle!important}.rtt table{width:100%;border-collapse:collapse;font-size:15px}.rtt th,.rtt td{text-align:left;padding:8px 6px 8px 0;border-top:1px solid var(--line);vertical-align:top}.rtt tr:first-child>*{border-top:0}.rtt th small{display:block;font-weight:400;color:var(--mut)}.rtt tr>th:first-child{font-weight:400;color:var(--mut)}#anrt details{margin-top:18px;border-top:1px solid var(--line)}#anrt summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}.rtt button{background:var(--card);color:var(--ink);border-color:var(--line);padding:0 10px;font-size:14px}
 #rtpsi{margin-top:18px;padding-top:4px;border-top:1px solid var(--line)}#rtpsi h4{margin:14px 0 8px}#rttin .anr{grid-template-columns:8.6em minmax(0,1fr) 3.2em;min-height:36px}.rtst{display:flex;height:28px;border-radius:8px;overflow:hidden;gap:1px}.rtst i{flex:1 1 0;min-width:0}.rttr{padding:10px 0 4px}.rttr .rtl{font-size:15px;color:var(--ink);margin:0}.rttr .rtb i{background:var(--line)!important;border-radius:7px!important}.rttr small{color:var(--mut);font-size:14px}
-@media(max-width:420px){.antb button{font-size:14px;padding:0 4px}}
+@media(max-width:420px){.antb{flex-wrap:wrap}.antb button{font-size:14px;padding:0 4px;flex:1 0 30%}}
+/* Studio di un brano */
+#anbr{padding-top:12px}#anbr .pnnow p,#brp p{font-size:16px;margin:4px 0}#anbr .pnnow p.sample,#brp p.h{font-size:14px}.brk{display:flex;align-items:center;gap:8px;margin:10px 0}.brk output{min-width:7.5em;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}.brk button,#brp button,#bre button,#anbr .pnnow button{background:var(--card);color:var(--ink);border-color:var(--line);min-height:44px;min-width:48px;justify-content:center;font-size:15px}#anbr .pnnow button{background:var(--ink);color:var(--bg)}.brk button:disabled{opacity:.45}#brbest{margin-left:auto}
+.brf{height:230px;background:#0f1218;cursor:pointer}.brb{margin-top:14px;max-width:700px}.brn{font-size:13px;color:var(--mut);margin-left:calc(7em + 8px)}#brp{list-style:none;padding:0;margin:0;max-width:700px}#brp li{padding:6px 0 14px;border-top:1px solid var(--line)}#brp .an1{border:0}.brm{margin-top:8px}.brm p.h{margin:6px 0 0!important}#bre{max-width:700px}#bre p{grid-column:1/-1}#bre .vtq button{grid-row:1}.brs{max-width:65ch;padding-left:1.4em;font-size:16px}.brs li{margin:6px 0}#anbr details{margin-top:18px;border-top:1px solid var(--line)}#anbr summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+#xbr{margin-top:10px;min-height:44px}#xbr[hidden]{display:none}
 @media print{html.rtp{color-scheme:light!important;--bg:#fff;--ink:#111;--mut:#444;--line:#ccc;--card:#f4f5f7}html.rtp body>*:not(#anp),html.rtp #anpl,html.rtp #anp .hh,html.rtp .antb,html.rtp #anmom,html.rtp #anmo,html.rtp #anmsg,html.rtp .np,html.rtp #anrt button{display:none!important}html.rtp,html.rtp body{background:#fff!important}html.rtp #anp{position:static!important;display:block!important;overflow:visible;padding:0}html.rtp .rtpr{display:block;font-size:22px;font-weight:800;margin-bottom:10px}html.rtp .angr{display:block}html.rtp :is(.an1,tr,.fig,.pnnow,.rttr,.anr,.rtst){break-inside:avoid}html.rtp #anrt .h{break-after:avoid}html.rtp :is(h3,summary){break-after:avoid}html.rtp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(min-width:900px){.angr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}}@media(min-width:1200px){#anp{left:320px}#anpl{margin:0 calc(-1*max(4vw,14px))}}
 
@@ -344,6 +348,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <button class="act" data-act="allena"><span><b>Esercizi</b><small id="mex">Riscaldamento, scale, percorso</small></span></button>
     <button class="act" data-act="piano"><span><b>Piano di lavoro</b><small id="mpn"></small></span></button>
     <button class="act" data-act="file"><span><b>Analisi approfondita</b><small>Scegli un audio con la sola voce: rapporto completo</small></span></button>
+    <button class="act" data-act="brano"><span><b>Studio di un brano</b><small>Passaggi difficili, tonalità ed esercizi per la tua voce</small></span></button>
     <button class="act" data-act="resp"><span><b>Respiro</b><small id="mrs"></small></span></button>
     <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase, guarda i movimenti da manuale</small></span></button>
     <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
@@ -362,7 +367,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   </div>
   <div id="m-st" hidden>
     <button id="lgo" class="go">Inizia lezione</button>
-    <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="spn"><span><b>Piano di lavoro</b><small id="spnx"></small></span></button><button class="act" id="srs"><span><b>Respiro</b><small id="srsx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
+    <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="spn"><span><b>Piano di lavoro</b><small id="spnx"></small></span></button><button class="act" id="srs"><span><b>Respiro</b><small id="srsx"></small></span></button><button class="act" id="sbr"><span><b>Studio di un brano</b><small>Scegli un audio con la sola voce della canzone</small></span></button><input type="file" id="sbfile" hidden aria-label="Brano da studiare" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button></div>
     <div id="simp"><label class="file">Importa audio o video<input type="file" id="sfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"></label><p class="sample">Per una registrazione mandata dall'allievo. Di un video si tiene solo l'audio.</p></div>
     <div id="lpast"></div>
   </div>
@@ -381,6 +386,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <p id="phud" class="xh" hidden></p>
   <p id="msg"></p>
   <button id="anlast" hidden>Analisi completa della registrazione</button>
+  <button id="xbr" hidden>‹ Torna allo studio del brano</button>
 </div>
 <nav class="tabs" id="tabs" aria-label="Cosa vuoi vedere"><button id="lend" hidden>Termina lezione</button><button id="ltools" aria-expanded="false" hidden>Altri strumenti</button><div class="tl" role="tablist">
   <button role="tab" id="tab-lezione" data-t="lezione">Lezione</button>
@@ -975,13 +981,15 @@ let imBusy=false;async function importa(f,say,w){if(!f)return;if(imBusy){say('St
     // Mai interrompere una registrazione, né far partire l'audio se intanto si è cambiato schermo o allievo.
     if(mr&&mr.state!=='inactive'||LES||scr!==from){if(l&&l===LV0)lDraw();return}
     if(!st){if(altrui())return;if(P)$('pbclose').onclick();fbuf=null;msg(fine);anHook.open(r,a.buf,w);return}
-    if(+$('lsel').value!==st)return;histShow(false);lOpen(l);act('lezione');lmsg(fine)}
+    if(+$('lsel').value!==st)return;histShow(false);lOpen(l);act('lezione');lmsg(fine);if(w)anHook.open(r,a.buf,w)}
   catch(e){say(auMsg(e))}finally{imBusy=false}}
 try{$('imst').checked=localStorage.getItem('vl-impst')==='1'}catch(e){}
 $('imst').onchange=()=>{try{localStorage.setItem('vl-impst',$('imst').checked?'1':'0')}catch(e){}};
 $('file').onchange=e=>{const f=e.target.files[0];importa(f,t=>{$('immsg').textContent=t;msg(t)});e.target.value=''};
 // Analisi approfondita dall'elenco di Mi alleno: si passa dallo Storico, dove il file resta salvato.
-$('rfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||altrui())return;prog();importa(f,t=>{$('immsg').textContent=t;msg(t)},'app')};
+let rvw='app'; // vista da aprire: Rapporto o Studio di un brano
+$('rfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||altrui())return;prog();importa(f,t=>{$('immsg').textContent=t;msg(t)},rvw)};
+$('sbr').onclick=()=>$('sbfile').click();$('sbfile').onchange=e=>{const f=e.target.files[0];e.target.value='';importa(f,lmsg,'bra')};
 $('sfile').onchange=e=>{const f=e.target.files[0];importa(f,lmsg);e.target.value=''};
 // --- riascolto: dati di analisi salvati con la registrazione e sincronizzati con l'audio ---
 let trk=null,P=null;
@@ -1331,7 +1339,7 @@ function xrender(){const L=X&&X.phase==='fine'?X:null;
       '<table><thead><tr><th>Nota</th><th>Scarto</th><th>Esito</th></tr></thead><tbody>'+L.rounds.map((r,j)=>(multi?`<tr><th colspan="3">Giro ${j+1} · da ${nname(r.st)}</th></tr>`:'')+r.res.map(n=>{
         if(n.miss)return`<tr><td>${nname(n.m)}</td><td class="n">—</td><td class="x-no">non cantata</td></tr>`;const[c,t]=xcls(n.c);
         return`<tr><td>${nname(n.m)}</td><td class="n">${n.c>0?'+':''}${n.c} c</td><td class="${c}">${t}${n.oct?(n.oct>0?', un\'ottava sopra':', un\'ottava sotto'):''}</td></tr>`}).join('')).join('')+'</tbody></table>'}
-  $('xhist').innerHTML=xh.length?'<p class="sample">Ultimi esercizi</p>'+xh.slice(0,5).map(e=>`<div class="rrow"><span>${fdate(new Date(e.d))} · ${(EXS[e.k]||['?'])[0]} da ${nname(e.st)}</span><small>${e.score}/100${e.mean!=null?' · ±'+e.mean+' c':''}</small></div>`).join(''):''}
+  $('xhist').innerHTML=xh.length?'<p class="sample">Ultimi esercizi</p>'+xh.slice(0,5).map(e=>`<div class="rrow"><span>${fdate(new Date(e.d))} · ${(e.k==='brano'?'Note di un passaggio':(EXS[e.k]||['?'])[0])} da ${nname(e.st)}</span><small>${e.score}/100${e.mean!=null?' · ±'+e.mean+' c':''}</small></div>`).join(''):''}
 function xstrip(){if(!X)return;const p=X.p;
   $('xph').textContent=`${p.nm} da ${nname(p.st)}`+(X.up?` · giro ${X.rounds.length+1}`:'')+(X.phase==='ascolta'?(X.ref&&!p.eco?' · ascolta la prima nota…':' · preparati…'):p.eco?(X.lis?' · ascolta…':' · canta'):'');
   $('xstrip').innerHTML=p.notes.map((n,i)=>`<span class="${i===X.i?'cur':i<X.i?'past':''}">${nname(n.m)}</span>`).join('')}
@@ -1867,7 +1875,7 @@ const UP={studio:{act:'menu',menu:'home'},lezioni:{act:'stu',stu:'menu',menu:'ho
 // La cronologia del browser segue le schermate, così funziona anche il tasto Indietro del telefono.
 function hist0(rep,from){const o={s:scr,a:area,t:curTab,al:$('lsel').value,from:rep?(history.state||{}).from:from};try{history[rep?'replaceState':'pushState'](o,'')}catch(e){}}
 // Uscendo da un'attività si ferma tutto: nelle altre schermate non c'è la barra per fermare il microfono.
-function quit(){if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();stop();if(P)$('pbclose').onclick();if(cfHook.quit)cfHook.quit();if(VoiceLoud.dx.playing)$('dxplay').onclick()}
+function quit(){$('xbr').hidden=true;if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');haltOwn();stop();if(P)$('pbclose').onclick();if(cfHook.quit)cfHook.quit();if(VoiceLoud.dx.playing)$('dxplay').onclick()}
 function show(s){if(LES)s='act';if(s==='stu'&&!vtStu())s='menu';if(scr==='act'&&s!=='act'){quit();S.m=null;$('nn').textContent='–';$('nn').className='off';$('nit').textContent='Canta una nota';$('hz').textContent='— Hz'}if(s!==scr){msg('');lmsg('')}histShow(false);anHook.close();$('anlast').hidden=true;if(s!=='act'){LV0=null;$('lview').hidden=true}scr=s;if(s==='stu')lPast();menus();head();window.scrollTo(0,0)}
 function go(s){if(s===scr){show(s);hist0(true);return}const from=scr;show(s);hist0(false,from)}
 function up(){if(LES){lmsg('Termina la lezione prima di uscire.');return}const p=UP[area][scr],b=(history.state||{}).from===p;if(!p)return;if(scr==='act'&&(history.state||{}).from==='piano'&&curTab!=='piano'){history.back();return}show(p);if(b)history.back();else hist0(true)}
@@ -1878,7 +1886,7 @@ window.addEventListener('popstate',e=>{const o=e.state;if(!o||!o.s)return;if(LES
   if(o.s==='act'&&o.a==='lezioni'&&o.t==='lezione'&&!LV0)o.s='stu';if(o.s==='act'){if(scr==='act'&&o.t==='piano')quit();setTab(o.t)}show(o.s);hist0(true)});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-up]'))up()});
 $('areas').onclick=e=>{const b=e.target.closest('[data-ar]');if(b&&setArea(b.dataset.ar))go('menu')};
-$('m-al').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;k==='file'?$('rfile').click():k==='prog'?prog():act(k==='canta'?canta:k)};
+$('m-al').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;k==='file'||k==='brano'?(rvw=k==='file'?'app':'bra',$('rfile').click()):k==='prog'?prog():act(k==='canta'?canta:k)};
 $('hcomp').onclick=()=>{setArea('studio');act('allena')};$('hbk').onclick=()=>{setArea('studio');go('menu');prog();const b=$('bksec');b.scrollIntoView&&b.scrollIntoView()};
 $('ltools').onclick=()=>{ltools=!ltools;if(!ltools&&curTab!=='lezione')setTab('lezione',true);else head()};
 $('lstud').onclick=e=>{const b=e.target.closest('[data-al]');if(!b)return;$('lsel').value=b.dataset.al;$('lsel').onchange();go('stu')};
@@ -1961,7 +1969,7 @@ $('lend').onclick=async()=>{if(!LES)return;const l=LES;stop();if(recDone)await r
   lSave();whoChanged();lBar();if(fuori())return;lOpen(l);setTab('lezione',true);window.scrollTo(0,0);lmsg('Lezione salvata. Completa i compiti e condividili.')};
 function lOpen(l){LV0=l;$('lview').hidden=false;$('hwbox').open=l!==LES;lmsg('');$('hwmsg').textContent='';$('hwout').hidden=true;
   $('hwx').innerHTML=[0,1,2].map(i=>{const x=l.hw.x[i]||{k:'',st:vStart((AL.al.find(a=>a.id===l.al)||{}).vt)??48,spd:'lento'};let o='';for(let m=40;m<=72;m++)o+=`<option value="${m}"${m===x.st?' selected':''}>Parti da ${nname(m)}</option>`;
-    return`<div class="hwx"><select data-f="k" aria-label="Esercizio ${i+1}"><option value="">Nessun esercizio</option>${Object.entries(EXS).map(([k,v])=>`<option value="${k}"${k===x.k?' selected':''}>${v[0]}</option>`).join('')}</select><select data-f="st" aria-label="Nota di partenza ${i+1}">${o}</select><select data-f="spd" aria-label="Velocità ${i+1}">${Object.entries(SPD).map(([k,v])=>`<option value="${k}"${k===x.spd?' selected':''}>${v[0]}</option>`).join('')}</select></div>`}).join('');
+    return`<div class="hwx"><select data-f="k" aria-label="Esercizio ${i+1}"><option value="">Nessun esercizio</option>${Object.entries(EXS).filter(([k])=>k!=='brano').map(([k,v])=>`<option value="${k}"${k===x.k?' selected':''}>${v[0]}</option>`).join('')}</select><select data-f="st" aria-label="Nota di partenza ${i+1}">${o}</select><select data-f="spd" aria-label="Velocità ${i+1}">${Object.entries(SPD).map(([k,v])=>`<option value="${k}"${k===x.spd?' selected':''}>${v[0]}</option>`).join('')}</select></div>`}).join('');
   $('hwg').value=l.hw.g;hwVis();lDraw()}
 // Nota e velocità compaiono solo dopo aver scelto l'esercizio.
 function hwVis(){for(const r of $('hwx').children){const on=!!r.querySelector('[data-f=k]').value;r.querySelector('[data-f=st]').hidden=r.querySelector('[data-f=spd]').hidden=!on}}
@@ -2002,7 +2010,7 @@ const hwLine=x=>`${EXS[x.k][0]}, parti da ${nname(x.st)}, ${SPD[x.spd][0].split(
 function hwText(h){return['Compiti di canto',h.g&&'Obiettivo: '+h.g,...h.x.map((x,i)=>`${i+1}. ${hwLine(x)}`),h.x.length&&'\nLa prima volta accedi con Google e aspetta di essere abilitato.\nApri gli esercizi già pronti:\n'+location.origin+location.pathname+'#compiti='+b64u(JSON.stringify({g:h.g,x:h.x}))].filter(Boolean).join('\n')}
 // Un link può arrivare da chiunque: si accettano solo esercizi, note e velocità che l'app conosce, e testo semplice.
 function hwParse(t){try{const o=JSON.parse(ub64(t)),own=(O,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(O,k);if(!o||!Array.isArray(o.x))return null;
-  const x=o.x.slice(0,3).filter(v=>v&&own(EXS,v.k)&&own(SPD,v.spd)&&Number.isInteger(v.st)&&v.st>=40&&v.st<=72).map(v=>({k:v.k,st:v.st,spd:v.spd})),g=typeof o.g==='string'?o.g.slice(0,300):'';return x.length||g?{g,x}:null}catch(e){return null}}
+  const x=o.x.slice(0,3).filter(v=>v&&v.k!=='brano'&&own(EXS,v.k)&&own(SPD,v.spd)&&Number.isInteger(v.st)&&v.st>=40&&v.st<=72).map(v=>({k:v.k,st:v.st,spd:v.spd})),g=typeof o.g==='string'?o.g.slice(0,300):'';return x.length||g?{g,x}:null}catch(e){return null}}
 $('hwsend').onclick=async()=>{hwRead();lSave();const h=LV0.hw;if(!h.g&&!h.x.length){$('hwmsg').textContent='Scrivi un obiettivo o scegli almeno un esercizio.';return}
   const text=hwText(h);$('hwout').value=text;$('hwout').hidden=false;$('hwmsg').textContent='';
   if(navigator.share){try{await navigator.share({title:'Compiti di canto',text});$('hwmsg').textContent='Compiti condivisi.'}catch(e){if(e.name!=='AbortError')$('hwmsg').textContent='Condivisione non riuscita: copia il testo qui sotto.'}return}
@@ -2759,7 +2767,7 @@ $('pnback').onclick=()=>{editing=false;say('');draw()};
 $('pnw').innerHTML=opt(WKS,8,x=>x+' settimane');$('png').innerHTML=opt(GGS,4,x=>x+' giorni a settimana');$('pnt').innerHTML='<option value="">Tipo di voce: dal test</option>'+opt(PT,null,x=>'Tipo di voce: '+x+' (scelto a orecchio)');
 let who=null;pnHook.draw=()=>{const k=vtWid();if(k!==who){who=k;editing=false;$('pnob').value='';$('pnt').value='';say('')}$('pnback').hidden=!cur();draw()};pnHook.draw();
 window.addEventListener('hashchange',hash);hash();
-window.VoiceLoud.pn={build,aims,why,parse,pack,text,weak,VO,get plan(){return cur()},get week(){const p=cur();return p?week(p):0}};
+window.VoiceLoud.pn={build,fit,aims,why,parse,pack,text,weak,VO,get plan(){return cur()},get week(){const p=cur();return p?week(p):0}};
 })();
 
 // --- rapporto approfondito di un file con la sola voce: si calcola con calma su tutto l'audio, non in tempo reale ---
@@ -2932,11 +2940,102 @@ function print(){const D=[...document.querySelectorAll('#anrt details')],o=D.map
 window.VoiceLoud.rt={PV,LIM,TN,pezzi,soft,animo,ritratto,deep,giudica,html,drawMap,drawSp,print};
 })();
 
+// --- studio di un brano: da un file con la sola voce, i passaggi difficili per chi canta, la tonalità più adatta e gli esercizi ---
+// Usa note e frasi dell'Analisi (an.t, an.o) e il Voice test di chi canta adesso (vp). k = semitoni di spostamento rispetto al file.
+// I pesi sono scelti a mano, mai verificati con un insegnante: contano le note oltre il limite, poi quelle vicine, poi quanto si sposta la base.
+window.VoiceLoud.br=(()=>{
+const KM=18,LV={fuori:'#ff5a4e',spinta:'#ff5a4e',leggera:'#c98bff',limite:'#ffd23f',sotto:'#ff5a4e',fondo:'#ffd23f',ok:'#35c6e6'},avg=v=>v.reduce((a,b)=>a+b,0)/v.length,rd=(v,k)=>Math.round(v*k)/k;
+const sem=n=>n===1?'un semitono':n+' semitoni',cap=s=>s[0].toUpperCase()+s.slice(1),segno=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+// Limiti di chi canta. hi e lo sono la zona usabile del Voice test; full la nota più alta in voce piena, leg quella in voce leggera.
+function voce(p){const r=vRange(p);if(!r)return null;const R=p.R;return{lo:r[0],hi:r[1],full:R.alta.n,leg:R.leggera?R.leggera.n:0,pas:R.pas&&R.pas.n||null,fiato:R.fiato&&R.fiato.t||null,y:!!p.young}}
+const liv=(n,v)=>n>v.hi?n<=v.full?'spinta':n<=v.leg?'leggera':'fuori':n<v.lo?'sotto':n>=v.hi-2?'limite':n<=v.lo+1?'fondo':'ok';
+const top=v=>Math.max(v.hi,v.full,v.leg);
+function peso(n,v){const l=liv(n,v);return l==='fuori'?12+4*(n-top(v)):l==='spinta'?6+n-v.hi:l==='leggera'?4+.3*(n-v.hi):l==='sotto'?10+4*(v.lo-n):l==='limite'?[2,1,.1][v.hi-n]:l==='fondo'?[1,.1][n-v.lo]:0}
+// Spostamento diviso in ottave (o: si canta sopra o sotto, la base non cambia) e semitoni della base (b, da -6 a 6).
+function parti(k){const o=Math.sign(k)*Math.max(0,Math.ceil(Math.abs(k)/12-.5))||0;return{o,b:k-12*o}}
+// Costo di una tonalità: media sul tempo cantato, più la nota peggiore (un acuto breve conta meno di uno tenuto), più lo spostamento della base.
+// Cambiare ottava costa come otto semitoni di base: un brano acuto un'ottava sotto perde carattere, e si propone solo se abbassare la base non basta.
+function costo(N,v,k){let s=0,t=0,m=0;for(const x of N){const w=peso(x.n+k,v);s+=w*x.t;t+=x.t;m=Math.max(m,w*Math.min(1,x.t/.3))}const{o,b}=parti(k);return s/Math.max(t,.01)+.6*m+.12*Math.abs(b)+Math.abs(o)}
+function tonalita(N,v){let b=0,c=1e9;for(let k=-KM;k<=KM;k++){const z=costo(N,v,k);if(z<c-1e-9||Math.abs(z-c)<1e-9&&Math.abs(k)<Math.abs(b)){b=k;c=z}}return b}
+const nomeK=k=>{const{o,b}=parti(k),O=o<0?'Un\'ottava sotto':'Un\'ottava sopra';return!k?'Tonalità originale':!o?cap(sem(Math.abs(b)))+(b<0?' sotto':' sopra')+' l\'originale':!b?O+', nella tonalità originale':O+', con la base '+sem(Math.abs(b))+(b<0?' sotto':' sopra')};
+// Frasi come nell'Analisi (0,4 s di silenzio). Oltre i 12 secondi si dividono nella pausa più lunga, per avere passaggi da studiare; len resta la frase intera.
+function frasi(T){const on=i=>T.m[i]!=null||!!(T.u&&T.u[i]),F=[],L=[];for(let i=0;i<T.m.length;i++)if(on(i)){const f=F[F.length-1];if(f&&(i-f[1])*T.dt<.4)f[1]=i;else F.push([i,i])}
+  for(const[a,b]of F){const len=(b-a+1)*T.dt;if(len<.5)continue;let first=true;const put=(a,b)=>{if((b-a+1)*T.dt>12){let g=0,at=0;for(let i=a+Math.round(2/T.dt),z=b-Math.round(2/T.dt);i<z;i++){if(on(i))continue;let e=i;while(e<z&&!on(e))e++;if(e-i>g){g=e-i;at=i}i=e}if(g>=2){put(a,at-1);put(at+g,b);return}}
+      L.push({a,b,t0:rd(a*T.dt,100),l:rd((b-a+1)*T.dt,100),len:first?len:0});first=false};put(a,b)}return L}
+// Stessa melodia già vista (ritornelli): durata simile e meno di un semitono di differenza media.
+function profilo(T,f){const v=[];let u=null;for(let i=f.a;i<=f.b;i++){if(T.m[i]!=null)u=T.m[i];if(u!=null)v.push(u)}return v.length?Array.from({length:24},(_,j)=>v[Math.round(j/23*(v.length-1))]):null}
+const simile=(a,b)=>a.p&&b.p&&a.l/b.l<1.34&&b.l/a.l<1.34&&a.p.reduce((s,x,i)=>s+Math.abs(x-b.p[i]),0)/24<1;
+// Passaggi difficili nella tonalità k, dal più difficile. G = note riconosciute (segs dell'Analisi da 0,15 s).
+function passaggi(T,G,v,k){const P=[];for(const f of frasi(T)){const H={},Q=[],z=f.t0+f.l,g=G.filter(x=>x.a>=f.t0-.01&&x.a<z);let d=0,nv=0;
+    for(let i=f.a;i<=f.b;i++)if(T.m[i]!=null){const n=Math.round(T.m[i])+k,h=H[n]=H[n]||{n,t:0,a:i*T.dt};h.t+=T.dt;nv++;if(T.d[i]>50)d++}
+    const N=Object.values(H).filter(x=>x.t>=.095),add=(k,p,t,at)=>Q.push({k,p,t,at:rd(at??f.t0,100)}),s=L=>L.reduce((a,x)=>a+x.t,0),S=L=>D1(s(L))+' s';if(!N.length)continue;
+    const A=N.filter(x=>x.n>=v.hi-2),B=N.filter(x=>x.n<=v.lo+1);
+    if(A.length){const x=A.reduce((a,b)=>b.n>a.n?b:a),l=liv(x.n,v),O=A.filter(y=>y.n>v.hi),e=x.n-(l==='fuori'?top(v):v.hi),n=nname(x.n);
+      add(l,({fuori:6,spinta:4,leggera:3}[l]??[2,1.2,.6][v.hi-x.n])+Math.min(2,.5*s(A)),l==='fuori'?`Arriva a ${n}, ${sem(e)} oltre la nota più alta del Voice test (${S(O)} fuori portata).`:l==='spinta'?`Arriva a ${n}: nel Voice test questa nota usciva con spinta (${S(O)}).`:l==='leggera'?`Arriva a ${n}: nel Voice test questa nota usciva solo in voce leggera (${S(O)}).`:`Sta in alto per ${S(A)}, fino a ${n}: ${x.n===v.hi?'è il limite comodo':sem(v.hi-x.n)+' sotto il limite comodo'} (${nname(v.hi)}).`,x.a)}
+    if(B.length){const x=B.reduce((a,b)=>b.n<a.n?b:a),l=liv(x.n,v);add(l,(l==='sotto'?5:x.n===v.lo?1.2:.6)+Math.min(1,.3*s(B)),l==='sotto'?`Scende a ${nname(x.n)}, ${sem(v.lo-x.n)} sotto la nota più bassa del Voice test.`:`Sta in basso per ${S(B)}, fino a ${nname(x.n)}: lì la voce può perdere corpo.`,x.a)}
+    let j=null;g.forEach((x,i)=>{const y=g[i-1];if(!y||x.a-y.a-y.t>.25||x.t<.2||y.t<.2)return;const e=Math.abs(x.n-y.n);if(e>=7&&e<=12&&!(i===g.length-1&&x.n<y.n&&x.t<.4)&&(!j||e>j.e))j={e,x,y}}); // oltre l'ottava, o una coda breve e bassa a fine frase, di solito è una nota letta male
+    if(j)add('salto',1.2+(j.e-7)*.15+(j.x.n+k>=v.hi-4&&j.x.n>j.y.n?.8:0),`Salto di ${sem(j.e)}, da ${nname(j.y.n+k)} a ${nname(j.x.n+k)}.`,j.y.a);
+    if(v.pas&&s(N.filter(x=>x.n<=v.pas-2))>=.3&&s(N.filter(x=>x.n>=v.pas+1))>=.3)add('registro',1.3,`Attraversa ${nname(v.pas)}, dove nel Voice test la voce cambia registro.`,(N.find(x=>x.n>=v.pas+1)||{}).a);
+    if(v.fiato&&f.len>v.fiato*.7)add('fiato',f.len>v.fiato*.9?3:1.5,`Frase di ${D1(f.len)} s senza una vera pausa: nel Voice test la nota tenuta dura ${D1(v.fiato)} s.`);
+    if(nv&&d/nv>=.4&&d*T.dt>=1)add('distorta',1.2,`Nel file la voce è distorta per ${D1(d*T.dt)} s. Imparala prima pulita.`);
+    Q.sort((a,b)=>b.p-a.p);const p=Q.reduce((a,x)=>a+x.p,0);if(Q.length&&p>=1.2)P.push({...f,p:rd(p,100),q:Q,g,hi:Math.max(...N.map(x=>x.n)),anche:[]})}
+  P.sort((a,b)=>b.p-a.p);const U=[];for(const x of P){x.pf={p:profilo(T,x),l:x.l};const y=U.find(u=>simile(u.pf,x.pf));if(y)y.anche.push(x.t0);else U.push(x)}U.forEach(x=>x.anche.sort((a,b)=>a-b));return U}
+// Le note del passaggio da ripetere una alla volta: al massimo 8, attorno al punto difficile. Se escono dalla zona usabile si abbassano o si alzano tutte insieme.
+function melodia(x,v,k){let g=x.g.filter((y,i,a)=>!i||y.n!==a[i-1].n);if(g.length>8){const c=g.reduce((b,y,i)=>Math.abs(y.a-x.q[0].at)<Math.abs(g[b].a-x.q[0].at)?i:b,0),i=cl(c-4,0,g.length-8);g=g.slice(i,i+8)}
+  if(g.length<3)return null;const n=g.map(y=>y.n+k),a=Math.min(...n),b=Math.max(...n);if(b-a>v.hi-v.lo)return null;const d=b>v.hi?v.hi-b:a<v.lo?v.lo-a:0;return{n:n.map(y=>y+d),d}}
+// Un esercizio per ogni tipo di difficoltà, dai vocalizzi del Piano. Partenze sempre dentro l'estensione misurata (fit).
+function esercizi(P,v,k){const{VO,fit}=window.VoiceLoud.pn,r=[v.lo,v.hi],rl=v.leg&&!v.y?[v.lo,Math.max(v.hi,v.leg-2)]:r,M=new Map(),put=(key,i,ps,mk)=>{const e=M.get(key);if(e){if(!e.i.includes(i))e.i.push(i);e.p+=ps}else M.set(key,{key,i:[i],p:ps,...mk()})};
+  const vo=(key,w,R=r,up=false)=>()=>{const o=VO[key];return{n:o.n,d:o.d,w:o.p,...fit(R,o.k,w),spd:o.spd||'lento',up:up&&!v.y}};
+  P.forEach((x,i)=>x.q.forEach(q=>{const h=x.hi;if(q.k==='leggera')put('sirU',i,q.p,vo('sirU',h-12,rl));else if(['fuori','spinta','limite'].includes(q.k))put('gu',i,q.p,vo('gu',Math.min(h,v.hi)-10,r,true));
+    else if(q.k==='sotto'||q.k==='fondo')put('bab',i,q.p,vo('bab',v.lo));else if(q.k==='salto')put('salti',i,q.p,vo('salti',Math.min(...x.g.map(y=>y.n))+k));
+    else if(q.k==='registro')put('ng',i,q.p,vo('ng',v.pas-6,rl));else if(q.k==='fiato')put('soffio',i,q.p,()=>{const e=rsHook.get('lunga');return{n:e.n,d:e.d,w:e.w,rs:'lunga'}})}));
+  return[...M.values()].sort((a,b)=>b.p-a.p).slice(0,4).map(e=>({...e,i:e.i.sort((a,b)=>a-b)}))}
+function studia(a,p,k){const v=voce(p);if(!v||!a.o.range)return null;const N=a.o.notes,best=tonalita(N,v),K=k??best,G=window.VoiceLoud.an.segs(a.t,.15),tutti=passaggi(a.t,G,v,K),P=tutti.slice(0,6);return{v,best,k:K,P,altri:tutti.length-P.length,E:esercizi(P,v,K),G}}
+// --- schermata ---
+let C=null; // {r, a, box, play, go, k scelto o null, s studio}
+const fuori=(N,v,k)=>{const t=f=>N.filter(x=>f(liv(x.n+k,v))).reduce((a,x)=>a+x.t,0);return{su:t(l=>l==='fuori'||l==='spinta'),lg:t(l=>l==='leggera'),giu:t(l=>l==='sotto')}};
+const detto=o=>{const L=[o.su>=.1&&D1(o.su)+' s troppo in alto',o.lg>=.1&&D1(o.lg)+' s solo in voce leggera',o.giu>=.1&&D1(o.giu)+' s troppo in basso'].filter(Boolean);return L.length?L.join(', '):'tutte le note dentro la zona usabile'};
+function show(box,{r,a,play,go}){const k=Number.isInteger(r.ton)&&Math.abs(r.ton)<=KM?r.ton:null;C={r,a,box,play,go,k,s:null};const p=vp(),s=studia(a,p,k);C.s=s;
+  if(!a.o.range){box.innerHTML='<p class="empty">Nessuna nota abbastanza chiara per studiare questo brano.</p>';return}
+  if(!s){box.innerHTML=`<div class="pnnow" id="brno"><b>Prima serve il Voice test</b><p>Nel file la voce va da ${nname(a.o.range[0])} a ${nname(a.o.range[1])}. Per dire quali passaggi sono difficili e in che tonalità cantarlo devo conoscere la nota più bassa e la più alta di chi lo canterà.</p><div class="teach"><button data-br="test">Apri il Voice test</button></div></div><p class="h">Il file resta salvato: dopo il test riapri la sua Analisi e torna qui.</p>`;return}
+  box.innerHTML=`${a.o.noisy?'<p class="flag">La nota qui è difficile da seguire: voce molto distorta, oppure musica nel file. Alcuni passaggi possono essere sbagliati.</p>':''}<div class="pnnow" id="brton" aria-live="polite"></div>
+  <div class="brk" role="group" aria-label="Prova un'altra tonalità"><button data-br="-" aria-label="Un semitono sotto">−</button><output id="brk"></output><button data-br="+" aria-label="Un semitono sopra">+</button><button data-br="best" id="brbest">Consigliata</button></div>
+  <div class="fig brf"><canvas id="brmap" aria-label="Melodia del brano nella tonalità scelta, con la zona usabile della voce e i passaggi difficili numerati: tocca per spostare il punto di ascolto"></canvas></div><div class="leg"><span><i style="background:${LV.ok}"></i>comoda</span><span><i style="background:${LV.limite}"></i>al limite</span><span><i style="background:${LV.leggera}"></i>solo in voce leggera</span><span><i style="background:${LV.fuori}"></i>fuori dalla zona</span><span><i style="background:#263042"></i>zona usabile</span></div><div id="brx"></div>`;draw()}
+function draw(){const{a,s,play}=C,{v,k,best,P,E}=s,N=a.o.notes,R=a.o.range,{o,b}=parti(k),bar=(l,x,y,c)=>{const lo=Math.min(R[0],R[0]+k,v.lo)-1,hi=Math.max(R[1],R[1]+k,v.hi)+1,X=m=>(m-lo)/(hi-lo)*100;return`<div class="vtr${c?' tu':''}"><span>${l}</span><div><i style="left:${X(x-.5)}%;width:${X(y+.5)-X(x-.5)}%"></i></div></div><div class="brn">${nname(x)}–${nname(y)}</div>`};
+  $('brton').innerHTML=`<p class="sample">${k===best?'Tonalità consigliata':'Tonalità che stai provando'}</p><b>${nomeK(k)}</b><p>${cap(detto(fuori(N,v,k)))}${k?'. Nell\'originale: '+detto(fuori(N,v,0)):''}.</p>${b?`<p>Sulla base o nel karaoke imposta <strong>${segno(b)}</strong>.</p>`:''}${o?`<p>La melodia si canta un'ottava ${o<0?'sotto':'sopra'} il file.</p>`:''}`;
+  $('brk').textContent=segno(k)+(Math.abs(k)===1?' semitono':' semitoni');$('brbest').disabled=k===best;C.box.querySelector('[data-br="-"]').disabled=k<=-KM;C.box.querySelector('[data-br="+"]').disabled=k>=KM;
+  let h='<div class="brb">'+bar('Chi canta',v.lo,v.hi,1)+bar('Originale',...R)+(k?bar('Spostato',R[0]+k,R[1]+k):'')+'</div>';
+  h+=`<h3>Passaggi difficili</h3>${P.length?'<p class="h">Dal più difficile, nella tonalità scelta qui sopra. I numeri sono anche sul grafico. Ascolta fa sentire il file originale.</p>':'<p class="empty" id="brok">In questa tonalità nessun passaggio sembra difficile per questa estensione.</p>'}<ol id="brp">`;
+  P.forEach((x,i)=>{const m=melodia(x,v,k);h+=`<li data-i="${i}"><div class="an1"><span><b>${i+1}. A ${mmss(x.t0)}</b> <small>${D1(x.l)} s</small></span>${play(x.t0,x.l,'il passaggio '+(i+1))}</div>${x.q.map(q=>`<p>${q.t}</p>`).join('')}${x.anche.length?`<p class="h">Torna simile a ${x.anche.slice(0,6).map(t=>mmss(t)).join(', ')}.</p>`:''}${m?`<div class="brm"><button data-br="mel" data-i="${i}">Canta le note una alla volta</button><p class="h">${m.n.map(n=>nname(n)).join(' ')}${m.d?`. ${cap(sem(Math.abs(m.d)))} più ${m.d<0?'in basso':'in alto'} del brano, per restare nella zona usabile`:''}</p></div>`:''}</li>`});
+  h+='</ol>'+(s.altri>0?`<p class="h">Ci sono altri ${s.altri} passaggi più facili di questi. Comincia da qui.</p>`:'');
+  if(E.length)h+=`<h3>Esercizi mirati</h3><div id="bre">${E.map((e,i)=>`<div class="vtq"><span><b>${e.n}</b> <small>${e.i.length>1?'per i passaggi '+e.i.map(j=>j+1).join(', '):'per il passaggio '+(e.i[0]+1)}</small></span><button class="plain" data-br="es" data-i="${i}" aria-label="Inizia: ${esc(e.n)}">Inizia</button><p>${e.k?`<b>${EXS[e.k][0]}, parti da ${nname(e.st)}${e.up?', poi sali di un semitono alla volta':''}.</b> `:''}${e.d} <i>${e.w}</i></p></div>`).join('')}</div>`;
+  if(P.length)h+=`<h3>Come studiarlo</h3><ol class="brs"><li>Scalda la voce, poi ascolta il passaggio 1 due o tre volte.</li><li>Canta le sue note una alla volta, piano, finché sono intonate.</li><li>Canta la frase intera su "gu" o a bocca chiusa, poi rimetti le parole.</li><li>Uniscila alla frase prima e a quella dopo. Solo allora passa al passaggio 2.</li><li>Se la gola stringe o brucia, fermati, abbassa di un semitono e riprova un altro giorno.</li></ol>`;
+  h+=`<details><summary>Come decido</summary><p class="h">Confronto ogni nota del file con il Voice test di chi canta. La tonalità consigliata evita le note fuori zona, tiene la più alta qualche semitono sotto il limite quando si può, e sposta la base il meno possibile. Poi cerco acuti, note basse, salti di una quinta o più, cambi di registro, frasi lunghe e voce distorta.</p><p class="h">I pesi sono scelti a mano, non da studi: l'orecchio dell'insegnante conta di più. Non guardo parole, ritmo e velocità. Se il file è solo una parte della canzone, la tonalità vale per quella parte. Serve un file con la sola voce: con la musica le note possono essere sbagliate.</p></details>`;
+  $('brx').innerHTML=h}
+function map(o,mt){if(!o||!C||!C.s)return;const{g,W,H}=o,T=C.a.t,{v,k,P}=C.s,R=C.a.o.range,L=38,lo=Math.min(R[0]+k,v.lo)-2,hi=Math.max(R[1]+k,v.hi)+2,D=Math.max(C.r.dur,T.m.length*T.dt,.1),X=t=>L+(W-L)*t/D,t0=22,Y=m=>t0+(H-t0-6)*(hi-m)/(hi-lo);
+  g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);g.fillStyle='#263042';g.fillRect(L,Y(v.hi+.5),W-L,Y(v.lo-.5)-Y(v.hi+.5));g.font='12px Hanken Grotesk,sans-serif';g.textBaseline='middle';g.textAlign='left';g.fillStyle='#c5ccd8';g.fillText(nname(v.hi),2,Y(v.hi));g.fillText(nname(v.lo),2,Y(v.lo));
+  const q=Math.max(1,T.m.length/Math.max(1,(W-L)/1.5));for(let x=0;x*q<T.m.length;x++){const w=T.m.slice(Math.floor(x*q),Math.max(Math.floor(x*q)+1,Math.floor((x+1)*q))).filter(m=>m!=null).sort((a,b)=>a-b);if(!w.length)continue;const m=w[w.length>>1]+k;g.fillStyle=LV[liv(Math.round(m),v)];g.fillRect(X(x*q*T.dt),Y(m)-1.5,Math.max(1.5,(W-L)*q/T.m.length),3)}
+  g.textAlign='center';let fine=-1;P.map((x,i)=>[X(x.t0+x.l/2),i+1,X(x.t0),X(x.t0+x.l)]).sort((a,b)=>a[0]-b[0]).forEach(([c,n,a,b])=>{g.fillStyle='#eef1f5';g.fillRect(a,t0-3,Math.max(2,b-a),2);const x=Math.min(W-6,Math.max(c,fine+12));g.fillText(n,x,9);fine=x});g.textAlign='left';
+  g.fillStyle='#fff';g.fillRect(Math.round(X(mt))-1,0,2,H)}
+// La tonalità scelta resta nella registrazione (campo ton); quella consigliata non si salva, così segue un nuovo Voice test.
+async function tieni(k){const r=C.r,set=o=>{if(k==null)delete o.ton;else o.ton=k};set(r);if(db)await tx('readwrite',st=>{const q=st.get(r.id);q.onsuccess=()=>{if(q.result){set(q.result);st.put(q.result)}};return q});else{const m=mem.find(x=>x.id===r.id);if(m)set(m)}}
+function prova(k){if(!C||!C.s||Math.abs(k)>KM)return;C.k=k===C.s.best?null:k;C.s=studia(C.a,vp(),C.k);draw();return tieni(C.k)}
+// Dall'esercizio si torna allo studio col pulsante #xbr, che sparisce uscendo dalle attività (quit).
+function apri(t,f){const id=C.r.id;if(X&&X.phase!=='fine')xAbort('Esercizio interrotto.');anHook.close();histShow(false);act(t);$('xbr').dataset.r=id;$('xbr').hidden=t==='test';f&&f()}
+function canta1(o){apri('allena',()=>{Object.assign(xo,{ref:true,drone:false,up:false},o);if(!altrui())xsave();xopts();$('xgo').onclick()})}
+$('anout').addEventListener('click',e=>{const b=e.target.closest('[data-br]');if(!C||!C.box.contains(e.target))return;if(e.target.id==='brmap'){const q=e.target.getBoundingClientRect();C.go(cl((e.clientX-q.left-38)/((q.width-38)||1),0,1)*Math.max(C.r.dur,C.a.t.m.length*C.a.t.dt));return}
+  if(!b)return;const w=b.dataset.br,s=C.s;if(w==='test'){apri('test');return}if(w==='-'||w==='+'){prova(s.k+(w==='+'?1:-1));return}if(w==='best'){prova(s.best);return}
+  if(w==='mel'){const m=melodia(s.P[+b.dataset.i],s.v,s.k),st=cl(m.n[0],40,72);EXS.brano=['Note del passaggio a '+mmss(s.P[+b.dataset.i].t0),m.n.map(n=>n-st),0,'eco'];canta1({k:'brano',st,spd:'medio'});return}
+  const x=s.E[+b.dataset.i];if(x.rs){const lv=s.v.y?0:1;apri('resp',()=>rsHook.start(x.rs,lv))}else canta1({k:x.k,st:x.st,spd:x.spd,up:x.up})});
+$('xbr').onclick=async()=>{const id=+$('xbr').dataset.r,r=(await allRecs()).find(x=>x.id===id);if(!r){$('xbr').hidden=true;msg('Questa registrazione non c\'è più.');return}quit();anHook.open(r,null,'bra')};
+const chiudi=()=>{C=null};
+return{voce,liv,costo,tonalita,parti,nomeK,frasi,passaggi,melodia,esercizi,studia,show,map,chiudi,prova,get k(){return C&&C.s?C.s.k:null},get s(){return C&&C.s}}})();
+
 // --- analisi completa di una registrazione: estensione, note, timbri, intonazione, vibrato e volume, senza doverla ascoltare ---
 // L'audio passa nella stessa frame() del microfono, fuori tempo reale (ana del Confronto). Il risultato resta nella registrazione (campo an)
 // e si rifà da solo se cambia la taratura: k è l'impronta di ciò da cui dipendono i timbri.
 (()=>{
-const {ana,level,mono}=window.VoiceLoud.cf,RT=window.VoiceLoud.rt,fftc=window.VoiceLoud.dx.fftc,VER=8,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
+const {ana,level,mono}=window.VoiceLoud.cf,RT=window.VoiceLoud.rt,BR=window.VoiceLoud.br,fftc=window.VoiceLoud.dx.fftc,VER=8,GR=[['c','Modalità CVT'],['r','Registro'],['q','Qualità'],['d','Effetti']];
 let tok=0,R=null,A=null,buf=null,mt=0,vw='rie',mv=false,zw=10,wv=null; // R registrazione aperta, A sua analisi, buf audio decodificato, mt momento scelto (s), vw vista,
 // mv il momento l'ha scelto chi guarda, zw secondi mostrati nel grafico (0 = tutto), wv volume disegnato nel lettore
 const key=()=>{let h=5381;for(const c of JSON.stringify([VER,tset(),altrui()?null:vref,Math.round(baseV()*10)]))h=(h*33^c.charCodeAt(0))>>>0;return h};
@@ -3074,7 +3173,7 @@ async function open(r,b,w){if(mr&&mr.state!=='inactive'){msg('Ferma prima la reg
   catch(e){if(my===tok){$('anw').hidden=true;say('Questo browser non riesce a leggere la registrazione.')}}
   finally{if(my===tok&&!running)wake(false)}}
 // I grafici tolti dalla pagina vanno tolti anche dall'elenco di quelli da ridimensionare.
-const wipe=()=>{$('anout').querySelectorAll('canvas').forEach(c=>{ro.unobserve(c);fits.delete(c)});$('anout').innerHTML='';spi=null};
+const wipe=()=>{$('anout').querySelectorAll('canvas').forEach(c=>{ro.unobserve(c);fits.delete(c)});$('anout').innerHTML='';spi=null;BR.chiudi()};
 function close(){if($('anp').hidden)return;tok++;if(!running)wake(false);if(P&&P.an)$('pbclose').onclick();wipe();R=A=buf=null;$('anpl').hidden=true;$('anp').hidden=true;$('anw').hidden=true}
 // Ascolto da un punto (e fino a un punto) col lettore dell'analisi; chiudendola l'ascolto finisce.
 async function listen(a,b){const r=R,an=A,my=tok;if(!r||!an)return;try{ensureCtx();if(!buf){$('anpx').textContent='Carico…';const d=await bufOf(r);if(my!==tok)return;buf=d}
@@ -3133,13 +3232,13 @@ async function cutDo(K){const r=R,D0=r.dur0||r.dur,left=K?K.reduce((t,[a,b])=>t+
   if(!altrui()&&IMP[r.id])impSet(r,true);for(const l of AL.les)for(const x of l.imp||[])if(x.r===r.id){x.d=left;lSave();if(l===LV0)lDraw()}
   renderRecs();if(R===r)open(r)}
 // --- Spettro e Anatomia: un momento scelto, da leggere a file fermo ---
-const VS=[['rie','Riepilogo'],['app','Rapporto'],['spe','Spettro'],['cor','Anatomia']];let spi=null,sh0=-1,pt0=-1;
+const VS=[['rie','Riepilogo'],['app','Rapporto'],['bra','Brano'],['spe','Spettro'],['cor','Anatomia']];let spi=null,sh0=-1,pt0=-1;
 function moment(at){const T=A.t,o=A.o,v=i=>T.m[i]!=null,L=[],add=(l,t)=>L.push(`<button data-t="${rd(t,100)}">${l}</button>`);
   if(o.range){const n=m=>o.notes.find(x=>x.n===m);add('Nota più alta',mid(at(o.range[1]),n(o.range[1]).t));add('Nota più bassa',mid(at(o.range[0]),n(o.range[0]).t))}
   add('Più forte',Math.max(0,top1(T.db,v))*T.dt);const d=top1(T.d.map((x,i)=>avg(T.d.slice(Math.max(0,i-2),i+3))),v);if(d>=0&&T.d[d]>50)add('Più distorta',d*T.dt);
   return`<div id="anmom" hidden><div class="anch" role="group" aria-label="Vai a un momento">${L.join('')}</div></div><p id="anmo" aria-live="off" hidden></p>`}
 function views(){
-  return`<div data-v="app" id="anrt" hidden></div><div data-v="spe" hidden><h3>Spettrogramma</h3><p class="h">Tutta la registrazione, da 60 Hz a 8 kHz: più chiaro vuol dire più forte. Tocca per scegliere il momento.</p><div class="fig"><canvas id="ansp" aria-label="Spettrogramma di tutta la registrazione: tocca per scegliere il momento"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:#ffd23f"></i>formanti stimati</span></div>
+  return`<div data-v="app" id="anrt" hidden></div><div data-v="bra" id="anbr" hidden></div><div data-v="spe" hidden><h3>Spettrogramma</h3><p class="h">Tutta la registrazione, da 60 Hz a 8 kHz: più chiaro vuol dire più forte. Tocca per scegliere il momento.</p><div class="fig"><canvas id="ansp" aria-label="Spettrogramma di tutta la registrazione: tocca per scegliere il momento"></canvas></div><div class="leg"><span><i style="background:var(--cyan)"></i>nota</span><span><i style="background:#ffd23f"></i>formanti stimati</span></div>
   <div class="angr"><div><h3>Armoniche e formanti</h3><p class="h">Spettro del momento scelto fino a 5 kHz. In giallo la forma data da gola e bocca.</p><div class="fig s"><canvas id="anfq" aria-label="Spettro del momento scelto"></canvas></div><p class="flag" id="anff"></p><div class="anch"><button id="andx">Scomponi in armoniche e formanti</button></div></div>
   <div><h3>Vocale e forma della bocca</h3><p class="h">Il punto grande è il momento scelto, i piccoli tutta la registrazione. Le lettere sono valori medi indicativi.</p><div class="fig v"><canvas id="anvw" aria-label="Vocale nel momento scelto"></canvas></div></div></div>
   <h3>Misure in questo momento</h3><dl class="met" id="anmt"></dl></div>
@@ -3154,6 +3253,7 @@ const idx=()=>cl(Math.floor(mt/A.t.dt+1e-6),0,A.t.m.length-1);
 function sAt(i,solo){const x=A.x,m=A.t.m[i],s={...S0,voiced:m!=null,u:!!(A.t.u&&A.t.u[i]),db:A.t.db[i]};QN.forEach((k,j)=>{const v=x.q[i*QN.length+j];s[k]=v===QM?null:v/QK[k]});s.vol=s.db??-100;s.db=A.t.db[i];s.m=m;if(m==null)return s;
   s.F=s.F1&&s.F2?[s.F1,s.F2,s.F3].filter(Boolean):null;s.vib=s.vr?{rate:s.vr,ext:s.ve}:null;s.f0=440*2**((m-69)/12);s.nas=S0.nas;s.clar=s.clar??0;s.sf=s.sf??-30;s.cent=s.cent??0;s.env=s.fmax&&!solo?Array.from(x.env.subarray(i*NE,i*NE+NE),v=>v/4-60):null;s.envMax=0;return s}
 function view(w){vw=w;for(const[k]of VS){const b=$('anv-'+k);if(!b)return;b.setAttribute('aria-selected',k===w);$('anout').querySelector(`[data-v=${k}]`).hidden=k!==w}const m=w==='spe'||w==='cor';$('anmom').hidden=$('anmo').hidden=!m;if(m&&!mv){first();mv=true}if(w==='app')rapporto();
+  if(w==='bra'&&!$('anbr').firstChild){BR.show($('anbr'),{r:R,a:A,play,go});$('anbr').querySelectorAll('canvas').forEach(c=>ro.observe(c))}
   if(w==='cor'&&!$('anan'))$('ananb').innerHTML='<iframe id="anan" src="anatomia.html#embed" title="Vista anatomica del momento scelto"></iframe>';pt0=-1;tick()}
 // Rapporto approfondito (VoiceLoud.rt): si calcola la prima volta che si apre, poi resta nella registrazione (an.p).
 let rl=null;async function rapporto(){const r=R,a=A,my=tok,box=$('anrt');if(a.p&&a.p.v===RT.PV){const P0=box.querySelectorAll('canvas');P0.forEach(c=>{ro.unobserve(c);fits.delete(c)});box.innerHTML=RT.html({y:a.p,o:a.o,r,line,play});box.querySelectorAll('canvas').forEach(c=>ro.observe(c));pt0=-1;return}
@@ -3179,10 +3279,11 @@ function showAt(){const i=idx(),s=sAt(i),T=A.t,x=A.x,ce=s.voiced?Math.round((s.m
 function pose(){const f=$('anan');if(!f)return;const w=anatWin(f);if(!w){if(performance.now()-(f.t0=f.t0||performance.now())>5000)$('ananm').textContent='Il disegno non è disponibile in questo browser.';return}anatFit(f);const s=sAt(idx());$('ananm').textContent=!s.voiced?noVoce(s).slice(0,-1)+': il disegno è a riposo.':s.f0>350?'Nota acuta: la forma di lingua e bocca qui è poco affidabile.':'';s.voiced?w.VoceVista.set(anatPose({...s,db:s.vol})):w.VoceVista.rest()}
 const mio=()=>!!(P&&R&&P.rid===R.id),suona=()=>mio()&&P.playing;
 function tick(){if(!A)return;if(suona())mt=cl(pbPos(),0,Math.max(0,A.t.m.length*A.t.dt-.05));const p=suona();if($('anplay').dataset.on!==String(p)){$('anplay').dataset.on=p;$('anpx').textContent=p?'Pausa':'Play';$('anpi').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M6 4l15 8-15 8z')}
-  if(vw==='cor')pose();const c=$('can'),f=c&&fits.get(c),l=fits.get($('anwv')),z=vw==='spe'?fits.get($('ansp')):vw==='app'&&fits.get($('rtmap')),q=[mt,f&&f.W,f&&f.H,l&&l.W,z&&z.W,vw,notaz].join('|');if(q===pt0)return;if(pt0===-1)sh0=-1;pt0=q;
+  if(vw==='cor')pose();const c=$('can'),f=c&&fits.get(c),l=fits.get($('anwv')),z=vw==='spe'?fits.get($('ansp')):vw==='bra'?fits.get($('brmap')):vw==='app'&&fits.get($('rtmap')),q=[vw==='bra'?BR.k:'',mt,f&&f.W,f&&f.H,l&&l.W,z&&z.W,vw,notaz].join('|');if(q===pt0)return;if(pt0===-1)sh0=-1;pt0=q;
   if(vw==='rie'&&f)drawTrk(f,A.t,R.dur,mt,{...win(),g:notes,s:ct?cs:null,nv:true});if(l)onda(l);
   const i=idx(),T=A.t,m=T.m[i],n=$('annow'),d=m!=null&&T.d[i]>50,s=m!=null?nname(Math.round(m))+(d?' · distorta':''):T.u&&T.u[i]?'nota non riconoscibile':'silenzio';if(n.textContent!==s){n.textContent=s;n.className=m==null?'z':d?'d':''}
   $('anpt').textContent=mmss(mt);$('anr').value=mt;$('anr').setAttribute('aria-valuetext',mmss(mt)+' '+s);if((vw==='spe'||vw==='cor')&&A.o.voice>=.5)showAt();
+  if(vw==='bra')BR.map(z,mt);
   if(vw==='app'&&A.p)for(const[k,f]of[['rtmap',RT.drawMap],['rtsp',RT.drawSp]])f(fits.get($(k)),A.p)}
 // Barra del lettore: il volume di tutta la registrazione, colorato fino al punto di ascolto.
 function onda(o){const{g,W,H}=o,T=A.t,D=durA(),n=Math.max(1,Math.floor(W/4));if(!wv||wv.length!==n){wv=new Array(n).fill(0);T.db.forEach((v,i)=>{const k=Math.min(n-1,Math.floor(i*T.dt/D*n));wv[k]=Math.max(wv[k],cl((v+60)/50,0,1))})}
