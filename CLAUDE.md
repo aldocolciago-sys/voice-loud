@@ -93,7 +93,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Ogni vocalizzo passa da `fit`: mai note fuori dall'estensione misurata. Voce in crescita: niente salite, respiri al massimo medi.
 - Le settimane avanzano con le sessioni fatte, non col calendario. Due sessioni faticose di fila alleggeriscono la settimana (`ease`).
 - I traguardi (`aims`) sono quantità prudenti scelte a mano, non promesse. Le fonti in `SRC` sono state lette (Zhang 2016 e Hijleh e Pinto nel testo, le altre nel riassunto); sillabe e durata delle fasi sono pratica comune, e la pagina lo dice.
-- Link `#piano=`: numeri e obiettivo, mai il nome. `clean` accetta solo campi e limiti di `SP`. Chi lo riceve deve accettarlo (`vl-pianoin`); il Voice test del piano si usa solo se non ne ha già uno. Le sessioni segnate dall'allievo restano nel suo browser: l'insegnante non le vede.
+- Link `#piano=`: numeri e obiettivo, mai il nome. `clean` accetta solo campi e limiti di `SP`. Chi lo riceve deve accettarlo (`vl-pianoin`); il Voice test del piano si usa solo se non ne ha già uno. Le sessioni segnate dall'allievo arrivano all'insegnante solo con il suo consenso (vedi «Progressi condivisi»).
 - Una vista nuova va aggiunta anche alla riga CSS che elenca `main[data-tab=...]>section`, altrimenti resta nascosta.
 
 ## Respiro
@@ -110,12 +110,19 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 
 ## Ruoli e utenti (Firestore)
 - Ruoli: `admin` (tutto più la sezione Utenti `#utp`), `insegnante` (tutto tranne Utenti), `studente` (niente porta Insegno). `attesa` = ha fatto l'accesso ma non entra. Aldo è l'unico admin per ora; un admin può anche insegnare.
-- Scheda `utenti/{uid}` = `{nome,email,ruolo,ins,insNome,creato}`. La crea l'utente al primo accesso, sempre in attesa; ruolo e insegnante li cambia solo un admin. Nel database ci sono solo questi dati: allievi, lezioni e registrazioni restano nel browser.
+- Scheda `utenti/{uid}` = `{nome,email,ruolo,ins,insNome,creato}`. La crea l'utente al primo accesso, sempre in attesa; ruolo e insegnante li cambia solo un admin. Nel database ci sono solo questi dati e i progressi condivisi: allievi, lezioni e registrazioni restano nel browser.
 - I permessi veri sono in `firestore.rules`, non nella pagina. Il push non le pubblica: dopo ogni modifica Aldo deve incollarle nella console Firebase. Test nell'emulatore: `npm run test:rules` (Java 25), anche su GitHub Actions.
 - `data-ruolo` su `<html>` (assente col login spento = tutto tranne Utenti). Classi `solo-admin` e `solo-ins` per nascondere; `areaOk` decide le porte. Il ruolo è copiato in `vl-ruolo` per aprire senza rete. L'admin principale entra anche se il database non risponde.
 - Requisito di Aldo (29 dic 2026): uno studente non deve mai vedere né raggiungere Insegno. `fuori()` lo riporta alla schermata iniziale; il ruolo si ricontrolla quando l'app torna in primo piano.
 - Uno studente assegnato compare in Insegno (`#stl`); la scheda locale creata da lì ha il campo `uid`.
 - Nei test il Firebase finto (`fakeFb`) deve avere anche `getFirestore`, altrimenti il login si ferma.
+
+## Progressi condivisi con l'insegnante
+- Richiesta di Aldo (2 gen 2027): ciò che l'allievo segna a casa compare nella sua scheda in Insegno (`#sprg`), con il riepilogo della settimana. Serve il consenso dello studente (`#shp`, in fondo a Mi alleno), che vale per un solo insegnante: se cambia, si cancella tutto e si chiede di nuovo.
+- Cosa parte lo decide `VoiceLoud.pr.own()`: una riga per giorno, 8 settimane, con sessioni del piano, secondi di respiro, S più lunga, esercizi e punteggio. Mai registrazioni, Voice test, note, obiettivi scritti, diario o dati sulla salute. Aggiungere un campo vuol dire cambiare anche il testo del consenso (`#shn`) e chiederlo di nuovo. Ciò che arriva passa da `clean`.
+- Documento `progressi/{uid}` = `{ins,dev,agg,dati}`; consenso in `vl-cond` (browser dello studente). Invia un solo dispositivo (`dev`). Se il documento non c'è più non si ricrea da solo: qualcuno lo ha tolto. Invii e cancellazioni stanno in coda (`coda`), altrimenti un invio in corso ricreerebbe i dati cancellati.
+- Chi aggiunge un esercizio o una prova che conta per l'allievo chiama `fatto()` dopo aver salvato. Nella scheda dell'insegnante i dati stanno solo in memoria.
+- Le regole nuove vanno pubblicate da Aldo nella console; finché non lo fa, il consenso risponde che il database non accetta i dati e il resto dell'app funziona come prima.
 
 ## Vista anatomica
 - `anatomia.html` è l'originale (copia in `/mnt/project-files/vista-anatomica/index.html`); l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `rest` / `manual`. Rifatta il 1 gen 2027 su richiesta di Aldo («più stabile, preciso e veritiero», corde vere e false comprese).
