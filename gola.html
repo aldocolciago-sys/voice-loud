@@ -10,14 +10,15 @@
 :root{--ink:#eaf6f8;--cy:#5fe3ee;--co:#ff8f78;--gr:#7df0b0;--bg:#05090c}
 *{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow:hidden}
 #st{position:fixed;inset:0;overflow:hidden;touch-action:none}#gl,#ln{position:absolute;inset:0;width:100%;height:100%}#ln{pointer-events:none}
-#ln path{fill:none;stroke:#fff;stroke-opacity:.75;stroke-width:1.5}video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
-.tg{position:absolute;right:10px;padding:3px 10px;border-radius:99px;background:#05090ccc;font-size:14px;font-weight:600;white-space:nowrap;transform:translateY(-50%);pointer-events:none}
-.tg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#ln path{fill:none;stroke-opacity:.8;stroke-width:1.3}#ln circle{stroke:#05090c;stroke-width:1}video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
+.tg{position:absolute;right:8px;padding:2px 8px;border-radius:99px;background:#05090ccc;font-size:13px;line-height:1.4;font-weight:600;white-space:nowrap;transform:translateY(-50%);pointer-events:none}
+.tg.sx{right:auto;left:8px}.tg i,#lensn i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+#lensn{position:absolute;margin:0;font-size:13px;font-weight:600;line-height:1.7;pointer-events:none;text-shadow:0 1px 3px #000;white-space:nowrap}
 #top{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
 #top p{margin:0;padding:7px 12px;border-radius:12px;background:#05090ccc;font-size:15px;max-width:min(100%,520px)}#top p:empty{display:none}#msg{font-weight:600}
 #bot{position:absolute;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#05090c00,#05090ce6 30%)}
-#bot div{display:flex;gap:8px;flex-wrap:wrap}#bot p{margin:8px 2px 0;font-size:13px;color:#c2d3d8}
-button{font:600 15px system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 11px;border-radius:12px;border:1px solid #4a6068;background:#0d171ce6;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#04252a}
+#bot div{display:flex;gap:6px}#bot div button{min-width:min-content;line-height:1.15;font-size:14px;padding:0 5px}#bot #bm,#bot #bp{flex:0 0 44px}#bot p{margin:8px 2px 0;font-size:13px;color:#c2d3d8}
+button{font:600 15px system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 8px;border-radius:12px;border:1px solid #4a6068;background:#0d171ce6;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#04252a}
 button:focus-visible{outline:3px solid var(--gr);outline-offset:2px}[hidden]{display:none!important}
 #lensb{position:absolute;border-radius:50%;border:2px solid #5fe3ee99;pointer-events:none}#lenst{position:absolute;font-size:13px;font-weight:600;pointer-events:none;text-shadow:0 1px 3px #000}
 </style>
@@ -25,11 +26,11 @@ button:focus-visible{outline:3px solid var(--gr);outline-offset:2px}[hidden]{dis
 <body>
 <div id="st">
  <canvas id="gl" role="img" aria-label="La tua immagine con laringe, corde vocali e palato molle disegnati sopra"></canvas>
- <svg id="ln" aria-hidden="true"><path id="l0"/><path id="l1"/><path id="l2"/></svg>
- <span class="tg" id="t0" hidden><i style="background:#ff8f78"></i>Palato molle</span><span class="tg" id="t1" hidden><i style="background:#9fe8f2"></i>Laringe</span><span class="tg" id="t2" hidden><i style="background:#fff"></i>Corde vocali</span>
+ <svg id="ln" aria-hidden="true"></svg><div id="tgs"></div>
  <div id="lensb" hidden></div><div id="lenst" hidden>Corde dall'alto, rallentate</div>
+ <p id="lensn" hidden><i style="background:#fff"></i>Corde vocali (vere)<br><i style="background:#ff8f78"></i>Corde false<br><i style="background:#9fe8f2"></i>Aritenoidi, dietro</p>
  <div id="top"><p id="msg" role="status">Preparo la fotocamera…</p><p id="inf"></p></div>
- <div id="bot"><div><button id="bm" aria-label="Allontana">−</button><button id="bp" aria-label="Ingrandisci">+</button><button id="bz" aria-pressed="false">Collo</button><button id="bc">Sistema</button><button id="bl" aria-pressed="true">Nomi</button></div>
+ <div id="bot"><div><button id="bm" aria-label="Allontana">−</button><button id="bp" aria-label="Ingrandisci">+</button><button id="bz" aria-pressed="false">Collo</button><button id="bc">Sistema</button><button id="bl">Nomi: tutti</button></div>
  <div id="cal" hidden><button id="bok">Fatto</button><button id="br">Posizione iniziale</button></div>
  <p>Posizioni tipiche per la nota e la vocale che canti, non misurate su di te. Le immagini non vengono salvate né inviate.<span id="fps"></span></p></div>
 </div>
@@ -54,12 +55,12 @@ const POST=(()=>{
 /*/POST*/
 
 /* ---------- posa: dagli stessi numeri di Anatomia ---------- */
-const REST={lar:0,tilt:0,pal:0,nas:.9,ta:.15,cq:0,gap:.8,dist:0,loud:0,ary:0},S={...REST},T={...REST};
-const SLOW={lar:160,tilt:130,pal:130,ta:320,cq:320,gap:320,nas:250,dist:140,ary:200,loud:90}; // tempi di risposta di anatomia.html, in ms
+const REST={lar:0,tilt:0,pal:0,nas:.9,ta:.15,cq:0,gap:.8,dist:0,loud:0,ary:0,ct:.2},S={...REST},T={...REST};
+const SLOW={lar:160,tilt:130,pal:130,ta:320,cq:320,gap:320,nas:250,dist:140,ary:200,loud:90,ct:220}; // tempi di risposta di anatomia.html, in ms
 let fw=[],sw=[],off=0,last=0,note='',sesso='';
 const med=(a,k)=>{const s=a.map(x=>x[k]).sort((x,y)=>x-y);return s[s.length>>1]};
 function set(o){const n=performance.now();if(n-last>600){fw=[];sw=[]}last=n;off=0;if('sex'in o)sesso=o.sex;note=o.nota||'';
- for(const k of ['ta','cq','gap','dist','loud'])if(o[k]!=null)T[k]=o[k];
+ for(const k of ['ta','ct','cq','gap','dist','loud'])if(o[k]!=null)T[k]=o[k];
  // Come in Anatomia: mediana di 0,35 s per le formanti (sopra 350 Hz non si leggono e resta l'ultima vocale), 0,2 s per la nota.
  if(o.f0<=350&&o.f1>180&&o.f1<1150&&o.f2>550&&o.f2<3000&&o.f2>o.f1*1.15){fw.push([n,o.f1,o.f2]);while(fw.length>1&&n-fw[0][0]>350)fw.shift()}
  const F=fw.length?[med(fw,1),med(fw,2)]:[0,0];
@@ -95,7 +96,12 @@ function parts(s){const[ang,sc]=tag(),ti=s.tilt,sl=1.4*ti,dy=s.lar/10*56.6,half=
  o.tiro=join([lam(1),lam(-1),horn(1),horn(-1),tube(8,t=>Q(0,TH([L(tr[0][0],tr[1][0],t),L(tr[0][1],tr[1][1],t)])),.13*K*sc)]);
  o.cric=grid(28,5,(u,v)=>{const a=u*2*Math.PI,w=((1-Math.cos(a))/2)**1.6;return Q(1.3*Math.sin(a),CR([656-84*Math.cos(a),L(1224,1157,w)+(v-.5)*2*L(20,80,w)]))});
  o.trac=join([0,1,2,3,4].map(i=>tube(16,t=>{const a=(t-.5)*1.55*Math.PI,k=1-(i+1)*.19;return Q(1.02*Math.sin(a),[640-62*Math.cos(a),1284+i*37],Math.max(0,k))},.12*K*sc)));
- o.iod=tube(22,t=>{const a=(t-.5)*Math.PI;return Q(2*Math.sin(a),[528+165*(1-Math.cos(a)),1016-26*(1-Math.cos(a))],.8)},t=>K*sc*(.13+.14*Math.cos((t-.5)*Math.PI)));
+ const io=a=>Q(2*Math.sin(a),[528+165*(1-Math.cos(a)),1016-26*(1-Math.cos(a))],.8);
+ o.iod=tube(22,t=>io((t-.5)*Math.PI),t=>K*sc*(.13+.14*Math.cos((t-.5)*Math.PI)));
+ // membrana tiroioidea: dal bordo alto della tiroide all'osso ioide
+ const mem=q=>grid(10,3,(u,v)=>lp(q,u*.92,0).map((x,i)=>L(x,io(q*u*1.25)[i],v)));o.mem=join([mem(1),mem(-1)]);
+ // muscolo cricotiroideo: dall'arco davanti della cricoide in su e indietro, a ventaglio, fino al bordo basso della tiroide. Gli estremi davanti sono quelli di anatomia.html.
+ const cri=(q,t)=>{const a=L(.28,1.15,t);return Q(q*1.36*Math.sin(a),CR([656-88*Math.cos(a),L(1208,1196,t)]))},mu=q=>join([0,1,2,3,4].map(i=>tube(5,t=>{const a=cri(q,i/4),b=lp(q,L(.1,.62,i/4),1);return a.map((x,k)=>L(x,b[k],t)+(k===2?.07*Math.sin(Math.PI*t):0))},t=>K*sc*(.05+.05*Math.sin(Math.PI*t)))));o.ctm=join([mu(1),mu(-1)]);
  // corde: stessa apertura di anatomia.html (47 unità = 1 cm), rallentate a circa un'apertura al secondo
  const on=s.loud>.05,k=Math.sin(Math.PI*(cl(s.cq,.05,.9)-.5)),A=on?3.2+s.loud*5:0,g=s.gap*11,opn=on?Math.max(0,A*(Math.sin(VB.ph)-k)/(1-k*.5)):0,pg=(g*.8+(on?0:3))/47,mo=opn/47,ca=TH([576,1142]),cp=CR([702,1142]),wd=(9+s.ta*8)/47*1.5;
  const cord=q=>grid(14,4,(u,v)=>{const ed=pg*u+mo*Math.sin(Math.PI*u)**.8+.012,w=wd*(.35+.65*Math.sin(Math.PI*Math.min(1,u*.75+.12)));return Q(q*(ed+w*v),[L(ca[0],cp[0],u),L(ca[1],cp[1],u)+(v*v*9-2)])});
@@ -111,7 +117,7 @@ function parts(s){const[ang,sc]=tag(),ti=s.tilt,sl=1.4*ti,dy=s.lar/10*56.6,half=
  const at=(u,f)=>{const x=u*(V.length-1),i=Math.min(V.length-2,x|0),t=x-i,a=f(Math.max(0,i-1)),b=f(i),c=f(i+1),d=f(Math.min(V.length-1,i+2));return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)};
  o.velo=grid(18,12,(u,v)=>{const x=(v-.5)*2,w=Math.max(.12,at(u,i=>W[i]));return P(x*w,at(u,i=>V[i][1])+x*x*34*w/1.9,at(u,i=>V[i][0]))});
  o.palD=grid(8,10,(u,v)=>{const x=(v-.5)*2,w=L(1.2,1.9,u**.5);return P(x*w,L(622,556,Math.sin(u*Math.PI/2))+x*x*52,L(300,556,u))});
- o.anc={velo:P(0,V[2][1],V[2][0]),lar:Q(1.1,TH([570,1085])),corde:Q(0,ca),pom:P(0,1052,526)};return o}
+ o.anc={palD:P(.9,575,420),ugo:P(0,V[4][1],V[4][0]),iod:io(.75),epig:Q(0,[L(fa[0]+6,et[0],.85),L(fa[1],et[1],.85)]),mem:lp(1,.5,0).map((x,i)=>L(x,io(.62)[i],.5)),tiro:lp(1,.4,.45),fal:Q(.35,[L(fa[0],fp[0],.5),L(fa[1],fp[1],.5)]),arit:Q(.3,CR([714,1115])),ctm:cri(1,.55).map((x,i)=>L(x,lp(1,.38,1)[i],.5)),cric:Q(1.1,CR([610,1228])),trac:Q(.9,[595,1340],.6),velo:P(0,V[2][1],V[2][0]),lar:Q(1.1,TH([570,1085])),corde:Q(0,ca),pom:P(0,1052,526)};return o}
 
 /* ---------- rotazioni ---------- */
 const qn=q=>{const l=Math.hypot(...q)||1;return q.map(x=>x/l)};
@@ -146,8 +152,13 @@ const m3=r=>[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]]; // righe -> colonne
 function mesh(g,R,T,col,al,o){const u=pm.u;gl.uniformMatrix3fv(u.R,false,m3(R));gl.uniform3fv(u.T,T);gl.uniform3fv(u.col,col);gl.uniform2fv(u.al,al.map(x=>x*o));
  for(const[i,d,n]of[[0,g.p,'a'],[1,g.n,'n']]){const l=gl.getAttribLocation(pm.p,n);gl.bindBuffer(gl.ARRAY_BUFFER,bufs[i]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufs[2]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(g.ix),gl.DYNAMIC_DRAW);gl.drawElements(gl.TRIANGLES,g.ix.length,gl.UNSIGNED_SHORT,0)}
-const C={bone:[.98,.93,.8],cart:[.5,.88,.95],cord:[1,1,1],fal:[1,.56,.5],muc:[1,.5,.42],gr:[.45,.95,.68]};
-let view={z:1,x:0,y:0},zoom=false,uz=1,cam='',names=true,cal=false,vis=0,front=true,scr={sc:[1,1],of:[0,0]};
+// Nomi: [punto, testo, colore, lato (1 = destra), sta nella testa, anche con «pochi»]. L'ordine, dall'alto in basso, è quello delle etichette.
+const NM=[['palD','Palato duro','#faeccc',0,1,0],['velo','Palato molle','#ff8f78',1,1,1],['ugo','Ugola','#ff8f78',0,1,0],['epig','Epiglottide','#faeccc',0,0,0],['iod','Osso ioide','#faeccc',1,0,0],['mem','Membrana tiroioidea','#8fc6d8',1,0,0],['lar','Laringe','#9fe8f2',1,0,2],['tiro','Cartilagine tiroide','#9fe8f2',1,0,0],['fal','Corde false','#ff8f78',0,0,0],['corde','Corde vocali','#fff',1,0,1],['arit','Aritenoidi','#9fe8f2',0,0,0],['ctm','Cricotiroideo','#ffb454',0,0,0],['cric','Cartilagine cricoide','#9fe8f2',1,0,0],['trac','Trachea','#9fe8f2',1,0,0]];
+const NS='http://www.w3.org/2000/svg',TG=NM.map(([k,t,c,d])=>{const e=document.createElement('span'),i=document.createElement('i');e.className='tg'+(d?'':' sx');e.dataset.k=k;e.hidden=true;i.style.background=c;e.append(i,t);$('tgs').append(e);const l=document.createElementNS(NS,'path'),p=document.createElementNS(NS,'circle');l.setAttribute('stroke',c);p.setAttribute('fill',c);$('ln').append(l,p);return{e,l,p,w:0}});
+// Altezze delle etichette di un lato: vicine al loro punto, mai una sull'altra, tra a e b.
+const pila=(ys,a,b)=>{const n=ys.length;if(!n)return[];const g=Math.min(27,n>1?(b-a)/(n-1):27),o=[];ys.forEach((y,i)=>o.push(i?Math.max(o[i-1]+g,y):y));const m=o.reduce((s,y,i)=>s+y-ys[i],0)/n;for(let i=0;i<n;i++)o[i]=Math.max(i?o[i-1]+g:a,o[i]-m);for(let i=n-1;i>=0;i--)o[i]=Math.min(i<n-1?o[i+1]-g:b,o[i]);return o};
+const C={mem:[.5,.72,.82],mus:[1,.66,.25],bone:[.98,.93,.8],cart:[.5,.88,.95],cord:[1,1,1],fal:[1,.56,.5],muc:[1,.5,.42],gr:[.45,.95,.68]};
+let view={z:1,x:0,y:0},zoom=false,uz=1,cam='',names=2,cal=false,vis=0,front=true,scr={sc:[1,1],of:[0,0]};
 // Lo zoom 1 è l'immagine intera. Se è più piccola dello schermo sta in alto, così i comandi non coprono il collo; se è più grande non lascia bordi vuoti.
 const ZM=8,posto=(c,s,f)=>s<=1?f:cl(c,1-s,s-1),pin=new Map();let pd=0,pz=1,mosso=false;
 const proj=c=>{const a=iw/ih;return[c[0]*FY/a/-c[2],c[1]*FY/-c[2]]}; // da cm a coordinate dell'immagine, -1..1
@@ -166,12 +177,17 @@ function draw(dt){const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=c
  gl.uniform4f(pv.u.w,lp[0],lp[1],lp[2],1);gl.uniform1f(pv.u.lens,1);gl.uniform2f(pv.u.sc,1,1);gl.uniform2f(pv.u.of,0,0);quad();
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pm.p);gl.uniform3fv(pm.u.lens,lp);
  if(F&&vis>.01){gl.uniform1f(pm.u.la,0);gl.uniform2f(pm.u.f,FY/(iw/ih),FY);gl.uniform2fv(pm.u.sc,scr.sc);gl.uniform2fv(pm.u.of,scr.of);const n=(g,c,a)=>mesh(o[g],F.N,F.nt,c,a,vis),t=(g,c,a)=>mesh(o[g],F.R,F.t,c,a,vis);
-  t('palD',C.bone,[.05,.35]);t('velo',C.muc,[.5,.95]);n('trac',C.cart,[.35,.8]);n('cric',C.cart,[.28,.8]);n('arit',C.cart,[.5,.9]);n('epig',C.bone,[.12,.5]);n('false',C.fal,[.5,.8]);n('corde',C.cord,[.95,1]);n('tiro',C.cart,[.3,.9]);n('iod',C.bone,[.55,.95]);if(Math.abs(S.lar)>1)n('rif',C.gr,[.9,1])}
+  t('palD',C.bone,[.05,.35]);t('velo',C.muc,[.5,.95]);n('mem',C.mem,[.2,.5]);n('trac',C.cart,[.35,.8]);n('cric',C.cart,[.28,.8]);n('arit',C.cart,[.5,.9]);n('epig',C.bone,[.12,.5]);n('false',C.fal,[.5,.8]);n('corde',C.cord,[.95,1]);n('tiro',C.cart,[.3,.9]);n('ctm',C.mus,[.3+.5*S.ct,.55+.4*S.ct]);n('iod',C.bone,[.55,.95]);if(Math.abs(S.lar)>1)n('rif',C.gr,[.9,1])}
  {const a=o.anc,c=parts0c(o),q=1/(1.95*K),R=[1,0,0,0,0,1,0,-1,0],T0=[-c[0],-c[2],c[1]];gl.uniform1f(pm.u.la,1);gl.uniform2f(pm.u.sc,q*lp[2]*2/W,q*lp[2]*2/Hh);gl.uniform2f(pm.u.of,lp[0]*2/W-1,lp[1]*2/Hh-1);const n=(g,cc,al)=>mesh(o[g],R,T0,cc,al,1);
   n('cric',C.cart,[.04,.35]);n('tiro',C.cart,[.06,.5]);n('corde',C.cord,[.95,1]);n('false',C.fal,[.5,.7]);n('arit',C.cart,[.7,.95])}
  for(const[i,x]of[['lensb',[lx-lr,ly-lr,lr*2,lr*2]],['lenst',[lx-lr-6,ly-lr-22,lr*2+70,20]]]){const s=$(i).style;$(i).hidden=false;s.left=x[0]+'px';s.top=x[1]+'px';s.width=x[2]+'px';s.height=x[3]+'px'}
- // nomi a destra, con una linea fino alla parte
- const A=F?[hd(o.anc.velo),nk(o.anc.lar),nk(o.anc.corde)].map(p=>toS(proj(p))):[];const mt=$('top').offsetHeight+28;let py=-99;A.forEach((p,i)=>{const t=$('t'+i),show=names&&vis>.5&&p[1]*h>mt-24&&p[1]<1;t.hidden=!show;$('l'+i).setAttribute('d','');if(!show)return;const y=Math.max(py+32,cl(p[1]*h,mt,h-130));py=y;t.style.top=y+'px';const xr=w-16-t.offsetWidth;$('l'+i).setAttribute('d',`M${xr} ${y} L${Math.max(p[0]*w+6,xr-26)} ${y} L${p[0]*w} ${p[1]*h}`)});
+ // nomi ai due lati, ognuno con una linea fino alla sua parte; quelli a sinistra restano sopra la lente
+ {const ly0=ly-lr-38,mt=$('top').offsetHeight+28,leg=names===2&&view.z<1.6,lb=leg?ly0:h-$('bot').offsetHeight-18,hide=x=>{if(!x.e.hidden){x.e.hidden=true;x.l.setAttribute('d','');x.p.setAttribute('cx',-99)}},sh=[[],[]];
+ $('lensn').hidden=!leg;$('lensn').style.left=lx+lr+10+'px';$('lensn').style.top=ly-34+'px';
+ NM.forEach(([k,,,d,hh,few],i)=>{const x=TG[i];if(!F||vis<.5||!names||(names===1?!few:few===2)){hide(x);return}
+  // le parti doppie si indicano dal lato dell'etichetta
+  const a=o.anc[k].slice();a[0]=Math.abs(a[0])*(d?1:-1)*mir;const p=toS(proj(hh?hd(a):nk(a)));if(!(p[1]*h>mt-24&&p[1]*h<h-$('bot').offsetHeight&&p[0]>0&&p[0]<1)){hide(x);return}sh[d].push([x,p[0]*w,p[1]*h])});
+ sh.forEach((q,d)=>{const Y=pila(q.map(z=>z[2]),mt,d?lb:ly0);q.forEach(([x,px,py],i)=>{x.e.hidden=false;if(!x.w)x.w=x.e.offsetWidth;const y=Y[i],e=d?w-10-x.w:10+x.w,m=d?Math.max(px+4,e-12):Math.min(px-4,e+12);x.e.style.top=y+'px';x.l.setAttribute('d',`M${e} ${y} L${m} ${y} L${px} ${py}`);x.p.setAttribute('cx',px);x.p.setAttribute('cy',py);x.p.setAttribute('r',view.z<1.6?1.8:2.8)})})}
  GolaAR.quadro=[toS([-1,1]),toS([1,-1])].map(p=>[p[0]*w,p[1]*h]);GolaAR.seen=F?{laringe:toS(proj(nk(o.anc.pom))).map((v,i)=>v*[w,h][i]),img:proj(nk(o.anc.pom)),corde:toS(proj(nk(o.anc.corde))).map((v,i)=>v*[w,h][i]),palato:toS(proj(hd(o.anc.velo))).map((v,i)=>v*[w,h][i]),mento:toS(proj(hd([0,...CHIN]))).map((v,i)=>v*[w,h][i])}:null}
 const parts0c=o=>{const a=o.anc.corde,b=o.corde.p;let z0=1e9,z1=-1e9;for(let i=2;i<b.length;i+=3){z0=Math.min(z0,b[i]);z1=Math.max(z1,b[i])}return[0,a[1],(z0+z1)/2]};
 
@@ -206,7 +222,7 @@ $('bm').onclick=()=>zo((zoom?view.z:uz)/1.35);$('bp').onclick=()=>zo((zoom?view.
 const dist=()=>{const[a,b]=[...pin.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
 cv.addEventListener('pointerdown',e=>{if(!pin.size)mosso=false;pin.set(e.pointerId,[e.clientX,e.clientY]);if(pin.size===2){pd=dist();pz=zoom?view.z:uz;mosso=true}});
 cv.addEventListener('pointermove',e=>{if(!pin.has(e.pointerId))return;pin.set(e.pointerId,[e.clientX,e.clientY]);if(pin.size===2)zo(pz*dist()/pd)});
-for(const k of ['pointerup','pointercancel'])addEventListener(k,e=>pin.delete(e.pointerId));$('bl').onclick=()=>{names=!names;press('bl',names)};
+for(const k of ['pointerup','pointercancel'])addEventListener(k,e=>pin.delete(e.pointerId));$('bl').onclick=()=>{names=(names+2)%3;$('bl').textContent='Nomi: '+['no','pochi','tutti'][names]};
 const calShow=x=>{cal=x;$('cal').hidden=!x;$('bc').hidden=x};$('bc').onclick=()=>calShow(true);$('bok').onclick=()=>calShow(false);$('br').onclick=()=>{fix=[0,0,0];hook.fix&&hook.fix(null)};
 // Il tocco sposta tutto il collo, alla stessa distanza dalla fotocamera: al massimo 4 cm, oltre è quasi certamente un tocco sbagliato.
 cv.onclick=e=>{if(!cal||mosso||!H||vis<.5)return;const b=cv.getBoundingClientRect(),F=frames(),c=add(mv(F.N,P(0,1052,526)),F.nt),n=[(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2],p=[(n[0]-scr.of[0])/scr.sc[0],(n[1]-scr.of[1])/scr.sc[1]],w=[p[0]*-c[2]*(iw/ih)/FY-c[0],p[1]*-c[2]/FY-c[1],0],N=F.N,d=[0,1,2].map(i=>N[i]*w[0]+N[i+3]*w[1]+N[i+6]*w[2]);
