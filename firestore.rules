@@ -36,5 +36,20 @@ service cloud.firestore {
 
       allow delete: if isAdmin() && u != root();
     }
+
+    // Progressi che uno studente sceglie di condividere. ins è l'insegnante a cui ha dato il consenso:
+    // li legge solo lui, e solo finché lo studente gli è assegnato. Un admin non li legge, ma può cancellarli.
+    match /progressi/{u} {
+      function stu() { return get(/databases/$(database)/documents/utenti/$(u)).data; }
+      allow get: if request.auth != null && (uid() == u
+        || (isTeacher() && stu().ins == uid() && (resource == null || resource.data.ins == uid())));
+      allow create, update: if request.auth != null && uid() == u
+        && stu().ruolo == 'studente' && stu().ins is string && request.resource.data.ins == stu().ins
+        && request.resource.data.keys().hasOnly(['ins', 'dev', 'agg', 'dati'])
+        && request.resource.data.dev is string && request.resource.data.dev.size() <= 40
+        && request.resource.data.agg is number
+        && request.resource.data.dati is string && request.resource.data.dati.size() <= 8000;
+      allow delete: if request.auth != null && (uid() == u || isAdmin());
+    }
   }
 }

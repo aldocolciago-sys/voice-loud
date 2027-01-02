@@ -1123,11 +1123,11 @@ test('compiti: dal compito si passa al confronto con il modello',async()=>{
 const OK_MAIL='cantante@example.com',OK_UID='uid-aldo-123';
 // o.docs: schede in Firestore ({uid:{ruolo,...}}); f.fsFail simula un database non raggiungibile o non attivo.
 function fakeFb(o={}){const f={user:o.user||null,cbs:[],calls:[],signOuts:0,fail:o.fail,docs:o.docs||{},fsFail:o.fsFail,batches:0};
-  const ck=()=>{if(f.fsFail)throw Object.assign(new Error('x'),{code:'permission-denied'})},snap=id=>({id,exists:()=>!!f.docs[id],data:()=>({...f.docs[id]})});
+  const ck=id=>{if(f.prFail&&/^progressi/.test(id||''))throw Object.assign(new Error('x'),{code:f.prFail});if(f.fsFail)throw Object.assign(new Error('x'),{code:'permission-denied'})},snap=id=>({id,exists:()=>!!f.docs[id],data:()=>({...f.docs[id]})});
   f.load=async()=>{if(f.fail)throw new Error('offline');return{
-    getFirestore:()=>({}),doc:(d,c,id)=>id,collection:()=>({}),where:(k,op,v)=>[k,v],query:(c,w)=>({w}),
-    getDoc:async id=>{ck();return snap(id)},setDoc:async(id,d)=>{ck();f.docs[id]={...d}},
-    getDocs:async q=>{ck();return{docs:Object.keys(f.docs).filter(i=>!q.w||f.docs[i][q.w[0]]===q.w[1]).map(snap)}},
+    getFirestore:()=>({}),doc:(d,c,id)=>c==='utenti'?id:c+'/'+id,deleteDoc:async id=>{ck(id);delete f.docs[id]},collection:()=>({}),where:(k,op,v)=>[k,v],query:(c,w)=>({w}),
+    getDoc:async id=>{ck(id);return snap(id)},setDoc:async(id,d)=>{ck(id);if(f.slow)await f.slow;f.docs[id]={...d};f.sets=(f.sets||0)+1},
+    getDocs:async q=>{ck();return{docs:Object.keys(f.docs).filter(i=>!i.includes('/')).filter(i=>!q.w||f.docs[i][q.w[0]]===q.w[1]).map(snap)}},
     writeBatch:()=>{const L=[];return{update:(id,x)=>L.push(()=>Object.assign(f.docs[id],x)),delete:id=>L.push(()=>{delete f.docs[id]}),commit:async()=>{ck();f.batches++;L.forEach(g=>g())}}},
     initializeApp:c=>({c}),getAuth:()=>({}),getRedirectResult:async()=>null,
     onAuthStateChanged:(a,cb)=>{f.cbs.push(cb);setTimeout(()=>cb(f.user),0)},
@@ -1248,6 +1248,56 @@ test('compiti: un allievo che apre il link prima di essere autorizzato li ritrov
   const saved=p.w.localStorage.getItem('vl-comp');done(p);
   const g=fakeFb(),q=await open(withFb(g,{'vl-comp':saved}));await q.wait(50);q.click('glogin');await q.wait(50);
   assert.equal(locked(q),false);assert.equal(q.$('comp').hidden,false);assert.equal(q.text('cgoal'),'Obiettivo: Legato');done(q)});
+
+// --- progressi condivisi con l'insegnante ---
+const PK='progressi/s1',oggi=(p,n=0)=>{const d=new Date(2027,0,20-n,18);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const PIANO={v:1,d:1,w:8,g:4,t:'leggera',sx:'f',y:false,ob:'segreto di Carla',R:{bassa:{n:50},alta:{n:72},fiato:{t:10,st:20,h:0,sf:-30,cl:.5,vib:0}},log:[]};
+const stuSt=(x={})=>({'vl-piano':JSON.stringify({...PIANO,log:[{d:oggi(0,9),w:1,s:0},{d:oggi(0,2),w:1,s:1},{d:oggi(0,1),w:1,s:2}]}),'vl-resp':JSON.stringify({v:1,log:[{d:oggi(0,1),k:'basso',t:120},{d:oggi(0,1),k:'s',t:14.2,sd:1,dr:0},{d:oggi(0,90),k:'basso',t:60}]}),'vl-days':JSON.stringify({[oggi(0,2)]:{v:300,x:1,h:0,n:{60:9},dv:0,dt:0,es:140,en:2}}),...x});
+const studente=async(st,docs=DOCS(),fb={})=>{const f=Object.assign(fakeFb({user:AS('s1'),docs}),fb),o=withFb(f,st),b=o.before;o.before=w=>{b(w);w.setTimeout(()=>{w.VoiceLoud.setClock(()=>new w.Date(2027,0,20,18));w.VL_AUTH.attesa=10},0)};const p=await open(o);await p.wait(60);p.click('ar-studio');return{f,p}};
+const cond=p=>JSON.parse(p.w.localStorage.getItem('vl-cond'));
+test('condivisi: senza consenso non parte nulla; col consenso partono solo esercizi, mai obiettivo, Voice test o note',async()=>{
+  const{f,p}=await studente(stuSt());assert.equal(shown(p,'shp'),true);assert.match(p.text('shst'),/Anna.*non vede nulla/);assert.match(p.text('shn'),/Mai registrazioni/);assert.match(p.text('shyes'),/Acconsento.*Anna/);
+  p.w.VoiceLoud.pn.plan;p.w.dispatchEvent(new p.w.Event('vl-fatto'));await p.wait(50);assert.equal(f.docs[PK],undefined,'nulla prima del consenso');
+  p.click('shyes');await p.wait(40);const d=f.docs[PK];assert.deepEqual(Object.keys(d).sort(),['agg','dati','dev','ins']);assert.equal(d.ins,'i1');
+  assert.deepEqual(JSON.parse(d.dati),{v:1,p:{w:8,g:4,n:1},g:[{d:oggi(0,1),s:2,w:1,r:134,b:14.2},{d:oggi(0,2),s:1,w:1,x:2,m:70},{d:oggi(0,9),s:0,w:1}]},'niente più vecchio di 8 settimane e nessun altro dato');
+  assert.match(p.text('shst'),/arrivano a Anna.*Ultimo invio/);assert.equal(p.$('shyes').hidden,true);done(p)});
+test('condivisi: una sessione segnata dopo il consenso parte da sola, una volta; togliendola sparisce anche online',async()=>{
+  const{f,p}=await studente(stuSt());p.click('shyes');await p.wait(40);const n=f.sets;p.d.querySelector('[data-act=piano]').click();
+  p.d.querySelector('#pnout [data-s="1"]').click();await p.wait(60);assert.equal(JSON.parse(f.docs[PK].dati).g[0].d,oggi());assert.equal(f.sets,n+1);
+  p.w.dispatchEvent(new p.w.Event('vl-fatto'));await p.wait(50);assert.equal(f.sets,n+1,'uguale a prima: nessun invio');
+  p.click('pnundo');await p.wait(60);assert.equal(JSON.parse(f.docs[PK].dati).g[0].d,oggi(0,1));done(p)});
+test('condivisi: smettere cancella i dati online, anche durante un invio o dopo un errore di rete',async()=>{
+  let{f,p}=await studente(stuSt());p.click('shyes');await p.wait(40);let free;f.slow=new Promise(r=>free=r);p.w.VoiceLoud.rs;p.w.localStorage.setItem('vl-cond',JSON.stringify({...cond(p),last:'x'}));
+  p.w.dispatchEvent(new p.w.Event('vl-fatto'));await p.wait(40);p.click('shno');free();await p.wait(60);assert.equal(f.docs[PK],undefined,'un invio in corso non ricrea i dati');assert.equal(cond(p),null);assert.match(p.text('shm'),/ho cancellato/);assert.equal(p.$('shyes').hidden,false);done(p);
+  ({f,p}=await studente(stuSt()));p.click('shyes');await p.wait(40);f.prFail='unavailable';p.click('shno');await p.wait(40);assert.ok(f.docs[PK]);assert.match(p.text('shm'),/Non ho potuto cancellare/);assert.match(p.text('shst'),/fermata/);
+  f.prFail=null;p.w.dispatchEvent(new p.w.Event('online'));await p.wait(60);assert.equal(f.docs[PK],undefined);assert.equal(cond(p),null);done(p)});
+test('condivisi: se cambia insegnante il consenso non passa al nuovo',async()=>{
+  const D=DOCS();D[PK]={ins:'i1',dev:'z',agg:1,dati:'{}'};D.s1.ins='i2';D.s1.insNome='Bruno';const{f,p}=await studente(stuSt({'vl-cond':JSON.stringify({u:'s1',ins:'i1',dev:'z'})}),D);
+  assert.equal(f.docs[PK],undefined);assert.equal(cond(p),null);assert.match(p.text('shyes'),/Bruno/);assert.match(p.text('shm'),/insegnante è cambiato/);done(p)});
+test('condivisi: tolta altrove non si riattiva da sola; da un altro dispositivo il primo smette di inviare',async()=>{
+  for(const x of[null,{ins:'i1',dev:'altro',agg:1,dati:'{"v":1}'}]){const D=DOCS();if(x)D[PK]=x;const{f,p}=await studente(stuSt({'vl-cond':JSON.stringify({u:'s1',ins:'i1',dev:'z'})}),D);assert.deepEqual(f.docs[PK],x||undefined);assert.equal(cond(p),null);assert.equal(p.$('shyes').hidden,false);done(p)}});
+test('condivisi: se il database rifiuta lo dice e non resta attiva; senza insegnante il riquadro non c\'è',async()=>{
+  let{f,p}=await studente(stuSt(),DOCS(),{prFail:'permission-denied'});p.click('shyes');await p.wait(40);assert.match(p.text('shm'),/Non ho condiviso nulla/);assert.equal(cond(p),null);assert.equal(p.$('shyes').disabled,false);done(p);
+  const D=DOCS();D.s1.ins=D.s1.insNome=null;({f,p}=await studente(stuSt(),D));assert.equal(p.$('shp').hidden,true);done(p);({p}=await asRole('i1'));assert.equal(p.$('shp').hidden,true);done(p)});
+const dati=(g,p={w:8,g:4,n:2})=>({ins:'i1',dev:'z',agg:Date.now(),dati:JSON.stringify({v:1,p,g})});
+const scheda=async(doc,al={uid:'s1'},fb={},who='i1',docs=DOCS())=>{if(doc)docs[PK]=doc;const f=Object.assign(fakeFb({user:AS(who),docs}),fb),o=withFb(f,{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Carla',c:1,...al}],les:[]})}),b=o.before;o.before=w=>{b(w);w.setTimeout(()=>w.VoiceLoud.setClock(()=>new w.Date(2027,0,20,18)),0)};
+  const p=await open(o);await p.wait(60);p.click('ar-lezioni');p.$('lstud').querySelector('button').click();await p.wait(40);return{f,p}};
+test('condivisi: l\'insegnante vede nella scheda il riepilogo della settimana e i giorni',async()=>{
+  const{f,p}=await scheda(dati([{d:oggi(0,0),s:2,w:2,r:600,b:15},{d:oggi(0,1),s:2,w:2,x:3,m:80},{d:oggi(0,3),x:1,m:40},{d:oggi(0,8),s:1,w:1,r:60}]));assert.equal(shown(p,'sprg'),true);
+  assert.match(p.text('sprx'),/Negli ultimi 7 giorni: 2 sessioni del piano su 4 previste \(2 faticose\), 10 minuti di respiro, 4 esercizi con 70 punti su 100 di media\. Giorni attivi: 3\./);assert.match(p.text('sprx'),/settimana 2 di 8/);assert.match(p.text('sprx'),/due sessioni sono state faticose/);assert.match(p.text('sprx'),/Aggiornato il/);
+  const R=[...p.d.querySelectorAll('#sprx tbody tr')].map(r=>[...r.cells].map(c=>c.textContent));assert.deepEqual(R[0],['14/01–20/01','2','10 min','4 (70)']);assert.deepEqual(R[1],['07/01–13/01','1','1 min','–']);
+  assert.doesNotMatch(p.w.localStorage.getItem('vl-allievi'),/faticose|"r":600/,'i dati dell\'allievo non si salvano qui');
+  f.docs[PK]=dati([]);p.click('sprr');await p.wait(30);assert.match(p.text('sprx'),/nessun esercizio segnato/);delete f.docs[PK];p.click('sprr');await p.wait(30);assert.match(p.text('sprx'),/non condivide ancora/);done(p)});
+test('condivisi: consenso mancante, rete assente e dati inventati hanno ognuno il suo messaggio',async()=>{
+  let{f,p}=await scheda(null,{uid:'s1'},{prFail:'permission-denied'});assert.match(p.text('sprx'),/deve ancora darti il consenso/);assert.doesNotMatch(p.text('sprx'),/Firebase/);f.prFail='unavailable';p.click('sprr');await p.wait(30);assert.match(p.text('sprx'),/controlla la connessione/);done(p);
+  ({p}=await scheda({...dati([]),dati:'<img src=x>'}));assert.match(p.text('sprx'),/non sono leggibili/);const c=p.w.VoiceLoud.pr.clean;
+  assert.deepEqual(JSON.parse(JSON.stringify(c(JSON.stringify({p:{w:99,g:1,n:1},g:[{d:'2027-01-20',s:'<b>',r:-1,x:3,z:1},{d:'<img>',s:1},{d:'2027-01-20',s:1},null]})))),{v:1,p:null,g:[{d:'2027-01-20',x:3}]});assert.equal(c('null'),null);done(p);
+  ({p}=await scheda(null,{uid:'via'}));assert.match(p.text('sprx'),/Non risulta tra gli studenti/);done(p)});
+test('condivisi: una scheda creata a mano si collega all\'account dello studente, senza perdere nulla',async()=>{
+  const{p}=await scheda(dati([{d:oggi(0,0),s:1,w:1}]),{pn:PIANO});assert.match(p.text('sprx'),/collega questa scheda/);assert.match(p.text('sprs'),/Carla/);p.click('sprb');await p.wait(40);
+  const a=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.equal(a.length,1);assert.equal(a[0].uid,'s1');assert.equal(a[0].pn.ob,PIANO.ob);assert.match(p.text('sprx'),/1 sessione del piano/);assert.equal(p.$('sprl').hidden,true);done(p)});
+test('condivisi: rimuovendo un utente si cancellano anche i suoi progressi; se non riesce l\'utente si rimuove lo stesso',async()=>{
+  for(const x of[null,'permission-denied']){const D=DOCS();D[PK]=dati([]);const{f,p}=await asRole(OK_UID,D);f.prFail=x;p.click('ubtn');await p.wait(30);fld(p,'s1','del').click();fld(p,'s1','del').click();await p.wait(40);assert.equal(f.docs.s1,undefined);assert.equal(!!f.docs[PK],!!x);done(p)}});
 
 // --- Voice test ---
 const hz=m=>440*2**((m-69)/12);
