@@ -112,6 +112,14 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Link `#piano=`: numeri e obiettivo, mai il nome. `clean` accetta solo campi e limiti di `SP`. Chi lo riceve deve accettarlo (`vl-pianoin`); il Voice test del piano si usa solo se non ne ha già uno. Le sessioni segnate dall'allievo arrivano all'insegnante solo con il suo consenso (vedi «Progressi condivisi»).
 - Una vista nuova va aggiunta anche alla riga CSS che elenca `main[data-tab=...]>section`, altrimenti resta nascosta.
 
+## Mappa della voce
+- Richiesta di Aldo (2 gen 2027): nota per volume, con dove la voce è comoda, dove fatica e come si allarga nei mesi. Vista `mappa` in tutte e due le porte, modulo prima di Respiro (`VoiceLoud.mp`). Il resto dell'app lo chiama solo con `mpHook` (`tick`, `flush`, `draw`, `mute`).
+- Dati: `vl-mappa` per il proprietario, campo `mp` dell'allievo; un archivio per mese con secondi per quadretto (semitono per 3 dB), oscillazione della nota e giudizio di chi canta, che vince sulla stima. Soglie in `CM`, scelte a mano.
+- Solo microfono dal vivo: `mpHook.mute` esclude le note suonate dall'app, i file importati restano fuori perché il volume non si confronta. `passato` ricava una volta sola i mesi prima dalle registrazioni fatte qui.
+- Il volume è in dBFS: telefono e distanza lo spostano. Mai scrivere che sono dB reali.
+- La voce distorta non allarga la mappa (la nota dal vivo salta sulle sotto-armoniche).
+- Segnali di fatica: spinta (`S.press`, `S.strain`) e nota che balla almeno il doppio del solito di chi canta, su due tenute o più. Sui 45 esempi di `esempi/`, con gli esempi dello stesso cantante uniti, nessun falso allarme, ma i professionisti non faticano e quasi nessuno ha abbastanza note per il confronto: mai verificati su una voce che fatica davvero. La spinta scatta di rado, anche nel belting.
+
 ## Respiro
 - Vista `resp` in tutte e due le porte, modulo in fondo a `index.html` (`RSX` = esercizi, `VoiceLoud.rs` per i test). Guidati (`plan`, fasi in secondi, senza microfono) e prove col microfono (`mis`). Il resto dell'app lo chiama solo con `rsHook.halt` (da `haltOwn` e `setTab`) e `rsHook.draw`.
 - Progressi: `vl-resp` per il proprietario, campo `rs` dell'allievo in `vl-allievi`. Opzioni: `vl-ropt`.

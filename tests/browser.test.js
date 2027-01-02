@@ -291,14 +291,15 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano','diario'];
+  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano','diario','mappa'];
   assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t)),CANTA,'viste di Canta');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
   for(const t of tabs){await tab(pg,t);if(!await pg.isVisible('#stop')){await pg.click('#mic');await pg.waitForSelector('#stop',{state:'visible'})}
     assert.equal(await pg.evaluate(()=>document.getElementById('main').dataset.tab),t);
     const shown=await pg.evaluate(()=>[...document.querySelectorAll('main>section')].filter(s=>getComputedStyle(s).display!=='none').length);assert.ok(shown>=2,t+': sezioni visibili '+shown);
-    await pg.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await pg.waitForTimeout(250);await pg.evaluate(()=>window.scrollTo(0,document.body.scrollHeight)); // la nota piccola appena comparsa alza la barra
+    // La nota piccola appena comparsa alza la barra: con il computer carico 250 ms non bastavano. Si riscorre finché l'altezza è ferma.
+    for(let h=-1,k=0,i=0;k<3&&i<20;i++){const n=await pg.evaluate(()=>{window.scrollTo(0,document.body.scrollHeight);return document.getElementById('mini').hidden?-2:document.body.scrollHeight+document.getElementById('dock').offsetHeight/1e4});k=n===h&&n!==-2?k+1:0;h=n;await pg.waitForTimeout(150)}
    
     for(const id of ['rec','replay','hbtn','stop']){const b=await pg.locator('#'+id).boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=780&&b.height>=44,t+': #'+id+' visibile in fondo allo schermo '+JSON.stringify(b))}
     const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=360,t+': larghezza '+sw);
@@ -533,3 +534,12 @@ test('gola in realtà aumentata: trova il viso, mette la laringe sotto il mento,
     assert.deepEqual(await pg.evaluate(()=>window.__tr.map(t=>t.kind+t.readyState)),['videoended']);assert.equal(await pg.locator('#gola').count(),0);assert.ok(await pg.isVisible('#anat'),'torna Anatomia');
     await pg.click('#vG');const g2=await (await pg.waitForSelector('#gola')).contentFrame();await fino(g2,()=>!!window.GolaAR,8000);await pg.waitForTimeout(600);assert.deepEqual(await g2.evaluate(()=>GolaAR.fix),fix);
     await pg.keyboard.press('Escape');assert.equal(await pg.isVisible('#golap'),false);assert.deepEqual(ext,[],'nessun altro sito');assert.deepEqual(errs,[])}finally{await b.close()}});
+
+test('mappa: su telefono e computer sta nello schermo, si tocca una nota e il microfono la riempie',async()=>{
+  const c=(a,b,f)=>{const o={};for(let n=a;n<=b;n++)for(let v=f(n)[0];v<=f(n)[1];v++)o[n+','+v]=[n%5?1.2:.8,f(n)[2]&&v>f(n)[1]-3?1:0];return o},k={'2026-11':{c:c(47,61,n=>[-15+Math.round(Math.abs(n-53)/3),-6-Math.round(Math.abs(n-56)/3)])},'2027-01':{c:c(44,65,n=>[-17+Math.round(Math.abs(n-53)/3),n>61?-5:-5-Math.round(Math.max(0,57-n)/3),n>61])}};
+  for(const[w,h,m]of[[360,780,true],[1366,768,false]]){const{pg,ctx,errs}=await page(w,h,m);await pg.evaluate(k=>{localStorage.setItem('vl-mappa',JSON.stringify({v:1,da:1,pa:1,k}));localStorage.setItem('vl-not','en')},k);await pg.reload();await tab(pg,'mappa');await pg.waitForTimeout(200);
+    assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sborda a '+w);const b=await pg.locator('#cmp').boundingBox(),x=await pg.evaluate(()=>{const G=VoiceLoud.mp.geo;return G.L+(64.5-G.lo)*G.cw});await pg.mouse.click(b.x+x,b.y+100);assert.match(await pg.innerText('#mpnt'),/E4[\s\S]*spinge spesso/);
+    assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#mpsec button,#mpsec select')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.textContent)),[]);
+    await pg.evaluate(()=>scrollTo(0,0));await pg.screenshot({path:path.join(ROOT,'test-results',`mappa-${w}.png`),fullPage:m});
+    const t0=await pg.evaluate(()=>VoiceLoud.mp.somma(VoiceLoud.mp.map,['2027-01']).n[57].t);await pg.click('#mic');await pg.waitForFunction(()=>/Adesso: A3/.test(document.getElementById('mplive').textContent),null,{timeout:8000});await pg.waitForTimeout(700);await pg.click('#stop');
+    assert.ok(await pg.evaluate(()=>{const M=VoiceLoud.mp,o=M.map;return M.somma(o,M.mesi(o)).n[57].t})>t0);assert.deepEqual(errs,[]);await ctx.close()}});

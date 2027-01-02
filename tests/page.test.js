@@ -734,7 +734,7 @@ test('due porte: Insegno va da elenco a scheda a lezione, con gli altri strument
   p.click('shw');assert.equal(dove(p),'act');assert.equal(p.$('hwg').value,'Più squillo');assert.equal(p.$('hwbox').open,true);assert.equal(p.$('tabs').hidden,true,'una lezione passata non ha strumenti');p.click('back');assert.equal(dove(p),'stu');await p.wait(20);
   p.click('svt');assert.equal(p.$('main').dataset.tab,'test');assert.equal(p.text('asub'),'Canta Anna');p.click('back');await p.wait(20);
   p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(300);assert.equal(p.text('atit'),'Lezione con Anna');assert.equal(p.$('back').hidden,true);assert.deepEqual(vis(p),[]);assert.equal(p.$('lend').hidden,false);assert.equal(p.$('hwbox').open,false,'durante la lezione i compiti restano chiusi');
-  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test','resp','piano']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
+  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test','resp','piano','mappa']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
   p.click('lend');await p.wait(80);assert.equal(p.$('back').hidden,false);assert.equal(p.$('tabs').hidden,true);assert.equal(p.$('hwbox').open,true);p.click('back');assert.equal(dove(p),'stu');assert.equal(p.d.querySelectorAll('#lpast [data-l]').length,2,'la lezione appena finita è nella scheda');done(p)});
 
 test('due porte: uscendo da un\'attività il microfono si ferma e la registrazione si salva; il tasto Indietro segue le schermate',async()=>{
@@ -1998,3 +1998,43 @@ test('diario: solo di chi lo scrive, mai in Insegno né nella scheda dell\'allie
 test('diario: dati rovinati non bloccano l\'app e dopo mezzanotte si risponde per il giorno nuovo',async()=>{
   const p=await diOpen({[diK(1)]:{f:9,r:1},ieri:{f:1},[diK(2)]:null}),V=p.w.VoiceLoud;assert.deepEqual(JSON.parse(JSON.stringify(V.di.log)),{[diK(1)]:{r:1}});
   V.setArea('studio','diario');V.go('act');diTap(p,'f',1);V.setClock(()=>new Date(2027,0,21,0,5));diTap(p,'f',2);assert.equal(V.di.log[diK(0)].f,1);assert.equal(V.di.log[diK(-1)].f,2);assert.equal(p.text('ditod'),'Oggi, 21/01');done(p)});
+
+// --- Mappa della voce ---
+const mpC=(ns,bs,t,f=0)=>Object.fromEntries(ns.flatMap(n=>bs.map(b=>[n+','+b,[t,f]]))),seqN=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const mpOwn=k=>({'vl-mappa':JSON.stringify({v:1,da:Date.UTC(2026,10,1),pa:1,k})}),mpLS=p=>JSON.parse(p.w.localStorage.getItem('vl-mappa')||'null');
+test('mappa: una nota comoda vuole tempo, piano e forte; spinta, nota che balla e il giudizio di chi canta la cambiano',async()=>{
+  const p=await open(),M=p.w.VoiceLoud.mp,s=m=>M.somma({v:1,k:{'2027-01':m}},['2027-01']);
+  let A=s({c:{...mpC(seqN(50,56),[-12,-8],2),...mpC([57],[-8],4),...mpC([58,59],[-8,-5],2,1),'60,-8':[.1,0]}});
+  assert.deepEqual([...A.z],[50,56]);assert.equal(A.n[57].s,'boh','solo a un volume');assert.deepEqual([...A.no],[58,59]);assert.equal(A.n[60],undefined,'un attimo non basta');assert.deepEqual([...A.r],[50,59]);
+  const c=mpC(seqN(50,56),[-12,-8],2),i=Object.fromEntries(seqN(50,56).map(n=>[n,[4,40,2]]));assert.deepEqual([...s({c,i:{...i,56:[4,160,2]}}).no],[56],'balla 4 volte il solito');assert.deepEqual([...s({c,i:{...i,56:[4,160,1]}}).no],[],'una volta sola non conta');assert.deepEqual([...s({c,i:{...i,56:[4,80,2]}}).no],[],'sotto 25 cents mai');
+  assert.deepEqual([...s({c,g:{53:-1}}).z],[50,52],'faticosa per chi canta: spezza la zona');assert.equal(s({c:mpC([60],[-8],4,4),g:{60:1}}).n[60].s,'ok');done(p)});
+
+test('mappa: il vibrato resta una nota sola, gli scivoli veloci no, e la voce distorta non allarga la mappa',async()=>{
+  const p=await open(),M=p.w.VoiceLoud.mp,run=(f,secs,dt,dist=0,o={v:1,k:{}})=>{const z={g:null},put=(n,a,d)=>M.metti(o,'2027-01',n,a,d);for(let t=0;t<secs;t+=dt)M.feed(z,f(t),-24,false,dist,dt,put);M.chiudi(z,put);return o},N=o=>[...M.somma(o,['2027-01']).N];
+  for(const dt of[1/60,.05]){const o=run(t=>60+1.1*Math.sin(2*Math.PI*5.5*t),3,dt);assert.deepEqual(N(o),[60],'vibrato ampio, passo '+dt);assert.ok(M.somma(o,['2027-01']).t>2.5)}
+  assert.deepEqual(N(run(t=>48+24*t/.8,.8,1/60)),[]);
+  const o=run(()=>55,2,1/60);run(()=>43,2,1/60,1,o);assert.deepEqual(N(o),[55],'sotto-armonica fuori');run(()=>59,2,1/60,0,o);run(()=>57,2,1/60,1,o);assert.deepEqual(N(o),[55,57,59]);done(p)});
+
+test('mappa: si riempie cantando col microfono, si salva e non conta le note suonate dall\'app',async()=>{
+  const p=await open(),V=p.w.VoiceLoud;p.mic(voice({...P.pulita,f0:hz(57)}));p.click('ar-studio');assert.match(p.text('mmp'),/comoda/);p.d.querySelector('#m-al [data-act=mappa]').click();assert.equal(p.text('atit'),'Mappa della voce');assert.equal(p.$('mpclr').hidden,true);
+  p.click('mic');await p.wait(1500);assert.match(p.text('mplive'),/Adesso: La2, -\d+ dB/);p.click('stop');await p.wait(60);const k=Object.keys(mpLS(p).k);assert.equal(k.length,1);assert.ok(Object.keys(mpLS(p).k[k[0]].c).every(q=>/^57,-/.test(q)));assert.match(p.text('mpbig'),/Note cantateLa2–La2/);assert.equal(p.text('mplive'),'');done(p);
+  const q=await open({storage:{'vl-voce':JSON.stringify({v:1,sex:'m',young:false,R:{parla:{n:46,d:1}},old:[]})}});q.mic(voice({...P.pulita,f0:hz(57)}));q.click('ar-studio');q.d.querySelector('#m-al [data-act=test]').click();q.d.querySelector('[data-v=bassa]').click();q.click('vtgo');await q.wait(700);q.click('stop');await q.wait(50);assert.equal(q.w.VoiceLoud.mp.mesi(mpLS(q)).length,0,'la nota di riferimento non è voce');done(q)});
+
+test('mappa: mesi a confronto, nota scelta, giudizio e cancellazione con conferma',async()=>{
+  const p=await open({storage:mpOwn({'2026-11':{c:mpC(seqN(48,58),[-12,-8],4)},'2027-01':{c:{...mpC(seqN(46,60),[-13,-8],4),...mpC([61,62],[-6,-4],4,2)}}})}),q=s=>p.d.querySelector(s);p.click('ar-studio');assert.equal(p.text('mmp'),'La♯1–Re3, comoda La♯1–Do3');q('[data-act=mappa]').click();
+  assert.match(p.text('mpg'),/^Da novembre 2026 a gennaio 2027: 4 semitoni in più in alto, 2 semitoni in più in basso, 4 semitoni in più nella zona comoda\.$/);assert.equal(p.$('mpc').value,'2026-11');assert.equal(p.$('mpt').querySelectorAll('tbody tr').length,2);assert.match(p.text('mpbig'),/faticaDo♯3–Re3/);
+  p.$('mpk').value='2026-11';p.$('mpk').dispatchEvent(new p.w.Event('change'));assert.match(p.text('mpbig'),/Note cantateDo2–La♯2/);assert.equal(p.$('mplc').hidden,true,'non si confronta con se stesso');p.$('mpk').value='';p.$('mpk').dispatchEvent(new p.w.Event('change'));
+  await p.wait(60);const G=p.w.VoiceLoud.mp.geo;p.$('cmp').dispatchEvent(new p.w.MouseEvent('click',{clientX:G.L+(60-G.lo+.5)*G.cw,bubbles:true}));assert.match(p.text('mpnt'),/Do3.*Cantata per 8 secondi, da -39 a -24 dB/);
+  q('#mpnt [data-g="-1"]').click();assert.equal(q('#mpnt [data-g="-1"]').getAttribute('aria-pressed'),'true');assert.equal(mpLS(p).k['2027-01'].g[60],-1);assert.match(p.text('mpbig'),/comodaLa♯1–Si2/);q('#mpnt [data-g="-1"]').click();assert.match(p.text('mpbig'),/comodaLa♯1–Do3/);q('#mpnt [data-p="1"]').click();assert.match(p.text('mpnt'),/Do♯3.*spinge spesso/);
+  p.click('mpclr');assert.ok(mpLS(p).k['2026-11']);p.click('mpclr');assert.deepEqual(mpLS(p).k,{});assert.equal(p.$('mpm').hidden,true);done(p)});
+
+test('mappa: le registrazioni di prima danno i mesi passati una volta sola, senza file importati né voci di allievi',async()=>{
+  const T=m=>({dt:.05,m:Array(80).fill(m),db:Array(80).fill(-24),d:Array(80).fill(0),l:Array(80).fill(0),s:Array(80).fill(0),p:Array(80).fill(0)}),r=(d,m,x={})=>({id:+new Date(d),dur:4,type:'audio/webm',audio:'AAAA',track:T(m),...x});
+  const ll=+new Date('2026-12-20T10:00'),p=await open({storage:{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[{id:5,al:1,recs:[ll],marks:[],hw:{g:'',x:[],m:null}}]})}}),q=s=>p.d.querySelector(s);
+  await p.w.VoiceLoud.backup.restore({app:'voiceloud',v:1,ls:{},recs:[r('2026-11-10T10:00',50),r('2026-12-10T10:00',55),r('2026-12-11T10:00',70,{nome:'canzone.mp3'}),r('2026-12-20T10:00',65)]});
+  p.click('ar-studio');q('#m-al [data-act=mappa]').click();await p.wait(80);assert.match(p.text('mpbig'),/Note cantateRe2–Sol2/);assert.deepEqual(Object.keys(mpLS(p).k),['2026-11','2026-12']);const a=JSON.stringify(mpLS(p));p.click('back');await p.wait(40);q('#m-al [data-act=mappa]').click();await p.wait(60);assert.equal(JSON.stringify(mpLS(p)),a);
+  p.click('back');await p.wait(30);p.d.querySelector('#menu [data-up]').click();await p.wait(30);p.click('ar-lezioni');q('#lstud [data-al="1"]').click();p.click('smp');await p.wait(80);assert.match(p.text('mpwho'),/Canta: Anna/);assert.match(p.text('mpbig'),/Note cantateFa3–Fa3/);assert.equal(JSON.stringify(mpLS(p)),a);done(p)});
+
+test('mappa: in lezione si riempie quella dell\'allievo e mai quella del proprietario',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}}),q=s=>p.d.querySelector(s);p.mic(voice({...P.pulita,f0:hz(57)}));p.click('ar-lezioni');q('[data-al="1"]').click();p.click('lgo');await p.wait(1300);p.click('ltools');p.click('tab-mappa');await p.wait(40);assert.match(p.text('mpwho'),/Canta: /);p.click('lend');await p.wait(100);
+  const al=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.ok(al.find(a=>a.id===1).mp);assert.equal(Object.keys(al.find(a=>a.id===1).mp.k).length,1);assert.equal(mpLS(p),null);done(p)});

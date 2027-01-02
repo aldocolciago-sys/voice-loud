@@ -62,3 +62,7 @@ test('gola in realtà aumentata: stesso modello di Anatomia, niente audio, nient
   const d='vendor/mediapipe-0.10.21/';for(const f of ['vision_bundle.mjs','vision_wasm_internal.js','vision_wasm_internal.wasm','face_landmarker.task','LICENSE'])assert.ok(fs.existsSync(R(d+f)),f);assert.match(fs.readFileSync(R(d+'LICENSE'),'utf8'),/Apache License/);
   // Le versioni nuove mandano statistiche a Google: se qualcuno aggiorna la libreria questo test lo dice.
   for(const f of ['vision_bundle.mjs','vision_wasm_internal.js','vision_wasm_internal.wasm'])assert.doesNotMatch(fs.readFileSync(R(d+f),'latin1'),/odml\.pa\.googleapis|play\.googleapis\.com\/log|clearcut/i,f)});
+
+// Trovato con la Mappa della voce: un id già usato dal menu faceva finire i testi nel posto sbagliato, e i test non se ne accorgevano.
+test('ogni id della pagina è unico',()=>{const h=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8').replace(/<script[\s\S]*?<\/script>/g,''),I=[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.ok(I.length>100);assert.deepEqual(I.filter((x,i)=>I.indexOf(x)!==i),[])});
