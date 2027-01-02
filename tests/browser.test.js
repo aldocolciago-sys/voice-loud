@@ -520,15 +520,23 @@ test('gola in realtà aumentata: trova il viso, mette la laringe sotto il mento,
     for(const k of ['laringe','corde','palato'])assert.ok(Math.abs(s[k][0]-s.mento[0])<s.w*.15,k+' sulla linea del mento');
     assert.match(await g.textContent('#inf'),/^(La2|A3) · laringe .*di quando parli \(riga verde\) · palato chiuso \(stima\)$|all'altezza della voce parlata/);
     assert.ok(await G(()=>GolaAR.S.tilt)>0&&await G(()=>GolaAR.S.nas)<.1,'canta: laringe inclinata e palato chiuso');
+    // All'apertura si vede tutta l'immagine, senza ritagli (Aldo dal telefono, 2 gen 2027: «sembra tutto zoommato»), e i comandi non coprono il collo.
+    const Q=()=>G(()=>[...GolaAR.quadro.flat(),innerWidth,innerHeight]),q0=await Q();assert.ok(Math.min(q0[0],q0[2])>=-1&&Math.max(q0[0],q0[2])<=q0[4]+1&&q0[1]>=-1&&q0[3]<=q0[5]+1,'immagine intera '+q0);assert.ok(Math.abs(Math.abs(q0[2]-q0[0])-q0[4])<2||Math.abs(q0[3]-q0[1]-q0[5])<2,'grande quanto lo schermo permette');
+    assert.ok(s.corde[1]<await G(()=>document.getElementById('bot').getBoundingClientRect().top),'corde sopra i comandi');
+    const lar=async()=>{const q=await Q();return Math.abs(q[2]-q[0])},L0=await lar(),tocca=(t,...P)=>g.evaluate(([t,P])=>P.forEach(([id,x,y])=>document.getElementById('gl').dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:x,clientY:y,bubbles:true}))),[t,P]);
+    await g.click('#bm');await pg.waitForTimeout(900);assert.ok(Math.abs(await lar()-L0)<2,'più lontano di così non si va');
+    await g.click('#bp');await g.click('#bp');await pg.waitForTimeout(1500);assert.ok(await lar()>L0*1.6,'+ ingrandisce');await g.click('#bm');await g.click('#bm');await pg.waitForTimeout(1500);assert.ok(Math.abs(await lar()-L0)<4,'− torna intera');
+    await tocca('pointerdown',[1,150,300],[2,200,300]);await tocca('pointermove',[1,100,300],[2,250,300]);await pg.waitForTimeout(900);assert.ok(await lar()>L0*2,'due dita allargano');
+    await tocca('pointermove',[1,165,300],[2,185,300]);await pg.waitForTimeout(900);await tocca('pointerup',[1,165,300],[2,185,300]);await pg.waitForTimeout(600);assert.ok(Math.abs(await lar()-L0)<4,'due dita stringono');
     // Comandi: grandi abbastanza, dentro lo schermo; ingrandire avvicina la laringe.
     await g.click('#bc');assert.match(await g.textContent('#bot'),/non misurate su di te/);
     for(const x of await G(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return[b.id,r.height,r.right,r.bottom]})))assert.ok(x[1]>=44&&x[2]<=s.w&&x[3]<=s.h,x.join(' '));
     // Correzione col dito: la sporgenza va dove si tocca e resta salvata per il proprietario.
-    await pg.waitForTimeout(500);const {laringe:p0,img:im}=await G(()=>GolaAR.seen);await g.evaluate(([x,y])=>document.getElementById('gl').dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y})),[p0[0]+14,p0[1]+10]);
+    await pg.waitForTimeout(500);const {laringe:p0,img:im}=await G(()=>GolaAR.seen);const bx=await pg.locator('#gola').boundingBox();await pg.touchscreen.tap(bx.x+p0[0]+14,bx.y+p0[1]+10);
     await pg.waitForTimeout(400);const d=await G(()=>GolaAR.seen.img);assert.ok(d[0]<im[0]-.01&&d[1]<im[1]-.01,'si sposta verso il dito (immagine a specchio) '+[im,d]);
     const fix=await pg.evaluate(()=>JSON.parse(localStorage.getItem('vl-gola')));assert.equal(fix.length,3);await g.click('#bok');
     fs.mkdirSync(path.join(ROOT,'test-results'),{recursive:true});await pg.screenshot({path:path.join(ROOT,'test-results','telefono-gola.png')});
-    await g.click('#bz');await pg.waitForTimeout(1500);assert.ok(await G(()=>GolaAR.seen.corde[1]-GolaAR.seen.laringe[1])>(s.corde[1]-s.laringe[1])*1.3,'ingrandito');await pg.screenshot({path:path.join(ROOT,'test-results','telefono-gola-vicino.png')});
+    await g.click('#bz');await pg.waitForTimeout(1500);assert.ok(await G(()=>GolaAR.seen.corde[1]-GolaAR.seen.laringe[1])>(s.corde[1]-s.laringe[1])*1.3,'ingrandito');await pg.waitForTimeout(600);await pg.screenshot({path:path.join(ROOT,'test-results','telefono-gola-vicino.png')});
     // Chiudendo la fotocamera si spegne davvero; riaprendo torna la correzione salvata.
     await G(()=>{window.top.__tr=document.getElementById('v').srcObject.getTracks()});await pg.click('#golac');
     assert.deepEqual(await pg.evaluate(()=>window.__tr.map(t=>t.kind+t.readyState)),['videoended']);assert.equal(await pg.locator('#gola').count(),0);assert.ok(await pg.isVisible('#anat'),'torna Anatomia');

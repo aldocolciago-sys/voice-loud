@@ -9,7 +9,7 @@
 <style>
 :root{--ink:#eaf6f8;--cy:#5fe3ee;--co:#ff8f78;--gr:#7df0b0;--bg:#05090c}
 *{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow:hidden}
-#st{position:fixed;inset:0;overflow:hidden;touch-action:manipulation}#gl,#ln{position:absolute;inset:0;width:100%;height:100%}#ln{pointer-events:none}
+#st{position:fixed;inset:0;overflow:hidden;touch-action:none}#gl,#ln{position:absolute;inset:0;width:100%;height:100%}#ln{pointer-events:none}
 #ln path{fill:none;stroke:#fff;stroke-opacity:.75;stroke-width:1.5}video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
 .tg{position:absolute;right:10px;padding:3px 10px;border-radius:99px;background:#05090ccc;font-size:14px;font-weight:600;white-space:nowrap;transform:translateY(-50%);pointer-events:none}
 .tg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
@@ -17,7 +17,7 @@
 #top p{margin:0;padding:7px 12px;border-radius:12px;background:#05090ccc;font-size:15px;max-width:min(100%,520px)}#top p:empty{display:none}#msg{font-weight:600}
 #bot{position:absolute;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#05090c00,#05090ce6 30%)}
 #bot div{display:flex;gap:8px;flex-wrap:wrap}#bot p{margin:8px 2px 0;font-size:13px;color:#c2d3d8}
-button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #4a6068;background:#0d171ce6;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#04252a}
+button{font:600 15px system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 11px;border-radius:12px;border:1px solid #4a6068;background:#0d171ce6;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#04252a}
 button:focus-visible{outline:3px solid var(--gr);outline-offset:2px}[hidden]{display:none!important}
 #lensb{position:absolute;border-radius:50%;border:2px solid #5fe3ee99;pointer-events:none}#lenst{position:absolute;font-size:13px;font-weight:600;pointer-events:none;text-shadow:0 1px 3px #000}
 </style>
@@ -29,7 +29,7 @@ button:focus-visible{outline:3px solid var(--gr);outline-offset:2px}[hidden]{dis
  <span class="tg" id="t0" hidden><i style="background:#ff8f78"></i>Palato molle</span><span class="tg" id="t1" hidden><i style="background:#9fe8f2"></i>Laringe</span><span class="tg" id="t2" hidden><i style="background:#fff"></i>Corde vocali</span>
  <div id="lensb" hidden></div><div id="lenst" hidden>Corde dall'alto, rallentate</div>
  <div id="top"><p id="msg" role="status">Preparo la fotocamera…</p><p id="inf"></p></div>
- <div id="bot"><div><button id="bz" aria-pressed="false">Ingrandisci</button><button id="bc">Sistema</button><button id="bl" aria-pressed="true">Nomi</button></div>
+ <div id="bot"><div><button id="bm" aria-label="Allontana">−</button><button id="bp" aria-label="Ingrandisci">+</button><button id="bz" aria-pressed="false">Collo</button><button id="bc">Sistema</button><button id="bl" aria-pressed="true">Nomi</button></div>
  <div id="cal" hidden><button id="bok">Fatto</button><button id="br">Posizione iniziale</button></div>
  <p>Posizioni tipiche per la nota e la vocale che canti, non misurate su di te. Le immagini non vengono salvate né inviate.<span id="fps"></span></p></div>
 </div>
@@ -147,14 +147,16 @@ function mesh(g,R,T,col,al,o){const u=pm.u;gl.uniformMatrix3fv(u.R,false,m3(R));
  for(const[i,d,n]of[[0,g.p,'a'],[1,g.n,'n']]){const l=gl.getAttribLocation(pm.p,n);gl.bindBuffer(gl.ARRAY_BUFFER,bufs[i]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufs[2]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(g.ix),gl.DYNAMIC_DRAW);gl.drawElements(gl.TRIANGLES,g.ix.length,gl.UNSIGNED_SHORT,0)}
 const C={bone:[.98,.93,.8],cart:[.5,.88,.95],cord:[1,1,1],fal:[1,.56,.5],muc:[1,.5,.42],gr:[.45,.95,.68]};
-let view={z:1,x:0,y:0},zoom=false,names=true,cal=false,vis=0,front=true,scr={sc:[1,1],of:[0,0]};
+let view={z:1,x:0,y:0},zoom=false,uz=1,cam='',names=true,cal=false,vis=0,front=true,scr={sc:[1,1],of:[0,0]};
+// Lo zoom 1 è l'immagine intera. Se è più piccola dello schermo sta in alto, così i comandi non coprono il collo; se è più grande non lascia bordi vuoti.
+const ZM=8,posto=(c,s,f)=>s<=1?f:cl(c,1-s,s-1),pin=new Map();let pd=0,pz=1,mosso=false;
 const proj=c=>{const a=iw/ih;return[c[0]*FY/a/-c[2],c[1]*FY/-c[2]]}; // da cm a coordinate dell'immagine, -1..1
 const toS=p=>[(p[0]*scr.sc[0]+scr.of[0]+1)/2,(1-p[1]*scr.sc[1]-scr.of[1])/2]; // da immagine a frazione di schermo
 function draw(dt){const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,W=Math.round(w*dpr),Hh=Math.round(h*dpr);if(!w||!h)return;if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh}
  const o=parts(S),F=H&&frames(),nk=p=>add(mv(F.N,p),F.nt),hd=p=>add(mv(F.R,p),F.t);
- // inquadratura: l'immagine riempie lo schermo; ingrandendo segue il collo
- const base=Math.max(w/iw,h/ih),bx=iw*base/w,by=ih*base/h;let tg={z:1,x:0,y:0};if(F){const a=proj(nk(P(0,1120,600))),b=proj(nk(P(0,760,600))),c=zoom?a:[(a[0]+b[0])/2,(a[1]+b[1])/2];tg.z=cl((zoom?.5:.27)/Math.max(.02,Math.hypot((a[0]-b[0])*bx/2*w/h,(a[1]-b[1])*by/2)),1,zoom?4:2);tg.x=c[0];tg.y=c[1]}
- const e=1-Math.exp(-dt/250);for(const k in view)view[k]+=(tg[k]-view[k])*e;const sx=bx*view.z,sy=by*view.z,mir=front?-1:1;scr={sc:[sx*mir,sy],of:[cl(-view.x*sx*mir,1-sx,sx-1),cl(-view.y*sy+(zoom?.08:0),1-sy,sy-1)]};
+ // inquadratura: di partenza si vede tutta l'immagine della fotocamera, senza ritagli; si ingrandisce solo a richiesta
+ const base=Math.min(w/iw,h/ih),bx=iw*base/w,by=ih*base/h;let tg={z:1,x:0,y:0};if(F){const a=proj(nk(P(0,1120,600))),b=proj(nk(P(0,760,600))),c=zoom?a:[(a[0]+b[0])/2,(a[1]+b[1])/2];tg.z=zoom?cl(.5/Math.max(.02,Math.hypot((a[0]-b[0])*bx/2*w/h,(a[1]-b[1])*by/2)),1,ZM):uz;tg.x=c[0];tg.y=c[1]}
+ else tg.z=uz;const e=1-Math.exp(-dt/(pin.size>1?40:250));for(const k in view)view[k]+=(tg[k]-view[k])*e;const sx=bx*view.z,sy=by*view.z,mir=front?-1:1;scr={sc:[sx*mir,sy],of:[posto(-view.x*sx*mir,sx,0),posto(-view.y*sy+(zoom?.08:0),sy,1-sy)]};
  gl.viewport(0,0,W,Hh);gl.clearColor(.02,.035,.05,1);gl.clear(gl.COLOR_BUFFER_BIT);
  const quad=()=>{gl.bindBuffer(gl.ARRAY_BUFFER,bufs[3]);const l=gl.getAttribLocation(pv.p,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
  const wc=F?proj(nk(P(0,1150,600))):[0,0],wr=F?[2.9*K*FY/(iw/ih)/-nk(P(0,1150,600))[2],3.7*K*FY/-nk(P(0,1150,600))[2]]:[1,1];
@@ -170,15 +172,17 @@ function draw(dt){const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=c
  for(const[i,x]of[['lensb',[lx-lr,ly-lr,lr*2,lr*2]],['lenst',[lx-lr-6,ly-lr-22,lr*2+70,20]]]){const s=$(i).style;$(i).hidden=false;s.left=x[0]+'px';s.top=x[1]+'px';s.width=x[2]+'px';s.height=x[3]+'px'}
  // nomi a destra, con una linea fino alla parte
  const A=F?[hd(o.anc.velo),nk(o.anc.lar),nk(o.anc.corde)].map(p=>toS(proj(p))):[];const mt=$('top').offsetHeight+28;let py=-99;A.forEach((p,i)=>{const t=$('t'+i),show=names&&vis>.5&&p[1]*h>mt-24&&p[1]<1;t.hidden=!show;$('l'+i).setAttribute('d','');if(!show)return;const y=Math.max(py+32,cl(p[1]*h,mt,h-130));py=y;t.style.top=y+'px';const xr=w-16-t.offsetWidth;$('l'+i).setAttribute('d',`M${xr} ${y} L${Math.max(p[0]*w+6,xr-26)} ${y} L${p[0]*w} ${p[1]*h}`)});
- GolaAR.seen=F?{laringe:toS(proj(nk(o.anc.pom))).map((v,i)=>v*[w,h][i]),img:proj(nk(o.anc.pom)),corde:toS(proj(nk(o.anc.corde))).map((v,i)=>v*[w,h][i]),palato:toS(proj(hd(o.anc.velo))).map((v,i)=>v*[w,h][i]),mento:toS(proj(hd([0,...CHIN]))).map((v,i)=>v*[w,h][i])}:null}
+ GolaAR.quadro=[toS([-1,1]),toS([1,-1])].map(p=>[p[0]*w,p[1]*h]);GolaAR.seen=F?{laringe:toS(proj(nk(o.anc.pom))).map((v,i)=>v*[w,h][i]),img:proj(nk(o.anc.pom)),corde:toS(proj(nk(o.anc.corde))).map((v,i)=>v*[w,h][i]),palato:toS(proj(hd(o.anc.velo))).map((v,i)=>v*[w,h][i]),mento:toS(proj(hd([0,...CHIN]))).map((v,i)=>v*[w,h][i])}:null}
 const parts0c=o=>{const a=o.anc.corde,b=o.corde.p;let z0=1e9,z1=-1e9;for(let i=2;i<b.length;i+=3){z0=Math.min(z0,b[i]);z1=Math.max(z1,b[i])}return[0,a[1],(z0+z1)/2]};
 
 /* ---------- fotocamera e riconoscimento ---------- */
 const v=$('v'),say=t=>{if($('msg').textContent!==t)$('msg').textContent=t};let fl=null,lastV=-1,stream=null,raf=0,pt=0,cost=0,cnt=0,fpsT=0,seenT=0,tT=0,dead=false;
 async function camera(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NotFoundError'};
  // Solo immagini: il microfono resta quello dell'app.
- stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:960},height:{ideal:720},frameRate:{ideal:30}}});if(dead){stop();return}
- const t=stream.getVideoTracks()[0];front=(t.getSettings&&t.getSettings().facingMode)!=='environment';t.onended=()=>{if(!dead)say('La fotocamera si è fermata. Chiudi e riapri.')};v.srcObject=stream;await v.play()}
+ stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:960},height:{ideal:720},frameRate:{ideal:30},resizeMode:{ideal:'none'}}});if(dead){stop();return}
+ const t=stream.getVideoTracks()[0];front=(t.getSettings&&t.getSettings().facingMode)!=='environment';t.onended=()=>{if(!dead)say('La fotocamera si è fermata. Chiudi e riapri.')};// Alcuni telefoni partono già ingranditi: si chiede alla fotocamera il campo più largo che ha.
+ try{const c=t.getCapabilities&&t.getCapabilities().zoom,s=t.getSettings().zoom;if(c&&s>c.min){await t.applyConstraints({advanced:[{zoom:c.min}]});cam=', zoom '+t.getSettings().zoom}}catch(e){}
+ v.srcObject=stream;await v.play()}
 async function model(){const d=new URL('vendor/mediapipe-0.10.21/',location.href).href,{FaceLandmarker}=await import(d+'vision_bundle.mjs'),fs={wasmLoaderPath:d+'vision_wasm_internal.js',wasmBinaryPath:d+'vision_wasm_internal.wasm'};
  const mk=delegate=>FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:d+'face_landmarker.task',delegate},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true});
  try{return await mk('GPU')}catch(e){return mk('CPU')}}
@@ -191,15 +195,21 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const dt=Mat
   const M=r&&r.facialTransformationMatrixes&&r.facialTransformationMatrixes[0];if(M){track(M.data,t0);seenT=now}}
  const found=seenT&&now-seenT<350;vis+=((found?1:0)-vis)*(1-Math.exp(-dt/150));if(H&&!found&&vis<.02)H=null;
  for(const k in S)S[k]+=(T[k]-S[k])*(1-Math.exp(-dt/(SLOW[k]||90)));VB.ph+=dt/900*2*Math.PI;draw(dt);
- if(fl&&now-tT>200){tT=now;$('inf').textContent=txt();const q=GolaAR.seen;say(cal?'Tocca sullo schermo il pomo d\'Adamo, o il punto più sporgente della gola. Se non lo vedi, cercalo prima con un dito mentre deglutisci.':!found?'Inquadra viso e collo, con buona luce.':q&&q.corde[1]>cv.clientHeight-$('bot').offsetHeight?'Allontana il telefono o alzalo un po\': il collo è fuori.':'')}
- if(now-fpsT>2000){if(fpsT&&fl)$('fps').textContent=' Fluidità: '+Math.round(cnt*1000/(now-fpsT))+' immagini al secondo.';GolaAR.fps=cnt*1000/(now-fpsT);GolaAR.cost=cost;cnt=0;fpsT=now}}
+ if(fl&&now-tT>200){tT=now;$('inf').textContent=txt();const q=GolaAR.seen;say(cal?'Tocca sullo schermo il pomo d\'Adamo, o il punto più sporgente della gola. Se non lo vedi, cercalo prima con un dito mentre deglutisci.':!found?'Inquadra viso e collo, con buona luce.':q&&q.corde[1]>Math.min(GolaAR.quadro[1][1],cv.clientHeight-$('bot').offsetHeight)?(zoom||uz>1)?'Il collo è fuori: premi − per allontanare.':'Allontana il telefono o inclinalo verso il basso: il collo è fuori.':'')}
+ if(now-fpsT>2000){if(fpsT&&fl)$('fps').textContent=' Fluidità: '+Math.round(cnt*1000/(now-fpsT))+' immagini al secondo, fotocamera '+iw+'×'+ih+cam+'.';GolaAR.fps=cnt*1000/(now-fpsT);GolaAR.cost=cost;cnt=0;fpsT=now}}
 
 /* ---------- comandi ---------- */
 const press=(b,x)=>$(b).setAttribute('aria-pressed',x);
-$('bz').onclick=()=>{zoom=!zoom;press('bz',zoom)};$('bl').onclick=()=>{names=!names;press('bl',names)};
+$('bz').onclick=()=>{zoom=!zoom;uz=1;press('bz',zoom)};const zo=z=>{zoom=false;press('bz',false);uz=cl(z,1,ZM);if(uz<1.08)uz=1};
+$('bm').onclick=()=>zo((zoom?view.z:uz)/1.35);$('bp').onclick=()=>zo((zoom?view.z:uz)*1.35);
+// Due dita: si allontana e si avvicina. Dopo un pizzico il tocco non vale come correzione della posizione.
+const dist=()=>{const[a,b]=[...pin.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
+cv.addEventListener('pointerdown',e=>{if(!pin.size)mosso=false;pin.set(e.pointerId,[e.clientX,e.clientY]);if(pin.size===2){pd=dist();pz=zoom?view.z:uz;mosso=true}});
+cv.addEventListener('pointermove',e=>{if(!pin.has(e.pointerId))return;pin.set(e.pointerId,[e.clientX,e.clientY]);if(pin.size===2)zo(pz*dist()/pd)});
+for(const k of ['pointerup','pointercancel'])addEventListener(k,e=>pin.delete(e.pointerId));$('bl').onclick=()=>{names=!names;press('bl',names)};
 const calShow=x=>{cal=x;$('cal').hidden=!x;$('bc').hidden=x};$('bc').onclick=()=>calShow(true);$('bok').onclick=()=>calShow(false);$('br').onclick=()=>{fix=[0,0,0];hook.fix&&hook.fix(null)};
 // Il tocco sposta tutto il collo, alla stessa distanza dalla fotocamera: al massimo 4 cm, oltre è quasi certamente un tocco sbagliato.
-cv.onclick=e=>{if(!cal||!H||vis<.5)return;const b=cv.getBoundingClientRect(),F=frames(),c=add(mv(F.N,P(0,1052,526)),F.nt),n=[(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2],p=[(n[0]-scr.of[0])/scr.sc[0],(n[1]-scr.of[1])/scr.sc[1]],w=[p[0]*-c[2]*(iw/ih)/FY-c[0],p[1]*-c[2]/FY-c[1],0],N=F.N,d=[0,1,2].map(i=>N[i]*w[0]+N[i+3]*w[1]+N[i+6]*w[2]);
+cv.onclick=e=>{if(!cal||mosso||!H||vis<.5)return;const b=cv.getBoundingClientRect(),F=frames(),c=add(mv(F.N,P(0,1052,526)),F.nt),n=[(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2],p=[(n[0]-scr.of[0])/scr.sc[0],(n[1]-scr.of[1])/scr.sc[1]],w=[p[0]*-c[2]*(iw/ih)/FY-c[0],p[1]*-c[2]/FY-c[1],0],N=F.N,d=[0,1,2].map(i=>N[i]*w[0]+N[i+3]*w[1]+N[i+6]*w[2]);
  fix=add(fix,d).map((x,i)=>cl(x,-4,4));hook.fix&&hook.fix(fix.map(x=>Math.round(x*100)/100))};
 const hook={fix:null};
 window.GolaAR={set,rest,stop,hook,S,T,parts,track,frames,get H(){return H},set H(x){H=x},setFix(f){fix=Array.isArray(f)&&f.length===3&&f.every(x=>Number.isFinite(x)&&Math.abs(x)<=4)?f.slice():[0,0,0]},get fix(){return fix},get on(){return !!fl},seen:null,fps:0,cost:0};
