@@ -144,5 +144,13 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - `corpo(S)` in `index.html` è l'unica stima di chiusura, fessura, TA e CT per disegni e testi (Anatomia, vista semplice, Analisi): non usare `S.cq`, `S.ta`, `S.ct`, che restano solo per altre regole. Pesi scelti a mano su 23 esempi: belting sempre più chiuso delle voci soffiate (prima una soffiata risultava chiusa al 100%). Mai verificata su misure delle corde.
 - Disegno: testa ricalcata da `riprese/palato-scala.mp4`, corde di fronte da `riprese/stroboscopia.mp4` (CC BY 4.0, crediti in «Da dove viene il disegno»). Distorsione regolare o irregolare (`reg`): due famiglie descritte da uno studio su 6 cantanti; mai dire quale struttura vibra.
 
+## Gola in realtà aumentata
+- Scelta di Aldo (2 gen 2027) tra quattro idee «innovative e futuristiche»: inquadrarsi e vedere laringe, corde e palato sul proprio collo. Prototipo: la fluidità va provata sul suo telefono (la pagina scrive le immagini al secondo). Mai provata su Safari, né su un video vero di una persona che gira la testa.
+- `gola.html` tiene fotocamera, riconoscimento del viso e disegno 3D (WebGL, nessuna libreria grafica); `index.html` la apre in `#golap` (`golaOpen`, `golaClose`, da Mi alleno `data-act=gola` e da Anatomia `#vG`) e le passa solo i numeri di `anatPose`. Il microfono resta quello dell'app. `quit` la chiude.
+- Le immagini non si salvano e non escono dal telefono: lo impone la Content-Security-Policy della pagina. Per questo MediaPipe è fermo alla 0.10.21, copiata in `vendor/`: le versioni nuove mandano statistiche a Google e non si possono spegnere. Un test lo controlla.
+- `POST` è copiato identico da `anatomia.html` (test). Le forme usano le stesse coordinate, messe sul viso medio di MediaPipe: mento e distanza naso-mento danno posto e scala. Dal video si vede solo la testa: dove sta la laringe è una stima, e per questo si corregge toccando il pomo d'Adamo (`vl-gola` per il proprietario, `GFIX` in memoria per gli allievi). Il collo segue metà della rotazione della testa (`NECK`, scelto a mano).
+- Angolo e grandezza della tiroide per sesso da una TAC di 180 adulti (J Voice 2023, letto solo il riassunto). Mai scrivere che mostra la gola vera di chi canta.
+- Prove (2 gen 2027, foto con movimento e rumore aggiunti): scarto dal mento 0,2% dell'altezza dell'immagine in movimento, tremolio 0,04% a testa ferma. `tests/media/volto.jpg` è una foto NASA di Eileen Collins, pubblico dominio.
+
 ## Utente
 Aldo, baritono, interessato alla voce distorta grunge. Usa l'app dal telefono. Scrive in italiano. Notazione predefinita italiana con La3 = 440 Hz. Aldo ha scelto le lettere (A4 = 440 Hz): nei testi mai nomi di note fissi, sempre `nname`, `{72}` con `noteIn` o `data-nota`.

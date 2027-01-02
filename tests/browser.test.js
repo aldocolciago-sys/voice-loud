@@ -8,7 +8,7 @@ test.before(async()=>{
   tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vl-'));
   fs.writeFileSync(path.join(tmp,'a3.wav'),wav(voice({...P.pulita,f0:220,secs:6})));
   server=http.createServer((q,r)=>{const f=path.join(ROOT,q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);
-    if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{html:'text/html',js:'text/javascript',webmanifest:'application/manifest+json',png:'image/png',wav:'audio/wav'}[f.split('.').pop()]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
+    if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{html:'text/html',js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm',webmanifest:'application/manifest+json',png:'image/png',wav:'audio/wav'}[f.split('.').pop()]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));url=`http://127.0.0.1:${server.address().port}/`;
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream',
     `--use-file-for-fake-audio-capture=${path.join(tmp,'a3.wav')}`,'--autoplay-policy=no-user-gesture-required']})});
@@ -475,3 +475,35 @@ test('prima e dopo: su telefono e computer si legge senza sbordare, usa solo il 
     await pg.click('#pdpt button');await pg.waitForFunction(()=>/Ferma/.test(document.querySelector('#pdpt button').textContent));
     await pg.evaluate(()=>{window.print=()=>{}});await pg.click('#pdpr');await pg.emulateMedia({media:'print'});assert.deepEqual(await pg.evaluate(()=>['pdgo','pdpr','menu','pdq'].map(i=>document.getElementById(i).getClientRects().length>0)),[false,false,false,true]);await pg.emulateMedia({media:'screen'});await pg.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
     await pg.goBack();await pg.waitForFunction(()=>document.getElementById('pdp').hidden);assert.equal(await scr(pg),'menu','Indietro chiude la scheda e basta');assert.deepEqual(errs,[]);await ctx.close()}))});
+
+// Gola in realtà aumentata: un Chrome a parte, con una fotocamera finta che mostra un volto (foto NASA di Eileen Collins, pubblico dominio).
+test('gola in realtà aumentata: trova il viso, mette la laringe sotto il mento, segue la voce e non parla con altri siti',async()=>{
+  const cam=path.join(tmp,'volto.mjpeg'),jpg=fs.readFileSync(path.join(ROOT,'tests','media','volto.jpg'));fs.writeFileSync(cam,Buffer.concat(Array(30).fill(jpg)));
+  const b=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--enable-unsafe-swiftshader',
+    `--use-file-for-fake-audio-capture=${path.join(tmp,'a3.wav')}`,`--use-file-for-fake-video-capture=${cam}`,'--autoplay-policy=no-user-gesture-required']});
+  try{const ctx=await b.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,deviceScaleFactor:1,permissions:['microphone','camera']});await ctx.addInitScript(()=>{window.__vlFbCfg=null});
+    const pg=await ctx.newPage(),errs=[],ext=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('request',r=>{if(!/^(blob:|data:)/.test(r.url())&&!r.url().startsWith(url)&&!/fonts\.(googleapis|gstatic)/.test(r.url()))ext.push(r.url())});
+    await pg.goto(url);await pg.click('#ar-studio');await pg.click('#m-al [data-act=gola]');
+    const g=await (await pg.waitForSelector('#gola')).contentFrame(),G=f=>g.evaluate(f);
+    // La pagina vieta eval, che waitForFunction usa: si chiede più volte, senza togliere il divieto.
+    const fino=async(fr,f,ms)=>{for(const t=Date.now();Date.now()-t<ms;){if(await fr.evaluate(f).catch(()=>0))return;await pg.waitForTimeout(100)}assert.fail('mai vero: '+f)};
+    await fino(g,()=>!!(window.GolaAR&&GolaAR.seen),30000);await fino(g,()=>GolaAR.S.loud>.1,8000);await pg.waitForTimeout(1500);
+    const s=await G(()=>({...GolaAR.seen,w:innerWidth,h:innerHeight}));
+    assert.ok(s.laringe[1]>s.mento[1]&&s.corde[1]>s.laringe[1],'laringe sotto il mento, corde sotto la sporgenza');assert.ok(s.palato[1]<s.mento[1],'palato sopra il mento');
+    for(const k of ['laringe','corde','palato'])assert.ok(Math.abs(s[k][0]-s.mento[0])<s.w*.15,k+' sulla linea del mento');
+    assert.match(await g.textContent('#inf'),/^(La2|A3) · laringe .*di quando parli \(riga verde\) · palato chiuso \(stima\)$|all'altezza della voce parlata/);
+    assert.ok(await G(()=>GolaAR.S.tilt)>0&&await G(()=>GolaAR.S.nas)<.1,'canta: laringe inclinata e palato chiuso');
+    // Comandi: grandi abbastanza, dentro lo schermo; ingrandire avvicina la laringe.
+    await g.click('#bc');assert.match(await g.textContent('#bot'),/non misurate su di te/);
+    for(const x of await G(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return[b.id,r.height,r.right,r.bottom]})))assert.ok(x[1]>=44&&x[2]<=s.w&&x[3]<=s.h,x.join(' '));
+    // Correzione col dito: la sporgenza va dove si tocca e resta salvata per il proprietario.
+    await pg.waitForTimeout(500);const {laringe:p0,img:im}=await G(()=>GolaAR.seen);await g.evaluate(([x,y])=>document.getElementById('gl').dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y})),[p0[0]+14,p0[1]+10]);
+    await pg.waitForTimeout(400);const d=await G(()=>GolaAR.seen.img);assert.ok(d[0]<im[0]-.01&&d[1]<im[1]-.01,'si sposta verso il dito (immagine a specchio) '+[im,d]);
+    const fix=await pg.evaluate(()=>JSON.parse(localStorage.getItem('vl-gola')));assert.equal(fix.length,3);await g.click('#bok');
+    fs.mkdirSync(path.join(ROOT,'test-results'),{recursive:true});await pg.screenshot({path:path.join(ROOT,'test-results','telefono-gola.png')});
+    await g.click('#bz');await pg.waitForTimeout(1500);assert.ok(await G(()=>GolaAR.seen.corde[1]-GolaAR.seen.laringe[1])>(s.corde[1]-s.laringe[1])*1.3,'ingrandito');await pg.screenshot({path:path.join(ROOT,'test-results','telefono-gola-vicino.png')});
+    // Chiudendo la fotocamera si spegne davvero; riaprendo torna la correzione salvata.
+    await G(()=>{window.top.__tr=document.getElementById('v').srcObject.getTracks()});await pg.click('#golac');
+    assert.deepEqual(await pg.evaluate(()=>window.__tr.map(t=>t.kind+t.readyState)),['videoended']);assert.equal(await pg.locator('#gola').count(),0);assert.ok(await pg.isVisible('#anat'),'torna Anatomia');
+    await pg.click('#vG');const g2=await (await pg.waitForSelector('#gola')).contentFrame();await fino(g2,()=>!!window.GolaAR,8000);await pg.waitForTimeout(600);assert.deepEqual(await g2.evaluate(()=>GolaAR.fix),fix);
+    await pg.keyboard.press('Escape');assert.equal(await pg.isVisible('#golap'),false);assert.deepEqual(ext,[],'nessun altro sito');assert.deepEqual(errs,[])}finally{await b.close()}});
