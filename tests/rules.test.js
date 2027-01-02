@@ -45,3 +45,20 @@ test('regole: ognuno vede solo ciò che gli spetta',async()=>{
   assert.equal(await read('ins1','stu1'),200);assert.equal(await read('ins1','stu2'),403);assert.equal(await read('stu1','stu2'),403);assert.equal(await read('stu1','ins1'),403);assert.equal(await read('stu1','stu1'),200);
   await upd(ROOT,'ins1',{ruolo:'attesa'});assert.equal(await list('ins1','ins1'),403,'un ex insegnante non vede più gli studenti');
   assert.equal((await call(ROOT,'POST',`${DB}/altro?documentId=x`,fields({a:1}))).s,403,'nessun\'altra raccolta')});
+
+// Progressi condivisi: li scrive solo lo studente per il suo insegnante, li legge solo quell'insegnante finché è assegnato.
+const P=(ins,x={})=>({ins,dev:'d1',agg:1,dati:'{"v":1}',...x}),purl=u=>`${DB}/progressi/${u}`;
+const pset=(who,u,d)=>call(who,'PATCH',purl(u),fields(d)).then(r=>r.s),pget=(who,u)=>call(who,'GET',purl(u)).then(r=>r.s),pdel=(who,u)=>call(who,'DELETE',purl(u)).then(r=>r.s);
+test('regole: i progressi li scrive solo lo studente, per il proprio insegnante e con soli i campi previsti',async()=>{
+  for(const[w,u,d]of[['stu2','stu1',P('ins1')],['ins1','stu1',P('ins1')],[ROOT,'stu1',P('ins1')],[null,'stu1',P('ins1')],['stu1','stu1',P('ins2')],['stu1','stu1',P('ins1',{nome:'x'})],['stu1','stu1',P('ins1',{dati:'x'.repeat(8001)})],['stu1','stu1',P('ins1',{dati:1})],['att','att',P(null)],['ins1','ins1',P('ins1')]])assert.equal(await pset(w,u,d),403,w+' '+JSON.stringify(d).slice(0,80));
+  assert.equal(await pget('stu1','stu1'),404);assert.equal(await pset('stu1','stu1',P('ins1')),200);assert.equal(await pset('stu1','stu1',P('ins1',{agg:2})),200)});
+test('regole: i progressi li legge solo l\'insegnante del consenso, finché lo studente è suo',async()=>{
+  assert.equal(await pget('ins1','stu1'),404,'non ancora condivisi');assert.equal(await pget('ins2','stu1'),403);await pset('stu1','stu1',P('ins1'));
+  assert.equal(await pget('ins1','stu1'),200);assert.equal(await pget('stu1','stu1'),200);for(const u of['ins2','stu2','att','ad2',ROOT,null])assert.equal(await pget(u,'stu1'),403,String(u));
+  for(const u of['ins1',ROOT])assert.equal((await call(u,'POST',`${DB}:runQuery`,{structuredQuery:{from:[{collectionId:'progressi'}]}})).s,403);
+  await upd(ROOT,'stu1',{ins:'ins2',insNome:'B'});assert.equal(await pget('ins1','stu1'),403,'non è più il suo insegnante');assert.equal(await pget('ins2','stu1'),403,'il consenso non passa al nuovo');
+  await upd(ROOT,'stu1',{ins:'ins1',insNome:'A'});await upd(ROOT,'ins1',{ruolo:'attesa'});assert.equal(await pget('ins1','stu1'),403,'non insegna più')});
+test('regole: i progressi li cancella lo studente, sempre, o un admin',async()=>{
+  await pset('stu1','stu1',P('ins1'));for(const u of['ins1','stu2',null])assert.equal(await pdel(u,'stu1'),403,String(u));
+  await upd(ROOT,'stu1',{ruolo:'attesa',ins:null,insNome:null});assert.equal(await pdel('stu1','stu1'),200);
+  await upd(ROOT,'stu2',{ins:'ins2',insNome:'B'});assert.equal(await pset('stu2','stu2',P('ins2')),200);assert.equal(await pdel(ROOT,'stu2'),200)});
