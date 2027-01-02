@@ -64,12 +64,11 @@ test('vista anatomica: si carica nell\'app in modalità incorporata e segue la v
   await pg.evaluate(()=>{const w=document.getElementById('anat').contentWindow,o=w.VoceVista.set;window.__calls=[];w.VoceVista.set=x=>{window.__calls.push(x);return o(x)}});
   await pg.click('#mic');await pg.waitForTimeout(2500);
   const last=await pg.evaluate(()=>window.__calls.at(-1));assert.ok(last,'la vista riceve i valori');
-  for(const k of ['op','fr','rd','lar','nas','ct','ta','loud','dist','ap','f1','f2','f0','cq','gap','tw','reg'])assert.equal(typeof last[k],'number',k);
+  for(const k of ['op','fr','rd','st','nas','ct','ta','loud','dist','ap','f1','f2','f0','cq','gap','tw','reg'])assert.equal(typeof last[k],'number',k);
   assert.ok(last.loud>0&&last.dist<.3,'voce pulita: volume presente, niente distorsione');
   // Quello che dal suono non si sente è scritto, non inventato; il testo dice quante volte vibrano davvero le corde.
-  assert.equal(last.lar,0);assert.equal(last.velo,false);const an=await (await pg.$('#anat')).contentFrame(),tx=id=>an.evaluate(i=>document.getElementById(i).textContent,id);
-  assert.match(await tx('dyn'),/Palato molle: non noto[^]*Altezza laringe:non nota/);assert.match(await tx('vib'),/circa 2[12]\d volte al secondo/);
-  assert.ok(await an.evaluate(()=>['m_lev','m_pgl','m_inf'].every(i=>document.getElementById(i).classList.contains('unk'))));
+  assert.equal(last.velo,false);const an=await (await pg.$('#anat')).contentFrame(),tx=id=>an.evaluate(i=>document.getElementById(i).textContent,id);
+  assert.match(await tx('pos'),/^Posizione tipica: laringe .*Palato molle chiuso/);assert.match(await tx('vib'),/circa 2[12]\d volte al secondo/);
   const h=await pg.evaluate(()=>document.getElementById('anat').offsetHeight);assert.ok(h>500,'altezza adattata '+h);
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=390,'larghezza '+sw);
   await pg.screenshot({path:path.join(ROOT,'test-results','telefono-anatomia.png'),fullPage:true});
@@ -85,6 +84,22 @@ test('vista anatomica: forma stabile, nota acuta dichiarata, pausa breve, distor
   const b=await go(A,400),z=await go(null,150);assert.ok(z.loud>b.loud*.8,'una consonante non spegne il disegno');const s=await go(null,1500);assert.ok(s.loud<.05&&s.gap>.6,'a riposo le corde sono aperte');assert.match(s.vib,/ferme e aperte/);
   assert.match((await go({...A,dist:.9,reg:.9},900)).vib,/Distorsione regolare/);assert.match((await go({...A,dist:.9,reg:.1},900)).vib,/Distorsione irregolare/);
   const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=390);assert.deepEqual(errs.filter(e=>!/404/.test(e)),[]);await ctx.close()});
+
+test('vista anatomica: la laringe sale e si inclina con la nota, scende nella u; il palato si apre nel respiro e segue il Test',async()=>{
+  const {pg,ctx,errs}=await page(390,844,true);await pg.goto(pg.url().replace(/[^/]*$/,'')+'anatomia.html#embed');
+  const go=(o,ms=1100)=>pg.evaluate(async([o,ms])=>{const B={nas:.9,velo:false,ct:.4,ta:.6,loud:.7,dist:0,f0:180,cq:.55,gap:0,tw:.3,reg:1},t=performance.now(),L=[];let i=0;while(performance.now()-t<ms){const q=Array.isArray(o)?o[i++%o.length]:o;q?VoceVista.set({...B,...q}):VoceVista.rest();L.push(VoceVista.now.lar*9.2);await new Promise(r=>setTimeout(r,16))}
+    const at=(id,f)=>f(document.getElementById(id)),y=document.getElementById('cvere').getBoundingClientRect(),v=document.getElementById('velo').getBBox();return{...VoceVista.now,mm:VoceVista.now.lar*9.2,L,y:y.top+y.height/2,velo:v.y+v.height,pos:document.getElementById('pos').textContent,rif:!!document.getElementById('lrif')}},[o,ms]);
+  const A={f1:730,f2:1120,st:0},a=await go(A),alta=await go({...A,st:12}),bassa=await go({...A,st:-6}),u=await go({f1:330,f2:715,st:0});
+  assert.ok(alta.mm>a.mm+7&&alta.y<a.y-10,'un\'ottava sopra la laringe disegnata sale: '+[a.mm,alta.mm]);assert.ok(bassa.mm<a.mm-3&&bassa.y>a.y);assert.ok(u.mm<a.mm-2,'nella u scende');
+  assert.ok(alta.tilt>7&&alta.tilt<10&&Math.abs(a.tilt)<.5);assert.ok(alta.el>.1&&alta.el<.2,'corde disegnate più lunghe: '+alta.el);assert.ok(alta.rif&&!a.rif,'riga dell\'altezza di partenza');assert.match(alta.pos,/mm più in alto di quando parli \(riga verde\), inclinata in avanti di 9°/);
+  assert.ok(u.pal>a.pal+1.5&&u.nas<.1);assert.match(u.pos,/chiuso e ben alto/);
+  // Un errore d'ottava isolato non fa saltare la laringe.
+  const j=await go([A,A,A,A,{...A,st:12}]);assert.ok(Math.abs(j.mm-a.mm)<.5,'salto '+j.mm);
+  // Col Test il palato è quello misurato; a riposo è aperto.
+  const t=await go({...A,velo:true,nas:.9});assert.ok(t.nas>.8&&t.velo>a.velo+20);assert.match(t.pos,/basso.*dal tuo Test/);const z=await go(null,1800);assert.ok(z.nas>.8&&Math.abs(z.mm)<.3);assert.match(z.pos,/A riposo/);
+  // Il manuale dichiara ciò che non sa, come prima.
+  await pg.evaluate(()=>VoceVista.manual({pose:{ct:.6},mus:{ct:.6},unk:['laringe','velo']}));await pg.waitForTimeout(600);assert.match(await pg.textContent('#dyn'),/Palato molle: non noto[^]*Altezza laringe:non nota/);assert.equal(await pg.isVisible('#pos'),false);
+  assert.deepEqual(errs.filter(e=>!/404/.test(e)),[]);await ctx.close()});
 
 test('app installabile: il service worker si registra e la pagina si apre senza rete',async()=>{
   const {pg,ctx,errs}=await page(390,844,true);

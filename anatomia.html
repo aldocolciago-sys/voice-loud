@@ -54,7 +54,7 @@ button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid v
 .cols{display:grid;gap:16px}@media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cols h3{font-size:17px;margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cols p,.cols li{font-size:15px;max-width:68ch}.cols ul{padding-left:18px;margin:6px 0}
-.lbl{font:600 27px Manrope,sans-serif;fill:var(--mute)}.lbl2{font:700 28px Manrope,sans-serif;fill:var(--ink)}.lbs{font:600 13px Manrope,sans-serif;fill:var(--mute)}.due{display:grid;grid-template-columns:1fr 1fr;gap:8px}.due figure{margin:0;text-align:center;font-size:14px;font-weight:700}.due svg{width:100%;max-width:230px}.unk .bar,.unk .pc{visibility:hidden}#aff{margin:8px 2px 0;font-size:14px;line-height:1.4;min-height:40px;color:var(--mute)}
+.lbl{font:600 27px Manrope,sans-serif;fill:var(--mute)}.lbl2{font:700 28px Manrope,sans-serif;fill:var(--ink)}.lbs{font:600 13px Manrope,sans-serif;fill:var(--mute)}.due{display:grid;grid-template-columns:1fr 1fr;gap:8px}.due figure{margin:0;text-align:center;font-size:14px;font-weight:700}.due svg{width:100%;max-width:230px}.unk .bar,.unk .pc{visibility:hidden}#pos{margin:10px 2px 0;font-size:15px;line-height:1.4;min-height:63px}#aff{margin:6px 2px 0;font-size:14px;line-height:1.4;min-height:40px;color:var(--mute)}
 .small{font-size:13px;color:var(--mute)}
 html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none}html.embed .nx{display:none!important}html.embed .band{margin-top:12px;padding-top:12px}html.embed .grid{gap:12px}html.man .mb,html:not(.man) #leg,html:not(.man) .mt{display:none!important}
 #leg{margin:10px 2px 0;font-size:14px}#leg .n{width:22px;height:22px;border-radius:50%;background:var(--mus);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin:0 4px 0 10px}
@@ -73,7 +73,7 @@ html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none
    <g id="stat"></g><g id="dyn"></g>
   </svg>
  </div>
- <p id="leg" aria-live="polite"></p><p id="aff" class="mb"></p>
+ <p id="leg" aria-live="polite"></p><p id="pos" class="mb"></p><p id="aff" class="mb"></p>
  <div class="ctl nx">
   <button id="bMic">Microfono</button>
   <button id="bDemo">Demo</button>
@@ -120,6 +120,9 @@ html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none
  <ul style="padding-left:18px"><li><b>Testa e gola:</b> ricalcate da un fotogramma di risonanza di un baritono che canta. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4838265/" target="_blank" rel="noopener">Echternach e altri 2016</a>, CC BY 4.0, ridisegnato.</li>
  <li><b>Corde di fronte:</b> proporzioni prese da una risonanza di corde che vibrano. <a href="https://zenodo.org/records/20283993" target="_blank" rel="noopener">Fischer e Jordan 2026</a>, CC BY 4.0, ridisegnato.</li>
  <li><b>Forma di bocca e lingua:</b> dalle formanti si risale a una forma che, calcolata come un tubo, dà quelle stesse formanti. Le forme possibili vengono dalle misure in risonanza di <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2377017/" target="_blank" rel="noopener">Story 2008</a>, su un solo uomo adulto. Forme diverse possono dare suoni uguali: la tua può non essere identica.</li>
+ <li><b>Altezza della laringe:</b> dal suono non si sente. Il disegno mostra dove sta di solito per quella nota e quella vocale: sale di circa 0,8 mm a semitono (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4838265/" target="_blank" rel="noopener">12 cantanti professionisti</a>, in 33 scale su 36) e nella «u» sta circa 4 mm più in basso che nella «i» (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4505946/" target="_blank" rel="noopener">13 studenti di canto</a>). Le persone cambiano molto: uno dei dodici la abbassava salendo, e chi canta lirico la tiene in media 8 mm più in basso di quando parla.</li>
+ <li><b>Inclinazione della laringe:</b> per salire di nota le cartilagini ruotano una verso l'altra e tendono le corde. Uso 5 gradi nella prima mezza ottava (<a href="https://www.isca-archive.org/eurospeech_2003/takano03_eurospeech.html" target="_blank" rel="noopener">Takano e altri 2003</a>) e poi sempre meno. Le corde disegnate si allungano come in <a href="https://read.qxmd.com/read/29114888/cricothyroid-joint-type-as-predictor-for-vocal-fold-elongation-in-professional-singers" target="_blank" rel="noopener">49 cantanti viste con la TAC</a>. Di entrambi ho letto solo il riassunto.</li>
+ <li><b>Palato molle:</b> chiuso mentre canti, più alto nella «u» che nella «a» (<a href="https://cleftpalatejournal.pitt.edu/ojs/cleftpalate/article/download/864/864" target="_blank" rel="noopener">20 adulti che parlano</a>); aperto quando respiri. Se fai il Test, conta quello. Nelle «m», nelle «n» e a bocca chiusa il palato vero si abbassa, ma dal suono l'app non le riconosce con sicurezza e il disegno non lo mostra.</li>
  <li><b>Distorsione regolare o irregolare:</b> le due famiglie viste in sei cantanti con la telecamera veloce. <a href="https://pubmed.ncbi.nlm.nih.gov/39788848/" target="_blank" rel="noopener">Journal of Voice 2025</a>, letto solo il riassunto.</li>
  <li><b>Chiusura delle corde e muscoli:</b> sono stime deboli, con soglie scelte a mano. Servono a confrontare due momenti della stessa voce, non due persone.</li></ul></details></div>
 
@@ -132,7 +135,7 @@ html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none
   <div><h3><span class="tag t-e">stimato, base solida</span> Forma della bocca</h3>
    <ul><li>F1 alto significa mandibola e lingua più basse (vocale aperta come la "a").</li><li>F2 alto significa lingua avanti ("i", "e"); basso, lingua indietro ("o", "u").</li><li>F2 molto basso suggerisce labbra arrotondate: in italiano arrotondamento e lingua indietro vanno insieme, quindi non si possono separare.</li></ul></div>
   <div><h3><span class="tag t-e">non misurabile</span> Laringe e palato molle</h3>
-   <ul><li>Altezza della laringe: non la disegniamo più. La lunghezza apparente del tratto cambia con la vocale molto più che con la laringe: la stessa gola di 17 cm sembra di 13 o di 16 cm.</li><li>Palato molle: dedotto dalla nasalità (picco nasale vicino a 250 Hz contro l'armonica di F1). Funziona solo su vocali aperte e note non troppo acute.</li></ul></div>
+   <ul><li>Altezza e inclinazione della laringe: dal suono non si sentono. Il disegno usa la posizione tipica per quella nota e quella vocale, misurata in risonanza su altri cantanti.</li><li>Palato molle: dedotto dalla nasalità (picco nasale vicino a 250 Hz contro l'armonica di F1). Funziona solo su vocali aperte e note non troppo acute.</li></ul></div>
   <div><h3><span class="tag t-i">ipotesi</span> Attivazione muscolare</h3>
    <ul><li>Cricotiroideo: cresce con l'altezza della nota nella tua estensione.</li><li>Tiroaritenoideo: cresce con intensità e voce "piena" (H1–H2 basso).</li><li>Muscoli di lingua, collo e labbra: seguono le forme stimate sopra.</li></ul>
    <p>Per misurarli davvero servono elettromiografia, laringoscopia, ecografia o risonanza magnetica.</p></div>
@@ -146,15 +149,15 @@ html.embed body{background:transparent}html.embed .wrap{padding:0;max-width:none
 {
 const $=id=>document.getElementById(id);
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), L=(a,b,t)=>a+(b-a)*t;
-const REST={op:.18,fr:.5,rd:.2,lar:0,nas:.55,ct:.2,ta:.15,loud:0,dist:0,ap:0,gap:.8,cq:0,fvf:0,ary:0,tg:0,a:-1,b:0,sh:0,irr:0};
+const REST={op:.18,fr:.5,rd:.2,lar:0,tilt:0,pal:0,nas:.9,ct:.2,ta:.15,loud:0,dist:0,ap:0,gap:.8,cq:0,fvf:0,ary:0,tg:0,a:-1,b:0,sh:0,irr:0};
 const S={...REST}, T={...REST};
 const M=[
- {k:'lev',u:'velo',n:'Elevatore del velo palatino',d:'Alza il palato molle e chiude il passaggio verso il naso.',src:'dal Test del palato molle',t:'e'},
- {k:'pgl',u:'velo',n:'Palatoglosso',d:'Abbassa il palato molle verso la lingua: voce più nasale.',src:'dal Test del palato molle',t:'e'},
+ {k:'lev',n:'Elevatore del velo palatino',d:'Alza il palato molle e chiude il passaggio verso il naso.',src:'altezza tipica di ogni vocale, e dal Test del palato se lo hai fatto',t:'i'},
+ {k:'pgl',n:'Palatoglosso',d:'Abbassa il palato molle verso la lingua: voce più nasale.',src:'altezza tipica di ogni vocale, e dal Test del palato se lo hai fatto',t:'i'},
  {k:'gen',n:'Genioglosso',d:'Porta la lingua avanti e in alto (i, e).',src:'da F1 e F2',t:'e'},
  {k:'sti',n:'Stiloglosso',d:'Tira la lingua indietro e in alto (u).',src:'da F1 e F2',t:'e'},
- {k:'sup',n:'Sopraioidei (digastrico, miloioideo)',d:'Aiutano ad aprire la mandibola. Alzano anche la laringe, ma questo dal suono non si sente.',src:'dalla forma della bocca',t:'i'},
- {k:'inf',u:'laringe',n:'Sottoioidei (sternotiroideo)',d:'Abbassano la laringe.',src:'non si sente dal suono',t:'i'},
+ {k:'sup',n:'Sopraioidei (digastrico, miloioideo)',d:'Aiutano ad aprire la mandibola e ad alzare la laringe.',src:'dalla forma della bocca e dall\'altezza tipica della laringe',t:'i'},
+ {k:'inf',n:'Sottoioidei (sternotiroideo)',d:'Abbassano la laringe.',src:'dall\'altezza tipica della laringe per quella nota e quella vocale',t:'i'},
  {k:'ct',n:'Cricotiroideo',d:'Allunga e assottiglia le corde vocali: note acute.',src:'dalla nota, rispetto alla tua estensione',t:'i'},
  {k:'ta',n:'Tiroaritenoideo (vocale)',d:'Accorcia e ispessisce le corde: voce piena, di petto.',src:'da quanto sono forti gli acuti del suono, H1–H2 corretto e nota',t:'i'},
  {k:'orb',n:'Orbicolare della bocca',d:'Arrotonda e protrude le labbra (o, u).',src:'da F2',t:'e'},
@@ -181,6 +184,21 @@ const ART=(()=>{const NA=15,NB=13,EX=[],G=[];
  const dia=(a,b)=>OM.map((o,k)=>Math.max(.25,(o+a*M1[k]+b*M2[k])/1e3));
  return{inv,dia,pred}})();
 /*/ART*/
+/*POST*/
+// Posizione tipica di laringe e palato molle: non si sente dal suono, si ricava da nota e vocale con misure fatte in risonanza magnetica.
+// st = semitoni sopra la voce parlata, f1 e f2 in Hz riportati a 17 cm. Conti e prove: tests/data/laringe-palato.js.
+const POST=(()=>{
+ // Altezza, mm per semitono: mediana di 12 cantanti professionisti su scale di 9-12 semitoni (dati di Echternach e altri 2016). Oltre quel tratto cresce sempre meno.
+ const K=.83,MAX=18;
+ // Vocali: [F1, F2, altezza della laringe in mm (13 cantanti, dati di Mainka e altri 2015), altezza del palato molle in mm sopra il riposo
+ // (a e u: 20 adulti che parlano, Simpson e Chin 1981; i, e, o sono messe a mano tra le due: in 33 parlanti tedeschi la "a" è la più bassa)]
+ const V=[[325,2140,1.8,6.9],[450,1950,1.9,6],[730,1120,.8,4],[530,850,-1.8,5.8],[330,715,-2.7,6.9]];
+ const voc=(f1,f2)=>{let w=0,l=0,p=0;for(const v of V){const e=Math.exp(-.5*((Math.log(f1/v[0])/.2)**2+(Math.log(f2/v[1])/.25)**2))+1e-9;w+=e;l+=e*v[2];p+=e*v[3]}return[l/w,p/w]};
+ // Angolo tra tiroide e cricoide, gradi: 5 nella prima mezza ottava (Takano e altri 2003), poi sempre meno, come l'allungamento delle corde
+ // in 49 cantanti (+14% nella prima ottava, +8% nella seconda: Unteregger e Storck 2018).
+ const tilt=st=>st>0?20.3*(1-Math.exp(-.0467*st)):Math.max(-4,.95*st);
+ return{su:(st,f1,f2)=>MAX*Math.tanh(K*st/MAX)+(f1?voc(f1,f2)[0]:0),pal:(f1,f2)=>f1?voc(f1,f2)[1]:5.5,tilt,K}})();
+/*/POST*/
 
 /* ---------- disegno ---------- */
 // Coordinate ricalcate da un fotogramma di risonanza di un baritono che canta (Echternach e altri 2016, CC BY 4.0): CM unità = 1 cm.
@@ -209,14 +227,14 @@ const mline=(pts,a,w=10)=>`<path d="M${pts.map(p=>f(p[0])+' '+f(p[1])).join(' L'
 const PIV=[760,480],rotP=(p,r)=>{const c=Math.cos(r),s=Math.sin(r),x=p[0]-PIV[0],y=p[1]-PIV[1];return[PIV[0]+x*c-y*s,PIV[1]+x*s+y*c]};
 let man=null,manT=0,unkL=[]; // man: posa da manuale {pose,mus,unk,vib}; i muscoli accesi sono solo quelli citati, unk = strutture non misurate
 function draw(A){
- const dy=-S.lar*52,fvD=man?S.fvf:S.dist,aeD=S.ary,un=k=>(man?man.unk:unkL).includes(k),dash=k=>un(k)?' opacity=".5" stroke-dasharray="12 12"':'';
- const D=ART.dia(S.a,S.b).map(sag),sh=S.sh,d=D.map((v,k)=>k>18?v*L(.45,1,sh):v*L(.8,1,sh)),vel=1-S.nas;
+ const dy=-S.lar*52,ti=S.tilt,fvD=man?S.fvf:S.dist,aeD=S.ary,un=k=>(man?man.unk:unkL).includes(k),dash=k=>un(k)?' opacity=".5" stroke-dasharray="12 12"':'';
+ const D=ART.dia(S.a,S.b).map(sag),sh=S.sh,d=D.map((v,k)=>k>18?v*L(.45,1,sh):v*L(.8,1,sh)),vel=cl(1-S.nas);
  // mandibola: la distanza tra i denti viene dalla forma; labbra dall'ultima sezione
  const gap=cl(d[40],.15,3.1),rj=-cl((gap-.75)*CM/505,-.06,.26),J=p=>rotP(p,rj),rd=S.rd,px=-26*rd,lipG=cl(d[43],.12,2.6)*CM;
  const lipT=J([190,688]),lip=cl(640+lipG-lipT[1],-34,34);
  const In=WP.map((w,k)=>{const t=k>22&&k<37?S.tg*.55*CM:0,r=Math.max(7,d[k]*CM-t);return[w[0]+w[2]*r,w[1]+w[3]*r]});
  // lingua: dorso preso dalle sezioni, punta dietro gli incisivi di sotto, radice fino allo ioide
- const H=[528,1020+dy*.6],flo=J([318,812]),tipK=37,tip=[Math.max(In[tipK][0],J([292,700])[0]),Math.min(In[tipK][1]+10,J([262,690])[1]+58)];
+ const H=[528,1020+dy*.8],flo=J([318,812]),tipK=37,tip=[Math.max(In[tipK][0],J([292,700])[0]),Math.min(In[tipK][1]+10,J([262,690])[1]+58)];
  const den=J([262,690])[1]+62,back=[];for(let k=10;k<=34;k+=2)back.push([In[k][0],Math.min(In[k][1],k>28?den+(34-k)*4:2e3)]);
  const top=back[9],root=back[0];
  const T0=[[H[0]+34,H[1]-8],[Math.min(root[0]-20,655),962+dy*.5],...back.slice(1),tip];
@@ -228,43 +246,46 @@ function draw(A){
  s+=`<g transform="${jr}"><path d="M252 ${f(706+lip*.4)} C${f(232+px)} ${f(676+lip)} ${f(174+px)} ${f(672+lip)} ${f(168+px)} ${f(700+lip)} C${f(172+px)} 740 190 752 176 782 C142 818 150 872 184 894 L300 872 L256 800 Z" fill="var(--muc2)"/>
  <ellipse cx="270" cy="826" rx="32" ry="54" transform="rotate(-8 270 826)" fill="var(--bone)" stroke="var(--boneS)" stroke-width="3"/><path d="M256 694 L270 692 L284 776 L260 778 Z" fill="#fff" stroke="var(--boneS)" stroke-width="2"/></g>`;
  s+=`<path id="ling" d="${tongue}" fill="var(--muc2)" stroke="var(--mus)" stroke-width="3" stroke-opacity=".5"${dash('lingua')}/>`;
- // palato molle: alzato tocca la parete dietro, abbassato pende verso la lingua
- const ve=[L(676,706,vel),L(742,652,vel)],vc=[L(606,676,vel),L(566,548,vel)],vm=[(560+2*vc[0]+ve[0])/4,(556+2*vc[1]+ve[1])/4];
- s+=`<path id="velo" d="M562 556 Q${f(vc[0])} ${f(vc[1])} ${f(ve[0])} ${f(ve[1])}" fill="none" stroke="var(--muc2)" stroke-width="30" stroke-linecap="${un('velo')?'butt':'round'}"${dash('velo')}/>`;
- // laringe
- const cr=(S.ct*6).toFixed(1),rx=S.ct*13,th=8+S.ta*13,epx=cl(In[11][0]+20,600,WP[11][0]-16);
- const AR=[712+rx,1098],et=[L(epx,705,aeD*.35),902+aeD*34+dy];
+ // palato molle: alzato, il ginocchio tocca la parete dietro e l'ugola pende; abbassato lascia aperta la via del naso. S.pal = mm sopra il riposo.
+ const pm=S.pal*vel*5.66,vk=[L(668,722,vel),L(646,632,vel)-pm],vP=[[556,556],[L(612,640,vel),L(582,580,vel)-pm*.55],vk,[vk[0]+L(20,2,vel),vk[1]+L(44,44,vel)],[vk[0]+L(24,-10,vel),vk[1]+L(84,82,vel)]],vW=[13,15,17,12,6],vm=vP[1];
+ const vN=vP.map((p,i)=>{const a=vP[Math.max(0,i-1)],b=vP[Math.min(4,i+1)],n=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[1]-a[1])/n,-(b[0]-a[0])/n]}),vS=q=>vP.map((p,i)=>[p[0]+q*vN[i][0]*vW[i],p[1]+q*vN[i][1]*vW[i]]);
+ s+=`<path id="velo" d="${spl(vS(1))} Q${f(vP[4][0]-vN[4][1]*9)} ${f(vP[4][1]+12)} ${f(vS(-1)[4][0])} ${f(vS(-1)[4][1])} ${spl(vS(-1).reverse(),1)} Z" fill="var(--muc2)" stroke="var(--muc2)" stroke-width="2"${dash('velo')}/>`;
+ // laringe: sale e scende tutta insieme, la trachea si allunga. Tiroide (davanti) e cricoide (dietro) ruotano l'una verso l'altra
+ // attorno alla loro articolazione, e la tiroide scivola avanti di 1,4 unità per grado (1,25 mm ogni 5°): così le corde si tendono.
+ const J0=[690,1196],ro=(p,a)=>{const c=Math.cos(a*Math.PI/180),n=Math.sin(a*Math.PI/180),x=p[0]-J0[0],y=p[1]-J0[1];return[J0[0]+x*c-y*n,J0[1]+x*n+y*c]},sl=1.4*ti;
+ const TH=p=>{const q=ro(p,-ti/2);return[q[0]-sl,q[1]]},CR=p=>ro(p,ti/2),P2=p=>f(p[0])+' '+f(p[1]),th=8+S.ta*13,epx=cl(In[11][0]+20,600,WP[11][0]-16);
+ const ca=TH([576,1142]),cp=CR([702,1142]),fa=TH([572,1108]),fp=CR([704,1104]),ap=CR([734,1064]),et=[L(epx,705,aeD*.35),902+aeD*34+dy],ey=et[1]-dy;S.el=Math.hypot(cp[0]-ca[0],cp[1]-ca[1])/126-1;
  s+=`<path d="M500 1026 C${468} 1060 500 1180 536 1340" fill="none" stroke="var(--boneS)" stroke-width="5" opacity=".7"/>
- <g id="larg" transform="translate(0 ${f(dy)})">
- <path d="M578 1160 C566 1190 578 1230 580 1340 L742 1340 L716 1150 Z" fill="var(--air)" stroke="var(--muc)" stroke-width="6"/>
- <path d="M524 1052 L548 1046 L578 1160 L560 1168 Z" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/>
- <g transform="rotate(${cr} 716 1238)"><path d="M702 1152 L748 1146 L760 1254 L720 1256 Z" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/><path d="M692 1146 L744 1142 L752 1082 L734 1060 L712 1096 Z" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/></g>
- <ellipse cx="568" cy="1224" rx="13" ry="21" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/>
- ${[0,1,2].map(i=>`<ellipse cx="572" cy="${1268+i*32}" rx="8" ry="11" fill="var(--cart)"/>`).join('')}
- <path d="M572 1108 C${f(586)} 1050 ${f(et[0]-34)} 980 ${f(et[0]-10)} ${f(et[1]-dy)} C${f(et[0]+10)} ${f(et[1]-dy+4)} ${f(et[0]-2)} 990 590 1112 Z" fill="var(--cart)" stroke="var(--muc2)" stroke-width="7"/>
- <path d="M${f(et[0])} ${f(et[1]-dy+30)} Q${f(L(700,664,aeD))} ${f(L(1020,1000,aeD))} ${f(734+rx-aeD*34)} ${f(1064-aeD*16)}" fill="none" stroke="var(--muc2)" stroke-width="${f(8+aeD*12)}" stroke-linecap="round"/>
- <path d="M572 1108 L${f(AR[0]-8)} 1104" stroke="var(--muc2)" stroke-width="${f(12+fvD*9)}" stroke-linecap="round"/>
- <path d="M576 1142 L${f(AR[0]-10)} 1142" stroke="light-dark(#fff,#f3dcd6)" stroke-width="${f(th)}" stroke-linecap="round"/><path d="M576 1142 L${f(AR[0]-10)} 1142" stroke="var(--muc2)" stroke-width="2"/></g>
+ <path d="M578 ${f(1160+dy)} C566 ${f(1190+dy)} 578 1250 580 1346 L742 1346 L716 ${f(1150+dy)} Z" fill="var(--air)" stroke="var(--muc)" stroke-width="6"/>
+ ${[0,1,2].map(i=>`<ellipse cx="572" cy="${f(1268+i*32+dy*(1-(i+1)*.3))}" rx="8" ry="11" fill="var(--cart)"/>`).join('')}
+ ${man||Math.abs(dy)<5?'':'<path id="lrif" d="M440 1142 L514 1142" stroke="var(--meas)" stroke-width="4" stroke-dasharray="10 8"/>'}
+ <g id="larg" transform="translate(0 ${f(dy)})"${dash('laringe')}>
+ <g transform="rotate(${f(ti/2)} ${J0})"><path d="M556 1206 L560 1244 L720 1258 L744 1150 L700 1160 L676 1204 Z" fill="var(--cart)" opacity=".35"/><path d="M702 1152 L748 1146 L760 1254 L720 1256 Z" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/><path d="M692 1146 L744 1142 L752 1082 L734 1060 L712 1096 Z" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/><ellipse cx="568" cy="1224" rx="13" ry="21" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/></g>
+ <g id="tiro" transform="translate(${f(-sl)} 0) rotate(${f(-ti/2)} ${J0})"><path d="M526 1048 L562 1168 Q630 1168 676 1206 L696 1200 Q680 1120 712 1014 L694 1010 Q676 1056 640 1052 Q590 1030 548 1046 Z" fill="var(--cart)" fill-opacity=".22" stroke="var(--boneS)" stroke-width="2" stroke-opacity=".55"/><path d="M524 1052 L548 1046 L578 1160 L560 1168 Z" fill="var(--cart)" stroke="var(--boneS)" stroke-width="2"/></g>
+ <path d="M${P2(fa)} C${f(fa[0]+14)} 1050 ${f(et[0]-34)} 980 ${f(et[0]-10)} ${f(ey)} C${f(et[0]+10)} ${f(ey+4)} ${f(et[0]-2)} 990 ${f(fa[0]+18)} ${f(fa[1]+4)} Z" fill="var(--cart)" stroke="var(--muc2)" stroke-width="7"/>
+ <path d="M${f(et[0])} ${f(ey+30)} Q${f(L(700,664,aeD))} ${f(L(1020,1000,aeD))} ${f(ap[0]-aeD*34)} ${f(ap[1]-aeD*16)}" fill="none" stroke="var(--muc2)" stroke-width="${f(8+aeD*12)}" stroke-linecap="round"/>
+ <path d="M${P2(fa)} L${P2(fp)}" stroke="var(--muc2)" stroke-width="${f(12+fvD*9)}" stroke-linecap="round"/>
+ <path id="cvere" d="M${P2(ca)} L${P2(cp)}" stroke="light-dark(#fff,#f3dcd6)" stroke-width="${f(th)}" stroke-linecap="round"/><path d="M${P2(ca)} L${P2(cp)}" stroke="var(--muc2)" stroke-width="2"/></g>
  <ellipse cx="${H[0]}" cy="${f(H[1])}" rx="30" ry="17" transform="rotate(-20 ${H[0]} ${f(H[1])})" fill="var(--bone)" stroke="var(--boneS)" stroke-width="3"/>`;
  // muscoli
  const go=J([304,838]),Y=y=>y+dy;
- s+=mline([[800,508],vm],A.lev)+mline([vm,[In[20][0]-26,In[20][1]+44]],A.pgl);
+ s+=mline([[800,508],[vk[0]-4,vk[1]-4]],A.lev)+mline([vm,[In[20][0]-26,In[20][1]+44]],A.pgl);
  s+=`<clipPath id="cl"><path d="${tongue}"/></clipPath><g clip-path="url(#cl)">`+[In[32],In[25],In[18]].map(p=>mline([go,[L(p[0],go[0],.14),L(p[1],go[1],.14)]],A.gen,7)).join('')+'</g>';
  s+=mline([[812,640],[In[20][0]-12,In[20][1]+26]],A.sti)+mline([J([300,882]),[H[0]-14,H[1]+4]],A.sup);
- s+=mline([[540,Y(1124)],[524,1330]],A.inf)+mline([[566,Y(1212)],[566,Y(1172)]],A.ct,15);
- s+=mline([[586,Y(1152)],[AR[0]-16,Y(1152)]],A.ta,6)+mline([[586,Y(1104)],[AR[0]-16,Y(1101)]],A.fvf,5)+mline([[et[0]+2,et[1]+40],[726+rx-aeD*30,Y(1058)]],A.aes,5)+mline([[724+rx,Y(1092)],[724+rx,Y(1140)]],A.ia,12);
+ s+=mline([[540,Y(1124)],[524,1330]],A.inf)+mline([CR([567,1206]),TH([568,1166])].map(p=>[p[0],Y(p[1])]),A.ct,15);
+ s+=mline([[ca[0]+10,Y(ca[1]+10)],[cp[0]-6,Y(cp[1]+10)]],A.ta,6)+mline([[fa[0]+14,Y(fa[1]-4)],[fp[0]-8,Y(fp[1]-3)]],A.fvf,5)+mline([[et[0]+2,et[1]+40],[ap[0]-8-aeD*30,Y(ap[1]-6)]],A.aes,5)+mline([CR([724,1092]),CR([724,1140])].map(p=>[p[0],Y(p[1])]),A.ia,12);
  const lo=J([190,712]);s+=[[186+px,592],[lo[0]+px,lo[1]+lip]].map(p=>`<ellipse cx="${f(p[0])}" cy="${f(p[1])}" rx="15" ry="22" fill="var(--mus)" opacity="${(.12+.8*A.orb).toFixed(2)}"/>`).join('');
  const lm=[[790,470],[In[20][0]+12,In[20][1]+6],[go[0]+46,go[1]-20],[812,604],[L(go[0],H[0],.5),L(go[1],H[1],.5)+26],[500,1300],[524,Y(1206)],[640,Y(1172)],[Math.max(86,118+px),640],[640,Y(1080)],[752,Y(1030)],[776,Y(1118)]];
  s+=lm.map((p,i)=>man&&!(man.mus[M[i].k]>0)||!man&&un(M[i].u)?'':circ(p,i+1)).join('');
  const lead=(x,y,X,Y2)=>`<path d="M${f(x)} ${f(y)} L${f(X)} ${f(Y2)}" stroke="var(--mute)" stroke-width="2"/>`;
  s+=`<text class="lbl2" x="${f((In[26][0]+go[0])/2+20)}" y="${f((In[26][1]+go[1])/2+4)}" text-anchor="middle">${un('lingua')?'Lingua: non nota':'Lingua'}</text>
- ${lead(868,352,vm[0]+20,vm[1]-12)}<text class="lbl2" x="962" y="340" text-anchor="end">${un('velo')?'Palato molle: non noto':'Palato molle'}</text>
+ ${lead(868,352,L(vm[0],vk[0],.5),L(vm[1],vk[1],.5)-10)}<text class="lbl2" x="962" y="340" text-anchor="end">${un('velo')?'Palato molle: non noto':'Palato molle'}</text>
  <text class="lbl" x="84" y="964">Mandibola</text>${lead(228,950,J([262,870])[0],J([262,870])[1])}
  <text class="lbl" x="84" y="1014">Epiglottide</text>${lead(246,1006,et[0]-24,et[1]+50)}
  <text class="lbl" x="84" y="1064">Osso ioide</text>${lead(232,1054,H[0]-30,H[1]+6)}
- <text class="lbl2" x="84" y="1114">False corde</text>${lead(258,1104,578,Y(1106))}
- <text class="lbl2" x="84" y="1164">Corde vere</text>${lead(250,1154,584,Y(1143))}
- <text class="lbl" x="84" y="1214">Cartilagini</text>${lead(232,1206,548,Y(1132))}${un('laringe')?`<text class="lbl2" x="84" y="1274">Altezza laringe:</text><text class="lbl2" x="84" y="1310">non nota</text>`:''}`;
+ <text class="lbl2" x="84" y="1114">False corde</text>${lead(258,1104,fa[0],Y(fa[1]-2))}
+ <text class="lbl2" x="84" y="1164">Corde vere</text>${lead(250,1154,ca[0]+4,Y(ca[1]+1))}
+ <text class="lbl" x="84" y="1214">Cartilagini</text>${lead(232,1206,TH([552,1140])[0],Y(TH([552,1140])[1]))}${un('laringe')?`<text class="lbl2" x="84" y="1274">Altezza laringe:</text><text class="lbl2" x="84" y="1310">non nota</text>`:''}`;
  $('dyn').innerHTML=s;folds(fvD,aeD)}
 
 /* ---------- corde vere e false: dall'alto e di fronte ---------- */
@@ -287,7 +308,7 @@ function folds(fvD,aeD){
  <path d="${R.fal} ${Q.fal}" fill="var(--muc2)" opacity="${(.5+.45*fvD).toFixed(2)}"/><path d="${R.mus} ${Q.mus}" fill="var(--mus)" opacity="${(.25+.65*S.ta).toFixed(2)}"/><path d="${R.cov} ${Q.cov}" fill="none" stroke="light-dark(#fff,#f3dcd6)" stroke-width="4"/>
  <path d="M44 8 L50 96 M156 8 L150 96" stroke="var(--cart)" stroke-width="7" stroke-linecap="round"/><path d="M48 116 L52 150 M152 116 L148 150" stroke="var(--cart)" stroke-width="13" stroke-linecap="round"/>`;
  // dall'alto: davanti in alto
- const y0=46,len=92*(1+.2*(S.ct-.35)-.1*(S.ta-.5)),y1=y0+len,pg=g*.8+(on?0:3),wd=9+S.ta*8,n=14,ed=q=>Array.from({length:n+1},(_,i)=>{const t=i/n;return[cx+q*(pg*t+Math.max(0,Math.min(lo,up)-g*.8)*Math.sin(Math.PI*t)**.8+.15),y0+len*t]});
+ const y0=46,len=92*(.95+(S.el||0)-.1*(S.ta-.5)),y1=y0+len,pg=g*.8+(on?0:3),wd=9+S.ta*8,n=14,ed=q=>Array.from({length:n+1},(_,i)=>{const t=i/n;return[cx+q*(pg*t+Math.max(0,Math.min(lo,up)-g*.8)*Math.sin(Math.PI*t)**.8+.15),y0+len*t]});
  const E1=ed(1),E2=ed(-1),pt=P=>P.map(p=>f(p[0])+' '+f(p[1])).join(' L'),fx=Math.max(1,fw*1.05),my=y1+12-aeD*16,jx=irr*(Math.random()-.5)*3;
  const fold=q=>`<path d="M${pt(q>0?E1:E2)} L${f(cx+q*(pg+wd+4))} ${f(y1)} Q${f(cx+q*(wd+9))} ${f(y0+len*.5)} ${f(cx+q*3)} ${y0-3} Z" fill="light-dark(#fff,#f3dcd6)" stroke="var(--muc2)" stroke-width="1"/>`;
  const fal=q=>`<path d="M${f(cx+q*5)} ${y0-8} Q${f(cx+q*(fx+1))} ${f(y0+len*.25)} ${f(cx+q*fx)} ${f(y0+len*.6)} L${f(cx+q*(fx+2+pg*.5))} ${f(y1-2)} L${f(cx+q*44)} ${f(y1-6)} Q${f(cx+q*48)} ${f(y0+len*.4)} ${f(cx+q*26)} ${y0-12} Z" fill="var(--muc2)" opacity="${(.72+.2*fvD).toFixed(2)}"/>`;
@@ -376,7 +397,7 @@ function analyse(){
  }
  $('conf').innerHTML='Affidabilità formanti: <b>'+(good?'buona':f0>=350?'bassa, nota troppo acuta':'media')+'</b> · voce intonata '+Math.round(p.c*100)+'%';
 }
-function acts(){return{lev:unkL.includes('velo')?0:cl(1-S.nas),pgl:unkL.includes('velo')?0:cl(S.nas*.85),gen:cl(.7*S.fr+.3*(1-S.op)),sti:cl((1-S.fr)*(1-S.op)*1.2),sup:cl(.5*S.op),inf:0,ct:S.ct,ta:S.ta,orb:S.rd,fvf:S.dist,aes:S.ary,ia:S.loud>.05?cl(.85-S.gap*1.6):0}}
+function acts(){return{lev:cl((1-S.nas)*(.35+S.pal*.08)),pgl:cl(S.nas*.5),gen:cl(.7*S.fr+.3*(1-S.op)),sti:cl((1-S.fr)*(1-S.op)*1.2),sup:cl(.45*S.op+.25*Math.max(0,S.lar)),inf:cl(.1-.9*Math.min(0,S.lar)),ct:S.ct,ta:S.ta,orb:S.rd,fvf:S.dist,aes:S.ary,ia:S.loud>.05?cl(.85-S.gap*1.6):0}}
 function specDraw(){const c=$('spec'),dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!=W*dpr){c.width=W*dpr;c.height=H*dpr}
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const cs=getComputedStyle(document.body),fmax=5000;
  if(mode&&ctx){g.strokeStyle=cs.getPropertyValue('--mute');g.globalAlpha=.6;g.beginPath();const nb=bin(fmax);for(let k=1;k<nb;k++){const x=k/nb*W,y=H-cl((spec[k]+100)/80)*H;k==1?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();g.globalAlpha=1;
@@ -389,43 +410,48 @@ let aimK='';function aim(f1,f2){const k=Math.round(f1/5)+'|'+Math.round(f2/10);i
  T.a=a;T.b=b;T.op=cl((d[40]-.5)/2.2);T.fr=cl((f2-900)/1300);T.rd=cl((1.7-d[43])/1.1)*cl((1600-f2)/500)}
 // Le formanti saltano da un istante all'altro: conta la mediana degli ultimi 0,35 s. Sopra 350 Hz le armoniche sono troppo lontane tra loro e non si leggono:
 // il disegno resta sull'ultima forma riconosciuta e la pagina lo dice.
-let win=[],lastSet=0,cert='';
-function shape(o,now){if(now-lastSet>600)win=[];lastSet=now;const ok=o.f0<=350&&o.f1>180&&o.f1<1150&&o.f2>550&&o.f2<3000&&o.f2>o.f1*1.15;
+let win=[],lastSet=0,cert='',voF=[0,0],stW=[],velOk=false;
+function shape(o,now){if(now-lastSet>600){win=[];voF=[0,0];stW=[]}lastSet=now;const ok=o.f0<=350&&o.f1>180&&o.f1<1150&&o.f2>550&&o.f2<3000&&o.f2>o.f1*1.15;
  if(ok)win.push([now,o.f1,o.f2]);while(win.length>1&&now-win[0][0]>350)win.shift();
- const m=k=>{const s=win.map(w=>w[k]).sort((a,b)=>a-b);return s[s.length>>1]};if(win.length&&(ok||aimK===''))aim(m(1),m(2));
+ const m=k=>{const s=win.map(w=>w[k]).sort((a,b)=>a-b);return s[s.length>>1]};if(win.length&&(ok||aimK==='')){voF=[m(1),m(2)];aim(...voF)}
  cert=o.f0>350?'Nota acuta: dal suono non si legge più la forma di bocca e lingua. Il disegno resta fermo.':''}
+// Parole per laringe e palato. Le cifre sono medie di altri cantanti, non misure di chi canta: la pagina lo dice sempre.
+function posTxt(){if(S.loud<.05)return'A riposo il palato molle pende e lascia aperta la via del naso. La laringe è all\'altezza della voce parlata.';
+ const mm=Math.round(S.lar*9.2),t=Math.round(S.tilt);return`<b>Posizione tipica:</b> laringe ${Math.abs(mm)<2?'all\'altezza della voce parlata':Math.abs(mm)+' mm più '+(mm>0?'in alto':'in basso')+' di quando parli (riga verde)'}${t>1?', inclinata in avanti di '+t+'°':''}. Palato molle ${S.nas>.5?'basso, l\'aria passa anche dal naso':S.nas>.2?'un po\' aperto verso il naso':S.pal>5.5?'chiuso e ben alto':'chiuso'}${velOk?' (dal tuo Test)':''}.`}
 let irrS=0;
 function setLive(o){if(man)setMan(null);if(!ext){ext=true;if(mode)stop()}const now=performance.now();stopAt=0;
- for(const k in o)if(k in REST)T[k]=o[k];T.sh=1;if(!('gap'in o))T.gap=0;
+ for(const k in o)if(k in REST&&k!=='lar')T[k]=o[k];T.sh=1;if(!('gap'in o))T.gap=0;
  if(o.f1)shape(o,now);else if('op'in o)aim(280+520*o.op,900+1300*o.fr);
  T.ary=cl(Math.max(.75*(o.tw||0),.55*(o.dist||0)));
  // Distorsione regolare o irregolare: le due famiglie viste con la telecamera veloce (Journal of Voice 2025, 6 cantanti). Con isteresi, per non sfarfallare.
  if(o.reg!=null){if(irrS&&o.reg>.6)irrS=0;else if(!irrS&&o.reg<.4)irrS=1;T.irr=irrS}
- unkL=['laringe',...(o.velo?[]:['velo'])];vib=o.f0||0}
+ if(o.st!=null){stW.push([now,o.st]);while(stW.length>1&&now-stW[0][0]>200)stW.shift();const v=stW.map(w=>w[1]).sort((a,b)=>a-b)[stW.length>>1];T.lar=POST.su(v,voF[0],voF[1])/9.2;T.tilt=POST.tilt(v)}else T.lar=T.tilt=0;
+ T.pal=POST.pal(voF[0],voF[1]);if(!o.velo)T.nas=.04;velOk=!!o.velo;unkL=[];vib=o.f0||0}
 let stopAt=0,vib=0;
 // Una consonante o un respiro breve non spengono il disegno: a riposo solo dopo 0,3 s.
 function rest(){if(man)setMan(null);const n=performance.now();if(!stopAt)stopAt=n;if(n-stopAt<300&&lastSet)return;toRest()}
 function toRest(){Object.assign(T,REST);aimK='';vib=0;cert=''}
-const SLOW={ct:220,ta:320,cq:320,gap:320,irr:250,nas:250,a:110,b:110,op:110,fr:110,rd:130,dist:140,ary:200};let fT=0,txT=0;
+const SLOW={lar:160,tilt:130,pal:130,ct:220,ta:320,cq:320,gap:320,irr:250,nas:250,a:110,b:110,op:110,fr:110,rd:130,dist:140,ary:200};let fT=0,txT=0,poT=-1e3,poH='';
 function vibTxt(){if(!vib||S.loud<.05)return'Corde ferme e aperte, come quando respiri.';const n=Math.round(vib),d=S.dist>.5;
  return`Le corde vere vibrano circa <b>${n} volte al secondo</b>; qui le vedi una volta ogni secondo circa. Restano chiuse per circa il ${Math.round(S.cq*100)}% di ogni vibrazione (stima).`+(d?S.irr>.5?' <b>Distorsione irregolare:</b> il suono è pieno di rumore, come quando anche le corde vere vibrano in modo disordinato.':' <b>Distorsione regolare:</b> nel suono ci sono sotto-armoniche, come quando vibra anche qualcosa sopra le corde vere. Spesso sono le false corde, ma il suono da solo non dice quale parte.':'')}
 function frame(t){
- if(mode&&t-lastT>30){analyse();T.sh=1;T.gap=0;T.cq=.5;T.ary=.55*T.dist;if(T.loud<.01)toRest();else aim(280+520*T.op,900+1300*T.fr);lastT=t}if(!mode&&!ext)toRest();
+ if(mode&&t-lastT>30){analyse();T.sh=1;T.gap=0;T.cq=.5;T.ary=.55*T.dist;if(T.loud<.01)toRest();else{const x=12*Math.log2(lastF0/(+vt.value.split(',')[0]*1.4)),f=[280+520*T.op,900+1300*T.fr];aim(...f);T.lar=POST.su(x,...f)/9.2;T.tilt=POST.tilt(x);T.pal=POST.pal(...f)}lastT=t}if(!mode&&!ext)toRest();
  const dt=Math.min(200,t-fT||16);fT=t;for(const k in S)S[k]+=(T[k]-S[k])*(still?1:1-Math.exp(-dt/(man?330:SLOW[k]||90)));
  const A=man?{...NOM,...man.mus}:acts();
- if(man&&man.vib&&A.ct){const o=.22*Math.sin(t/160);S.ct=cl(man.pose.ct+o);A.ct=cl(A.ct+o)}draw(A);
- if(t-txT>150&&!man){txT=t;M.forEach(m=>{const v=Math.round(A[m.k]*100),u=unkL.includes(m.u);$('m_'+m.k).classList.toggle('unk',u);$('p_'+m.k).textContent=v+'%';$('b_'+m.k).style.width=v+'%'});$('vib').innerHTML=vibTxt();if($('aff').textContent!==cert)$('aff').textContent=cert}
+ if(man&&man.vib&&A.ct){const o=.22*Math.sin(t/160);S.ct=cl(man.pose.ct+o);S.tilt=(S.ct-.2)*17;A.ct=cl(A.ct+o)}draw(A);
+ if(t-txT>150&&!man){txT=t;M.forEach(m=>{const v=Math.round(A[m.k]*100),u=unkL.includes(m.u);$('m_'+m.k).classList.toggle('unk',u);$('p_'+m.k).textContent=v+'%';$('b_'+m.k).style.width=v+'%'});$('vib').innerHTML=vibTxt();if($('aff').textContent!==cert)$('aff').textContent=cert;if(t-poT>450){poT=t;const h=posTxt();if(h!==poH)$('pos').innerHTML=poH=h}}
  if(mode)specDraw();raf=requestAnimationFrame(frame)}
 function loop(){if(!raf)raf=requestAnimationFrame(frame)}
 let ext=false;const NOM=Object.fromEntries(M.map(m=>[m.k,0]));
 const setMan=m=>{man=m;document.documentElement.classList.toggle('man',!!m);if(!m){for(const k of['gap','cq','fvf','ary','tg','irr'])T[k]=S[k]=0;aimK='';lastSet=0}};
 // manual({pose,mus,unk,vib,from}): disegno da manuale. from = posa da cui ripartire, per rivedere il movimento.
-const posa=p=>{const q={...REST,sh:1,...p};aimK='';const o={...T};aim(280+520*q.op,900+1300*q.fr);q.a=T.a;q.b=T.b;Object.assign(T,o);aimK='';return q};
+const posa=p=>{const q={...REST,sh:1,pal:4,...p};if(!('tilt'in p))q.tilt=(q.ct-.2)*17;aimK='';const o={...T};aim(280+520*q.op,900+1300*q.fr);q.a=T.a;q.b=T.b;Object.assign(T,o);aimK='';return q};
 function manual(o){if(mode)stop();ext=true;setMan({pose:posa(o.pose),mus:o.mus||{},unk:o.unk||[],vib:!!o.vib});if(o.from)Object.assign(S,posa(o.from));Object.assign(T,man.pose);
  const L=M.map((m,i)=>man.mus[m.k]>0?`<span class="n">${i+1}</span>${m.n}`:'').join('');$('leg').innerHTML=L?'<b>In rosso:</b>'+L:'Nessun muscolo evidenziato in questo passo.'}
 // Integrazione. set: valori 0..1 più f1, f2 (Hz, riportati a 17 cm), f0 (Hz), cq (quota del ciclo a corde chiuse), gap (fessura), tw (squillo), reg (distorsione regolare),
-// velo (true se il palato è stato misurato col test). lar (-1..1, positivo = laringe alta) vale solo nel manuale: dal suono non si sente. manual = posa dei testi.
-window.VoceVista={manual,set:setLive,rest,art:ART,get now(){return{...S,certo:!cert}}};
+// st (semitoni sopra la voce parlata: da lì laringe e inclinazione, blocco POST), velo (true se nas viene dal Test del palato).
+// lar (1 = 9,2 mm) e tilt (gradi) si passano solo nel manuale. manual = posa dei testi.
+window.VoceVista={manual,set:setLive,rest,art:ART,post:POST,get now(){return{...S,certo:!cert}}};
 const emb=()=>document.documentElement.classList.toggle('embed',location.hash=='#embed');emb();addEventListener('hashchange',emb);
 T.sh=0;draw(acts());specDraw();loop();
 }
