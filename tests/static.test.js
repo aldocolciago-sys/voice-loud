@@ -54,3 +54,7 @@ test('ruoli: regole Firestore e pagina hanno lo stesso amministratore principale
 test('riprese reali: file leggeri, con anteprima, tutti usati nella pagina',()=>{const h=fs.readFileSync(R('index.html'),'utf8'),L=fs.readdirSync(R('riprese')),v=L.filter(f=>f.endsWith('.mp4'));assert.ok(v.length>=9);
   for(const f of L){assert.match(f,/^[a-z0-9-]+\.(mp4|jpg|png)$/);assert.ok(fs.statSync(R('riprese/'+f)).size<4e6,f+' troppo grande');if(!f.endsWith('.jpg'))assert.ok(h.includes(`f:'${f}'`),f+' senza crediti')}
   for(const f of v)assert.ok(L.includes(f.replace('.mp4','.jpg')),f+' senza anteprima');for(const m of h.matchAll(/f:'([a-z0-9-]+\.(?:mp4|png))'/g))assert.ok(L.includes(m[1]),m[1]+' manca')});
+
+// Trovato con la Mappa della voce: un id già usato dal menu faceva finire i testi nel posto sbagliato, e i test non se ne accorgevano.
+test('ogni id della pagina è unico',()=>{const h=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8').replace(/<script[\s\S]*?<\/script>/g,''),I=[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.ok(I.length>100);assert.deepEqual(I.filter((x,i)=>I.indexOf(x)!==i),[])});
