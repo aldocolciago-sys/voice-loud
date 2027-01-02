@@ -145,7 +145,7 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button{flex:1 0 auto;justify-content:center;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--mut);border:1px solid transparent;border-radius:22px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 main>section[data-tab]:not([data-tab~=all]){display:none}
-main[data-tab=live]>section[data-tab~=live],main[data-tab=test]>section[data-tab~=test],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione],main[data-tab=conf]>section[data-tab~=conf],main[data-tab=resp]>section[data-tab~=resp],main[data-tab=piano]>section[data-tab~=piano]{display:block}
+main[data-tab=live]>section[data-tab~=live],main[data-tab=test]>section[data-tab~=test],main[data-tab=qualita]>section[data-tab~=qualita],main[data-tab=corpo]>section[data-tab~=corpo],main[data-tab=allena]>section[data-tab~=allena],main[data-tab=armo]>section[data-tab~=armo],main[data-tab=lezione]>section[data-tab~=lezione],main[data-tab=conf]>section[data-tab~=conf],main[data-tab=resp]>section[data-tab~=resp],main[data-tab=piano]>section[data-tab~=piano],main[data-tab=diario]>section[data-tab~=diario]{display:block}
 main[data-area=lezioni]>:is(#comp,#wu,#path),main[data-area=lezioni] .own{display:none!important}
 /* due porte: schermata iniziale, elenco di ogni porta, attività. Ciano = canto io, corallo = canta un allievo */
 html[data-area=studio]{--ac:light-dark(#0b7d99,#35c6e6);--tint:#0d3a46}html[data-area=lezioni]{--ac:light-dark(#c2411f,#ff7a5c);--tint:#5a2519}
@@ -258,6 +258,10 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 .prt td,.prt th{font-size:14px}#shp,#sprg{margin-bottom:14px}#shp h3,#sprg h3{font-size:16px;margin:0 0 6px}#shp details,#sprg details{margin:8px 0}
 .pnt{width:100%;border-collapse:collapse;font-size:15px}.pnt th,.pnt td{text-align:left;vertical-align:top;padding:8px 6px 8px 0;border-top:1px solid var(--line)}.pnt th{color:var(--mut);font-weight:600;border:0}
 @media print{html.pnp{color-scheme:light!important;--bg:#fff;--ink:#111;--mut:#444;--line:#ccc;--card:#f4f5f7}html.pnp body>*:not(main),html.pnp main>section:not(#pnsec),html.pnp .np{display:none!important}html.pnp main{display:block;margin:0;padding:0}html.pnp .pnprt{display:block;font-size:22px;font-weight:800}html.pnp .vtq,html.pnp tr,html.pnp .vtty,html.pnp .pngo{break-inside:avoid}html.pnp h3,html.pnp h4,html.pnp summary{break-after:avoid}html.pnp #pnsec .rip{display:none}html.pnp :is(.vtq,.pnw p,.pnw>summary,#pnout>p,#pnout li,.pnt,.pnw h4){font-size:10.5pt!important;line-height:1.35;max-width:none!important}html.pnp .vtq{padding:4px 0}html.pnp :is(.pnw p,.pngo,.pnw h4){margin:4px 0}html.pnp #pnsec{border:0;padding:0}html.pnp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* Diario della voce */
+@media(max-width:1199px){html:has(main[data-tab=diario]) .hero>:is(.note,.meter,.volr,.mode){display:none}html:has(main[data-tab=diario]) .hero{padding-bottom:0}}
+#disec h3{font-size:18px;margin:18px 0 6px}#diq{display:grid;gap:12px}#diq fieldset{border:0;margin:0;padding:0;min-width:0}#diq legend{padding:0;margin-bottom:6px;font-size:16px}#diq fieldset>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#diq button{justify-content:center;min-height:48px;padding:0 6px;font-size:15px}#diq [aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.dif{height:260px;cursor:pointer}#disel{font-weight:600;min-height:3em;margin:8px 0}@media(min-width:600px){#diq fieldset>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Respiro */
 @media(max-width:1199px){html:has(main[data-tab=resp]) .hero>:is(.note,.meter,.volr,.mode){display:none}html:has(main[data-tab=resp]) .hero{padding-bottom:0}}
 #respsec:has(#rsrun:not([hidden]))>:not(h2,#rsrun,#rsmsg){display:none}#rsrun{margin-top:12px;padding:14px;border-radius:12px;background:var(--card)}#rsrun h3{font-size:20px;margin:2px 0 4px}#rsrun p{margin:0}#rsrun .plain{background:var(--bg)!important}#rsd{font-size:16px}
@@ -360,6 +364,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <button class="act" data-act="brano"><span><b>Studio di un brano</b><small>Passaggi difficili, tonalità ed esercizi per la tua voce</small></span></button>
     <button class="act" data-act="pd"><span><b>Prima e dopo</b><small>Due registrazioni dello stesso brano: cosa è cambiato</small></span></button>
     <button class="act" data-act="resp"><span><b>Respiro</b><small id="mrs"></small></span></button>
+    <button class="act" data-act="diario"><span><b>Diario della voce</b><small id="mdi"></small></span></button>
     <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase, guarda i movimenti da manuale</small></span></button>
     <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
     <button class="act" data-act="prog"><span><b>I miei progressi</b><small>Storico, registrazioni, importa un file</small></span></button>
@@ -418,6 +423,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <button role="tab" id="tab-test" data-t="test">Voice test</button>
   <button role="tab" id="tab-resp" data-t="resp">Respiro</button>
   <button role="tab" id="tab-piano" data-t="piano">Piano</button>
+  <button role="tab" id="tab-diario" data-t="diario">Diario</button>
 </div></nav>
 <main id="main" data-area="studio" data-tab="live">
   <section data-tab="lezione" class="wide" id="les">
@@ -498,6 +504,22 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
       <div class="teach"><button id="rsgo">Inizia</button><button id="rsskip" class="plain">Salta</button><button id="rsstop" class="plain">Interrompi</button></div>
     </div>
     <div id="rsres"></div>
+  </section>
+  <section data-tab="diario" class="wide" id="disec">
+    <h2>Diario della voce</h2>
+    <p class="h">Tre risposte al giorno, meglio prima di cantare e sempre alla stessa ora. Sotto le ritrovi accanto al lavoro svolto, per capire quando la voce recupera e quando no.</p>
+    <h3 id="ditod">Oggi</h3>
+    <div id="diq"></div>
+    <p class="res" id="diadv" aria-live="polite"></p>
+    <h3>Ultimi 14 giorni</h3>
+    <div class="fig dif"><canvas id="cdi" aria-label="Stanchezza, raucedine, sonno e minuti di voce degli ultimi 14 giorni: tocca un giorno per leggerlo"></canvas></div>
+    <div class="leg"><span>Barra più alta = più stanca, più roca, più sonno</span><span><i style="background:#8b95a7"></i>minuti di voce</span><span><i style="background:var(--coral)"></i>di cui distorta</span></div>
+    <p id="disel" aria-live="polite"></p>
+    <p class="sample" id="dilink"></p>
+    <details><summary>Vedi i numeri</summary><div id="ditab"></div></details>
+    <p class="sample">Il lavoro svolto è quello col microfono dell'app acceso: ciò che canti senza app non si vede. Il diario non è un esame medico. Se la voce resta roca per più di tre settimane, o se hai difficoltà a deglutire o tossisci sangue, senti un medico (<a href="https://www.nidcd.nih.gov/health/hoarseness" target="_blank" rel="noopener">indicazioni del NIDCD</a>).</p>
+    <p class="sample">Le risposte restano in questo browser: l'app non le manda a nessuno, nemmeno al tuo insegnante. Escono da qui solo nella Copia di sicurezza, se la salvi tu.</p>
+    <div class="teach"><button id="diclr" class="plain" hidden>Cancella il diario</button></div>
   </section>
   <section data-tab="conf" class="wide" id="cfsec">
     <h2>Confronto con un riferimento</h2>
@@ -879,6 +901,7 @@ let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
 function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
 function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>res(null)}catch(e){res(null)}})}
 const rsHook={halt(){},draw(){},start(){},secs(){return 0},get(){},own(){return[]}}; // Respiro: halt ferma l'esercizio in corso, draw ridisegna i progressi di chi canta adesso
+const diHook={draw(){}}; // Diario della voce: ridisegna quando cambiano il lavoro del giorno o la schermata
 const pnHook={draw(){},own(){return null}}; // Piano di lavoro: ridisegna quando cambiano il Voice test o chi canta
 const pdHook={open(){},add(){}}; // Prima e dopo: open(id) apre la scheda, add(id) ci mette un file appena importato
 const anHook={open(){},close(){}}; // Analisi completa: open(registrazione), close chiude la scheda e ferma il calcolo
@@ -1468,7 +1491,8 @@ function hTick(now){const live=running&&stream&&an&&!altrui();if(!live){hLast=0;
   if(S.voiced){D.v+=dt;if(S.dist>.5)D.x+=dt;if(S.dtype&&S.loadNow>=LOADT[0])D.h+=dt;if(S.strain>.6)D.s=(D.s||0)+dt}
   sPush(HZ,S.voiced&&S.m!=null?S.m:null,dt);if(now-hSaved>5000){hSaved=now;hSave();hRender()}}
 function hSave(){try{localStorage.setItem('vl-days',JSON.stringify(days))}catch(e){}}
-function hFlush(){if(HZ.K)sClose(HZ);hKey=null;hSave();hRender()}
+// Salva solo se il microfono ha aggiunto qualcosa: ricaricando dopo il ripristino di una copia, i giorni in memoria (vecchi) coprivano quelli ripristinati.
+function hFlush(){const nuovo=hKey||HZ.seg;if(HZ.K)sClose(HZ);hKey=null;if(nuovo)hSave();hRender()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hFlush()});
 // File importati che chi canta ha scelto di contare: vl-imp = {id registrazione: {k giorno, v, x, dv, dt, r estensione}}, p = manca ancora l'analisi.
 // Restano separati da days: si tolgono in qualsiasi momento, e non entrano nel carico di oggi, nei limiti e nel Percorso.
@@ -1479,7 +1503,7 @@ function dayAll(k){const D={v:0,x:0,n:{},dv:0,dt:0,es:0,en:0,...days[k]};let r=s
 function hDays(){return[...new Set([...Object.keys(days),...Object.values(IMP).filter(e=>!e.p).map(e=>e.k)])].filter(k=>{const D=dayAll(k);return D.v>=5||D.en||D.im}).sort().slice(-14)}
 function hDesc(k){const D=dayAll(k),r=D.r,dev=D.dt>=2?D.dv/D.dt:null;
   return'voce '+mmss(D.v)+', distorta '+mmss(D.x)+(r?' · estensione '+nname(r[0])+'–'+nname(r[1])+' ('+(r[1]-r[0])+' semitoni)':'')+(dev!=null?' · scarto medio '+Math.round(dev)+' cents':'')+(D.en?' · esercizi '+Math.round(D.es/D.en)+'/100':'')+(D.s>=1?' · con spinta '+mmss(D.s):'')+(D.im?' · '+(D.im===1?'compreso un file importato':'compresi '+D.im+' file importati'):'')}
-function hRender(){const ks=hDays(),today=dkey(clock());
+function hRender(){diHook.draw();const ks=hDays(),today=dkey(clock());
   if(!ks.length){$('hsum').textContent='Ancora nessun dato: canta col microfono, o conta un file importato, e qui vedrai i tuoi progressi giorno per giorno.';$('htab').innerHTML='';$('hsel').textContent='';hDraw();return}
   const lastK=ks[ks.length-1];let t=(lastK===today?'Oggi':'Ultimo giorno ('+dlab(lastK)+')')+': '+hDesc(lastK)+'.';
   const wide=ks.map(k=>[k,dayAll(k).r]).filter(x=>x[1]).sort((a,b)=>(b[1][1]-b[1][0])-(a[1][1]-a[1][0]))[0];
@@ -1886,9 +1910,9 @@ function vtHud(){const v=vtr;if(!v||v.ph!=='va')return;const st=v.q[v.i],t=perfo
 const TABS=[...document.querySelectorAll('#tabs [data-t]')].map(b=>b.dataset.t);let curTab='live';
 const TKEY={studio:'vl-tab',lezioni:'vl-tab-lez'},THOME={studio:'live',lezioni:'lezione'};
 // Ogni area ha le sue tab: Lezione esiste solo in Lezioni; le altre servono in tutte e due.
-function tabHas(t){return(t!=='lezione'||area==='lezioni')&&!!document.querySelector('main>section[data-tab~="'+t+'"]')}
+function tabHas(t){return(t!=='lezione'||area==='lezioni')&&(t!=='diario'||area==='studio')&&!!document.querySelector('main>section[data-tab~="'+t+'"]')}
 function tabSaved(){try{return localStorage.getItem(TKEY[area])}catch(e){return null}}
-const CANTA=['live','qualita','corpo','armo'],ANOM={allena:'Esercizi',conf:'Confronto',test:'Voice test',resp:'Respiro',piano:'Piano di lavoro'};
+const CANTA=['live','qualita','corpo','armo'],ANOM={allena:'Esercizi',conf:'Confronto',test:'Voice test',resp:'Respiro',piano:'Piano di lavoro',diario:'Diario della voce'};
 let scr='home',ltools=false,fromProg=false,canta='live';
 // In Mi alleno si scelgono solo le quattro viste di Canta; in lezione gli altri strumenti compaiono a richiesta.
 const tabVis=t=>area==='studio'?CANTA.includes(curTab)&&CANTA.includes(t):!!LES&&ltools&&tabHas(t);
@@ -1929,7 +1953,7 @@ $('lstud').onclick=e=>{const b=e.target.closest('[data-al]');if(!b)return;$('lse
 $('svt').onclick=()=>act('test');$('srs').onclick=()=>act('resp');$('spn').onclick=()=>act('piano');$('shw').onclick=()=>{const l=lLast(l=>l.hw.g||l.hw.x.length)||lLast();if(l){lOpen(l);act('lezione')}};
 const vtn=k=>VTY[k][0],vtLine=p=>{const R=vRange(p),T=R&&vType(p);return p&&R?(p.young?'Voce in crescita':T?(T[0][1]<.65?'Tra '+vtn(T[0][0])+' e '+vtn(T[1][0]):vtn(T[0][0])):'Estensione')+', da '+nname(Math.round(R[0]))+' a '+nname(Math.round(R[1])):'Estensione e tipo di voce, da fare'};
 const lLast=f=>AL.les.filter(l=>l.al==$('lsel').value&&(!f||f(l))).sort((a,b)=>b.id-a.id)[0];
-function menus(){rsHook.draw();pnHook.draw();$('m-al').hidden=area!=='studio';$('m-in').hidden=area!=='lezioni'||scr==='stu';$('m-st').hidden=area!=='lezioni'||scr!=='stu';
+function menus(){rsHook.draw();pnHook.draw();diHook.draw();$('m-al').hidden=area!=='studio';$('m-in').hidden=area!=='lezioni'||scr==='stu';$('m-st').hidden=area!=='lezioni'||scr!=='stu';
   $('hcomp').hidden=!HW;if(HW)$('hcg').textContent=HW.g||HW.x.length+(HW.x.length===1?' esercizio':' esercizi');$('mex').textContent=(HW?'I tuoi compiti, r':'R')+'iscaldamento, scale, percorso';$('mvt').textContent=vtLine(VPR);
   $('lstud').innerHTML=AL.al.map(a=>{const L=AL.les.filter(l=>l.al===a.id).map(l=>l.id);return`<button class="act" data-al="${a.id}"><span><b>${esc(a.n)}</b><small>${L.length?'Ultima lezione '+fdate(new Date(Math.max(...L))):'Ancora nessuna lezione'}</small></span></button>`}).join('')||'<p class="empty">Aggiungi il primo allievo per cominciare.</p>';
   const a=vtStu();if(!a)return;const l=lLast(l=>l.hw.g||l.hw.x.length),n=l?l.hw.x.length:0;$('svtx').textContent=vtLine(a.vt);$('shw').hidden=!lLast();
@@ -2632,6 +2656,62 @@ rsHook.halt=halt;rsHook.draw=draw;rsHook.own=()=>OWN.log;rsHook.get=k=>RSX.find(
 // Dal piano di lavoro: la durata vale per questa volta, la scelta salvata non cambia.
 rsHook.start=(k,l)=>{opt.lv=l;$('rslv').value=l;start([rsHook.get(k)])};body(0);draw();
 window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return logs()}};
+})();
+
+// --- Diario della voce: tre domande al giorno (stanchezza, raucedine, sonno) accanto al lavoro svolto ---
+// 'vl-diario' = {v:1, g:{giorno: {f stanchezza 0-3, r raucedine 0-3, s sonno 0-3, p 1 = risposto dopo aver già cantato}}}. Solo del proprietario:
+// sono dati sulla salute, restano in questo browser e non vanno mai in link, schede degli allievi o database.
+(function(){
+const Q=[['f','Quanto è stanca la voce?',['Riposata','Un po\' stanca','Stanca','Molto stanca'],'Stanca','#ffd23f'],
+  ['r','Quanto è roca?',['Pulita','Un po\' roca','Roca','Molto roca'],'Roca','#c9a0ff'],
+  ['s','Quanto hai dormito?',['Meno di 5 ore','5–6 ore','7–8 ore','9 ore o più'],'Sonno','#6ea8ff']];
+// n: giorni nel grafico; sung: secondi di voce oltre i quali la risposta vale "dopo aver cantato"; x: secondi di voce distorta di un giorno intenso;
+// min: giorni che servono in ciascun gruppo per confrontare; weeks: dopo quanti giorni di voce roca indicare il medico (NIDCD: più di tre settimane).
+const DC={n:14,sung:60,x:300,min:4,weeks:21,gap:4,keep:400};
+let G={},sel=null;
+try{const o=JSON.parse(localStorage.getItem('vl-diario')||'null');if(o&&o.g&&typeof o.g==='object')for(const[k,e]of Object.entries(o.g))if(/^\d{4}-\d\d-\d\d$/.test(k)&&e){const c={};for(const[q]of Q)if([0,1,2,3].includes(e[q]))c[q]=e[q];if(Object.keys(c).length){if(e.p)c.p=1;G[k]=c}}}catch(e){}
+function save(){const ks=Object.keys(G).sort();ks.slice(0,-DC.keep).forEach(k=>delete G[k]);try{ks.length?localStorage.setItem('vl-diario',JSON.stringify({v:1,g:G})):localStorage.removeItem('vl-diario')}catch(e){}}
+const shift=(k,n)=>{const[y,m,d]=k.split('-').map(Number);return dkey(new Date(y,m-1,d+n,12))},now=()=>dkey(clock());
+const dist=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5),low=t=>t[0].toLowerCase()+t.slice(1);
+const ans=(e,q)=>e&&e[q[0]]!=null?q[2][e[q[0]]]:null;
+function work(k){const D=days[k];if(!D||!(D.v>=5||D.en||D.wu||D.cd))return'nessun lavoro registrato dall\'app';
+  return['voce '+mmss(D.v)+', distorta '+mmss(D.x),D.s>=1?'con spinta '+mmss(D.s):'',D.wu?'riscaldamento fatto':'',D.cd?'defaticamento fatto':'',D.en?'esercizi '+Math.round(D.es/D.en)+'/100':''].filter(Boolean).join(' · ')}
+function desc(k){const e=G[k],a=Q.map(q=>{const t=ans(e,q);return t&&(q[0]==='s'?'sonno '+low(t):'voce '+low(t))}).filter(Boolean);return dlab(k)+': '+(a.length?a.join(', ')+(e.p?' (risposto dopo aver cantato)':''):'nessuna risposta')+'. Lavoro: '+work(k)+'.'}
+// Giorni di voce roca di fila fino all'ultima risposta: si interrompono con una risposta "Pulita" o con un buco di più di DC.gap giorni.
+function streak(t=now()){const ks=Object.keys(G).filter(k=>k<=t&&G[k].r!=null).sort().reverse();if(!ks.length||dist(ks[0],t)>DC.gap)return 0;let a=null,b=null;
+  for(const k of ks){if(!G[k].r||a&&dist(k,a)>DC.gap)break;a=k;b=b||k}return a?dist(a,b):0}
+function advice(t=now()){const e=G[t]||{};if(streak(t)>DC.weeks)return'Segni la voce roca da più di tre settimane: è il momento di farla vedere a un medico, meglio un otorino o un foniatra.';
+  if(e.r>=2||e.f===3)return'Oggi meglio riposare: poca voce, acqua e niente distorsione.';
+  if(e.r===1||e.f===2)return'Oggi lavora piano e per poco, e lascia stare la distorsione.';
+  return e.f!=null&&e.r!=null?'Nessun segnale da parte tua: comincia comunque dal riscaldamento.':''}
+// Il giorno dopo una giornata con molta distorsione, confrontato con gli altri. Conta solo chi ha risposto prima di cantare.
+function after(){const g={hi:[0,0],lo:[0,0]};for(const[k,e]of Object.entries(G))if(e.r!=null&&!e.p){const D=days[shift(k,-1)],c=D&&D.x>=DC.x?g.hi:g.lo;c[1]++;if(e.r)c[0]++}return g}
+function link(){const{hi,lo}=after();if(hi[1]<DC.min||lo[1]<DC.min)return'Quando avrai almeno '+DC.min+' risposte il giorno dopo '+DC.x/60+' minuti o più di voce distorta (ora '+hi[1]+') e '+DC.min+' dopo gli altri giorni (ora '+lo[1]+'), qui vedrai se la voce è roca più spesso dopo la distorsione. Contano le risposte date prima di cantare.';
+  return'Il giorno dopo '+DC.x/60+' minuti o più di voce distorta hai segnato la voce roca '+hi[0]+' volte su '+hi[1]+'; dopo gli altri giorni '+lo[0]+' su '+lo[1]+'. È ciò che hai annotato tu, non la prova di una causa.'}
+$('diq').innerHTML=Q.map(([k,t,o])=>`<fieldset><legend>${t}</legend><div>${o.map((x,i)=>`<button class="plain" data-q="${k}" data-v="${i}" aria-pressed="false">${x}</button>`).join('')}</div></fieldset>`).join('');
+$('diq').onclick=e=>{const b=e.target.closest('[data-q]');if(!b||altrui())return;const t=now(),c=G[t]||(G[t]={}),q=b.dataset.q,v=+b.dataset.v;
+  if(c[q]===v)delete c[q];else c[q]=v;if(q!=='s'){if((days[t]||{v:0}).v>=DC.sung)c.p=1;else delete c.p}
+  if(!Q.some(([k])=>c[k]!=null))delete G[t];save();draw()};
+const cols=()=>{const t=now();return Array.from({length:DC.n},(_,i)=>shift(t,i-DC.n+1))},LX=50;
+function chart(){const o=fits.get($('cdi'));if(!o)return;const{g,W,H}=o,ks=cols(),sw=(W-LX-4)/DC.n,cx=i=>LX+sw*(i+.5),bw=Math.min(22,sw*.6),rh=40,B=20;
+  g.setTransform(o.d,0,0,o.d,0,0);g.fillStyle='#0f1218';g.fillRect(0,0,W,H);g.font='12px Hanken Grotesk,sans-serif';g.textBaseline='middle';
+  ks.forEach((k,i)=>{if(k===sel){g.fillStyle='rgba(255,255,255,.09)';g.fillRect(cx(i)-sw/2,0,sw,H-B)}if((DC.n-1-i)%Math.ceil(36/sw)===0){g.fillStyle=k===sel?'#eef1f5':'#9aa3b2';g.textAlign='center';g.fillText(dlab(k),Math.min(cx(i),W-17),H-9);g.textAlign='left'}});
+  Q.forEach((q,j)=>{const y1=(j+1)*rh;g.fillStyle='#2f384a';g.fillRect(LX,y1,W-LX,1);g.fillStyle='#c3cad6';g.fillText(q[3],4,y1-rh/2+2);
+    ks.forEach((k,i)=>{const v=(G[k]||{})[q[0]];if(v!=null)rbar(g,cx(i),y1-3-v*(rh-10)/3,y1,bw,q[4])})});
+  const y0=Q.length*rh+10,yb=H-B,mx=Math.max(5,...ks.map(k=>(days[k]||{v:0}).v/60))*1.05,Y=v=>yb-(yb-y0)*v/mx,st=mx>60?30:mx>30?20:mx>12?10:5;
+  for(let v=0;v<=mx;v+=st){g.fillStyle='#2f384a';g.fillRect(LX,Math.round(Y(v)),W-LX,1);g.fillStyle='#9aa3b2';g.fillText(v+' min',4,Math.min(Y(v),yb-5))}
+  ks.forEach((k,i)=>{const D=days[k];if(!D||!(D.v>=5))return;const w=bw/2-.5;rbar(g,cx(i)-w/2-.5,Y(D.v/60),yb,w,'#8b95a7');if(D.x>=1)rbar(g,cx(i)+w/2+.5,Y(D.x/60),yb,w,'#ff5a4e')})}
+function draw(){const t=now(),e=G[t]||{},n=Q.filter(([k])=>e[k]!=null).length,any=Object.keys(G).length;
+  $('mdi').textContent=n===Q.length?'Oggi hai risposto ✓':n?'Oggi manca ancora qualche risposta':any?'Oggi non hai ancora risposto':'Stanchezza, raucedine e sonno: tre domande al giorno';
+  if(curTab!=='diario')return;$('diq').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',e[b.dataset.q]===+b.dataset.v));
+  $('ditod').textContent='Oggi, '+dlab(t);$('diadv').textContent=advice(t);const ks=cols();if(!ks.includes(sel))sel=null;
+  $('disel').textContent=desc(sel||t);$('dilink').hidden=!any;$('dilink').textContent=link();$('diclr').hidden=!any;
+  $('ditab').innerHTML='<table class="pnt"><thead><tr><th>Giorno</th>'+Q.map(q=>'<th>'+q[3]+'</th>').join('')+'<th>Voce</th><th>Distorta</th></tr></thead><tbody>'+ks.slice().reverse().map(k=>`<tr><td>${dlab(k)}</td>${Q.map(q=>'<td>'+(ans(G[k],q)||'—')+'</td>').join('')}<td>${days[k]?mmss(days[k].v):'—'}</td><td>${days[k]?mmss(days[k].x):'—'}</td></tr>`).join('')+'</tbody></table>';chart()}
+$('cdi').onclick=e=>{const r=$('cdi').getBoundingClientRect(),i=Math.floor((e.clientX-r.left-LX)/((r.width-LX-4)/DC.n));sel=cols()[i]||null;draw()};
+$('diclr').onclick=()=>{const b=$('diclr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella tutto il diario';return}delete b.dataset.sure;b.textContent='Cancella il diario';if(altrui())return;G={};sel=null;save();draw()};
+new ResizeObserver(()=>{fit($('cdi'));chart()}).observe($('cdi'));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')draw()});
+diHook.draw=draw;draw();
+window.VoiceLoud.di={CFG:DC,streak,advice,after,get log(){return G}};
 })();
 
 // --- Piano di lavoro: dal Voice test a un percorso di settimane, con respiro, vocalizzi e traguardi ---

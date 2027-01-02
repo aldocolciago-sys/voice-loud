@@ -117,6 +117,12 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Progressi: `vl-resp` per il proprietario, campo `rs` dell'allievo in `vl-allievi`. Opzioni: `vl-ropt`.
 - Il disegno segue il conto, non misura il corpo: non scrivere che l'app "vede" il diaframma. Le soglie di costanza del soffio sono scelte a mano, mai verificate su una persona. Il rapporto S/Z è un'indicazione, non una diagnosi. Nessuna sospensione oltre 7 secondi.
 
+## Diario della voce
+- Richiesta di Aldo (2 gen 2027): poche domande al giorno su stanchezza, raucedine e sonno, accanto al lavoro svolto. Vista `diario`, solo in Mi alleno (`tabHas` la esclude da Insegno), modulo prima del Piano in `index.html` (`VoiceLoud.di`). Il resto dell'app lo chiama solo con `diHook.draw`.
+- Sono dati sulla salute: stanno solo in `vl-diario` nel browser di chi li scrive. Mai in Firestore, nei link, nella scheda dell'allievo o tra i progressi che arrivano all'insegnante. Escono solo nella copia di sicurezza, che la persona salva da sé; la pagina lo dice.
+- Il lavoro viene da `days` (solo microfono dal vivo), mai da `dayAll`: un file importato ha la data dell'importazione, non del canto.
+- Il confronto "giorno dopo la distorsione" (`after`) usa solo risposte date prima di cantare (`p` assente) e compare con almeno 4 giorni per gruppo: è ciò che la persona ha annotato, mai una causa. Le soglie in `DC` sono scelte a mano, tranne le tre settimane di voce roca, prese dalla pagina NIDCD (letta). Mai diagnosi.
+
 ## Login Google (Firebase)
 - `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene solo l'uid di Aldo, amministratore principale (lo stesso uid sta in `firestore.rules`). Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico.
 - Senza accesso già fatto (`localStorage['vl-auth']`) la classe `vl-lock` su `<html>` nasconde tutto tranne `#gate`. Dopo il primo accesso l'app si apre subito, anche senza rete; online Firebase conferma o richiude. Esci è nello Storico (`#accsec`).

@@ -1949,3 +1949,41 @@ test('analisi: lettore con play, pausa, stop, indietro e avanti; il grafico scor
 test('riascolto: nella barra in basso la nota è quella del grafico, e nel silenzio non resta quella di prima',async()=>{
   const p=await open({fileMs:60000});p.nextFile(cat(voice({...P.pulita,f0:110,secs:1}),silence(9)));imp(p,'file','a.mp3');await anFine(p);p.click('anclose');p.$('recs').querySelector('[data-a]').click();await p.wait(50);p.click('hbtn');await p.wait(400);assert.equal(p.text('mnn'),'La1');
   p.$('cpb').onclick({clientX:180});await p.wait(300);assert.match(p.text('pbnow'),/silenzio/);assert.equal(p.text('mnn'),'–');done(p)});
+
+// ---------- diario della voce ----------
+const DI0=new Date(2027,0,20,9),diK=n=>{const d=new Date(2027,0,20-n,12);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function diOpen(g,dd={},st={}){const p=await open({storage:{...(g?{'vl-diario':JSON.stringify({v:1,g})}:{}),'vl-days':JSON.stringify(dd),...st}});p.w.VoiceLoud.setClock(()=>DI0);p.w.VoiceLoud.hRender();return p}
+const diTap=(p,q,v)=>p.d.querySelector(`#diq [data-q=${q}][data-v="${v}"]`).click(),diDay=(v,x)=>({v,x,h:0,n:{},dv:0,dt:0,es:0,en:0});
+
+test('diario: le tre domande si salvano al tocco, si cambiano, si tolgono e l\'elenco dice se oggi hai risposto',async()=>{
+  const p=await diOpen(null),own=()=>JSON.parse(p.w.localStorage.getItem('vl-diario'));p.click('ar-studio');assert.match(p.text('mdi'),/tre domande al giorno/);
+  p.d.querySelector('[data-act=diario]').click();assert.equal(p.text('atit'),'Diario della voce');assert.equal(p.text('ditod'),'Oggi, 20/01');assert.equal(p.$('diclr').hidden,true);
+  diTap(p,'f',0);assert.match(p.text('mdi'),/manca ancora/);diTap(p,'r',1);diTap(p,'s',2);assert.deepEqual(own().g,{[diK(0)]:{f:0,r:1,s:2}});assert.match(p.text('mdi'),/hai risposto ✓/);
+  assert.equal(p.d.querySelectorAll('#diq [aria-pressed=true]').length,3);assert.match(p.text('disel'),/^20\/01: voce riposata, voce un po' roca, sonno 7–8 ore\. Lavoro: nessun lavoro/);
+  diTap(p,'r',0);assert.equal(own().g[diK(0)].r,0);assert.match(p.text('diadv'),/Nessun segnale/);diTap(p,'r',3);assert.match(p.text('diadv'),/niente distorsione/);
+  diTap(p,'f',0);diTap(p,'r',3);diTap(p,'s',2);assert.equal(own(),null,'senza risposte non resta nulla');done(p)});
+
+test('diario: accanto alle risposte c\'è il lavoro del giorno; toccare il grafico mostra quel giorno; i file importati non contano',async()=>{
+  const p=await diOpen({[diK(1)]:{f:2,r:1,s:0}},{[diK(1)]:{...diDay(750,190),wu:1}},{'vl-imp':JSON.stringify({5:{k:diK(2),v:100,x:50,dv:0,dt:0,r:null}})});p.w.VoiceLoud.setArea('studio','diario');p.w.VoiceLoud.go('act');
+  const tap=i=>clickAt(p,'cdi',50+(360-54)/14*(i+.5));tap(12);assert.match(p.text('disel'),/^19\/01: voce stanca, voce un po' roca, sonno meno di 5 ore\. Lavoro: voce 12:30, distorta 3:10 · riscaldamento fatto\.$/);
+  tap(11);assert.match(p.text('disel'),/^18\/01: nessuna risposta\. Lavoro: nessun lavoro/);const r=[...p.d.querySelectorAll('#ditab tbody tr')].map(r=>[...r.cells].map(c=>c.textContent));
+  assert.equal(r.length,14);assert.deepEqual(r[1],['19/01','Stanca','Un po\' roca','Meno di 5 ore','12:30','3:10']);done(p)});
+
+test('diario: il confronto col giorno prima vuole abbastanza giorni e solo risposte date prima di cantare',async()=>{
+  const g={},dd={};for(let i=1;i<=8;i++){g[diK(i)]={r:i<=4?1:0};dd[diK(i+1)]=diDay(900,i<=4?400:20)}
+  let p=await diOpen(g,dd);p.w.VoiceLoud.setArea('studio','diario');p.w.VoiceLoud.go('act');assert.match(p.text('dilink'),/roca 4 volte su 4; dopo gli altri giorni 0 su 4\. .*non la prova di una causa/);done(p);
+  g[diK(1)].p=1;p=await diOpen(g,dd);p.w.VoiceLoud.setArea('studio','diario');p.w.VoiceLoud.go('act');assert.match(p.text('dilink'),/^Quando avrai almeno 4 risposte .*\(ora 3\)/);
+  p.w.VoiceLoud.days[diK(0)]=diDay(61,0);diTap(p,'s',1);assert.equal(p.w.VoiceLoud.di.log[diK(0)].p,undefined,'il sonno non dipende dal canto');diTap(p,'r',1);assert.equal(p.w.VoiceLoud.di.log[diK(0)].p,1);assert.match(p.text('disel'),/dopo aver cantato/);done(p)});
+
+test('diario: voce roca da più di tre settimane indica il medico; una risposta Pulita o un lungo buco ricominciano il conto',async()=>{
+  const run=(n,f=()=>1)=>{const g={};for(let i=0;i<=n;i+=2){const r=f(i);if(r!=null)g[diK(i)]={r}}return g};
+  for(const[g,si]of[[run(22),true],[run(20),false],[run(30,i=>i===10?0:1),false],[run(30,i=>i>6&&i<14?null:1),false]]){const p=await diOpen(g);assert.equal(/medico/.test(p.w.VoiceLoud.di.advice()),si,p.w.VoiceLoud.di.streak()+' giorni');done(p)}});
+
+test('diario: solo di chi lo scrive, mai in Insegno né nella scheda dell\'allievo; sta nella copia di sicurezza e si cancella con conferma',async()=>{
+  const al=JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[]}),p=await diOpen({[diK(0)]:{f:1,r:2,s:1}},{},{'vl-allievi':al,'vl-tab-lez':'diario'}),V=p.w.VoiceLoud,own=()=>p.w.localStorage.getItem('vl-diario');const o0=own();
+  p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();V.setTab('diario',true);assert.notEqual(V.tab,'diario','in Insegno non si apre');diTap(p,'r',0);assert.equal(own(),o0);assert.equal(p.w.localStorage.getItem('vl-allievi'),al);
+  assert.equal((await V.backup.make()).ls['vl-diario'],o0);V.setArea('studio','diario');V.go('act');p.click('diclr');assert.equal(own(),o0,'serve la conferma');p.click('diclr');assert.equal(own(),null);assert.equal(p.$('diclr').hidden,true);done(p)});
+
+test('diario: dati rovinati non bloccano l\'app e dopo mezzanotte si risponde per il giorno nuovo',async()=>{
+  const p=await diOpen({[diK(1)]:{f:9,r:1},ieri:{f:1},[diK(2)]:null}),V=p.w.VoiceLoud;assert.deepEqual(JSON.parse(JSON.stringify(V.di.log)),{[diK(1)]:{r:1}});
+  V.setArea('studio','diario');V.go('act');diTap(p,'f',1);V.setClock(()=>new Date(2027,0,21,0,5));diTap(p,'f',2);assert.equal(V.di.log[diK(0)].f,1);assert.equal(V.di.log[diK(-1)].f,2);assert.equal(p.text('ditod'),'Oggi, 21/01');done(p)});
