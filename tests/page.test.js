@@ -1646,6 +1646,60 @@ test('rapporto: silenzio, scheda chiusa a metà, altre viste durante il calcolo 
   p.nextFile(voice({...P.pulita,secs:4}));imp(p,'rfile','b.mp3');await p.wait(50);await anFine(p);p.click('anclose');await p.wait(400);assert.equal(b.an.res,null);assert.equal(p.$('anout').innerHTML,'');p.click('hclose');
   b.go('home');p.click('ar-lezioni');assert.equal(p.$('m-al').hidden,true);p.d.querySelector('[data-al="1"]').click();p.nextFile(voice({...P.pulita,secs:3}));imp(p,'sfile','c.mp3');await p.wait(200);p.d.querySelector('#limp [data-an]').click();await anFine(p);p.click('anv-app');await rtFine(p);assert.equal(p.$('ansto'),null);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});done(p)});
 
+// --- studio di un brano (VoiceLoud.br) ---
+const brP=(o={},x={})=>({v:1,sex:'m',old:[],R:{bassa:{n:41,d:1},alta:{n:65,d:1},...o},...x}),brT=L=>{const m=[],d=[];for(const[n,s,di]of L)for(let i=0;i<Math.round(s/.05);i++){m.push(n);d.push(di?90:0)}return{dt:.05,m,d,db:m.map(()=>-20)}},
+  brA=(p,L)=>{const t=brT(L),N={};for(const v of t.m)if(v!=null)N[v]=(N[v]||0)+.05;const k=Object.keys(N).map(Number);return{t,o:{range:[Math.min(...k),Math.max(...k)],notes:k.map(n=>({n,t:N[n],a:0}))}}},brQ=x=>[...x.q].map(q=>q.k);
+test('brano: la tonalità consigliata toglie le note fuori zona, sposta la base il meno possibile e vale per voci diverse',async()=>{
+  const p=await open(),B=p.w.VoiceLoud.br,v=B.voce(brP()),N=(...a)=>a.map(n=>({n,t:2}));assert.deepEqual([v.lo,v.hi],[41,65]);
+  assert.equal(B.tonalita(N(50,55,60),v),0,'comodo: resta originale');assert.equal(B.tonalita(N(50,55,63),v),0,'due semitoni sotto il limite vanno bene');assert.equal(B.tonalita(N(55,60,67),v),-4);
+  assert.equal(B.tonalita(N(38,45,50),v),4,'troppo bassa: si alza');assert.equal(B.tonalita(N(67,72,76),v),-13,'una voce acuta si canta un\'ottava sotto');
+  const s=B.voce({v:1,sex:'f',R:{bassa:{n:55},alta:{n:72},leggera:{n:81}}});assert.equal(s.hi,78);assert.equal(B.tonalita(N(67,72,76),s),0,'la stessa melodia per un soprano è comoda');assert.equal(B.tonalita(N(43,48,52),s),13);
+  assert.equal(B.voce({v:1,sex:'m',R:{bassa:{n:41}}}),null);
+  for(const[k,o,b]of[[0,0,0],[-4,0,-4],[6,0,6],[-6,0,-6],[7,1,-5],[-12,-1,0],[-13,-1,-1],[-18,-1,-6],[18,1,6]])assert.deepEqual({...B.parti(k)},{o,b},'k '+k);
+  assert.equal(B.nomeK(-1),'Un semitono sotto l\'originale');assert.equal(B.nomeK(-12),'Un\'ottava sotto, nella tonalità originale');assert.equal(B.nomeK(-9),'Un\'ottava sotto, con la base 3 semitoni sopra');done(p)});
+
+test('brano: riconosce acuti, note basse, salti, registro, fiato e distorsione; i ritornelli compaiono una volta sola',async()=>{
+  const p=await open(),B=p.w.VoiceLoud.br,S=[null,1],go=(L,o,k=0)=>B.studia(brA(p,L),brP(o),k).P;
+  let P=go([[55,1],[60,1],[69,1]]);assert.ok(brQ(P[0]).includes('fuori'));assert.match(P[0].q[0].t,/Arriva a La3, 4 semitoni oltre/);assert.ok(Math.abs(P[0].q[0].at-2)<.06,'punto dell\'acuto');
+  assert.ok(brQ(go([[55,1],[60,1],[69,1]],{leggera:{n:72}})[0]).includes('leggera'));assert.ok(brQ(go([[55,1],[63,1],[64,1]],{alta:{n:65,str:62}})[0]).includes('spinta'));
+  assert.ok(brQ(go([[55,1],[62,1],[65,1]])[0]).includes('limite'));assert.ok(brQ(go([[45,1],[38,1]])[0]).includes('sotto'));
+  assert.ok(brQ(go([[50,.5],[59,.5],[57,.5]])[0]).includes('salto'));assert.equal(go([[50,.5],[55,.5],[57,.5]]).length,0,'una quarta non è un salto difficile');
+  assert.ok(!go([[45,.5],[60,.5],[57,.5]]).some(x=>brQ(x).includes('salto')),'oltre l\'ottava è quasi sempre una nota letta male');
+  assert.ok(brQ(go([[55,1],[62,1]],{pas:{n:60,j:4}})[0]).includes('registro'));assert.ok(brQ(go([[55,9]],{fiato:{t:10}})[0]).includes('fiato'));assert.equal(go([[55,5]],{fiato:{t:10}}).length,0);assert.ok(brQ(go([[55,2,1]])[0]).includes('distorta'));
+  // Strofa facile, poi lo stesso ritornello due volte: un solo passaggio, con l'altro punto indicato.
+  const R=[[60,.6],[64,.6],[69,1],[64,.6]];P=go([[50,2],[52,1],S,...R,S,[50,2],S,...R]);assert.equal(P.length,1);assert.equal(P[0].t0,4);assert.deepEqual([...P[0].anche],[10.8]);
+  // Una frase di 20 s si divide nella pausa breve, ma il fiato si misura su quella intera.
+  P=go([[62,9],[null,.25],[64,9]],{fiato:{t:12}});assert.equal(P.length,2);const f=P.flatMap(x=>[...x.q]).filter(q=>q.k==='fiato');assert.equal(f.length,1);assert.match(f[0].t,/18,3 s/);
+  const a=brA(p,[[55,1],[60,1],[69,1]]);assert.ok(!B.studia(a,brP(),null).P.some(x=>brQ(x).includes('fuori')),'nella tonalità consigliata nessuna nota fuori portata');done(p)});
+
+test('brano: esercizi e note da ripetere restano sempre dentro l\'estensione del Voice test',async()=>{
+  const p=await open(),B=p.w.VoiceLoud.br,E=p.w.VoiceLoud.EXS,L=[[40,.5],[50,.5],[59,.5],[62,.5],[69,1],[74,.5]];
+  for(const o of[{},{leggera:{n:72},pas:{n:60,j:3},fiato:{t:4}},{bassa:{n:48},alta:{n:58}},{bassa:{n:55},alta:{n:79}}])for(const k of[-12,-5,0,5,12]){const s=B.studia(brA(p,L),brP(o),k),top=Math.max(s.v.hi,s.v.leg);
+    for(const e of s.E)if(e.k){assert.ok(e.st>=s.v.lo&&e.st+Math.max(...E[e.k][1])<=top,JSON.stringify([o,k,e.key,e.st]))}
+    for(const x of s.P){const m=B.melodia(x,s.v,k);if(m)assert.ok(m.n.length<=8&&m.n.every(n=>n>=s.v.lo&&n<=s.v.hi),JSON.stringify([o,k,m]))}}
+  const g=B.studia(brA(p,[[55,1],[60,1],[67,1]]),brP({},{young:true}),0).E.find(e=>e.key==='gu');assert.equal(g.up,false,'voce in crescita: niente salite');done(p)});
+
+test('brano: da Mi alleno al file, tonalità provata e ricordata, esercizio con le note del passaggio e ritorno allo studio',async()=>{
+  const p=await open({storage:{'vl-voce':JSON.stringify(brP()),'vl-impst':'1'}}),b=p.w.VoiceLoud;let scelto=0;p.click('ar-studio');p.$('rfile').click=()=>scelto++;p.d.querySelector('#m-al [data-act=brano]').click();assert.equal(scelto,1);
+  const n=(m,s)=>voice({...P.pulita,f0:hz(m),secs:s});p.nextFile(cat(silence(.3),n(57,.8),n(62,.8),n(69,1),silence(.8),n(50,1.5)));imp(p,'rfile','canzone <b>.mp3');for(let i=0;i<300&&!p.$('brton');i++)await p.wait(50);
+  const q=s=>p.$('anbr').querySelector(s),k=()=>b.br.k;assert.equal(p.$('anv-bra').getAttribute('aria-selected'),'true');assert.equal(p.$('ansto').checked,false,'canta un altro: non conta nei progressi');
+  const best=k();assert.equal(best,-6);assert.match(p.text('brton'),/Tonalità consigliata.*6 semitoni sotto.*Nell'originale: 1(,1)? s troppo in alto.*imposta −6/s);assert.equal(p.$('brbest').disabled,true);
+  for(let i=0;i<6;i++)q('[data-br="+"]').click();await p.wait(20);assert.equal(k(),0);assert.match(p.text('brton'),/stai provando.*Tonalità originale/s);assert.match(p.text('brp'),/1\. A 0:00.*Arriva a La3, 4 semitoni oltre/s);assert.equal(b.an.rec.ton,0);
+  q('#brp [data-p]').click();await p.wait(60);assert.ok(b.player.playing,'si ascolta il passaggio');assert.equal(p.$('anv-bra').getAttribute('aria-selected'),'true');p.click('brmap');
+  // Notazione cambiata: lo studio si riscrive con la stessa tonalità.
+  p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.match(p.text('brp'),/Arriva a A4/);assert.equal(k(),0);
+  // Le note del passaggio: La2 Re3 La3, abbassate di 4 semitoni per stare nella zona.
+  assert.match(q('.brm').textContent,/F3 A♯3 F4.*4 semitoni più in basso/s);p.mic(silence());p.st.tones.length=0;q('[data-br=mel]').click();await p.wait(1000);assert.equal(b.scr,'act');assert.equal(b.tab,'allena');assert.equal(p.$('anp').hidden,true);assert.equal(b.ex.k,'brano');assert.deepEqual([...b.ex.p.notes].map(x=>x.m),[53,58,65]);assert.ok(Math.abs(p.st.tones[0]-hz(53))<.1,'suona la prima nota');
+  assert.equal(p.$('xsel').value,'brano');assert.equal(p.$('xbr').hidden,false);p.click('xbr');for(let i=0;i<40&&!p.$('brton');i++)await p.wait(50);assert.equal(k(),0,'tonalità ricordata');assert.equal(p.$('xbr').hidden,true);assert.equal(b.ex,null,'esercizio fermato');
+  // Un esercizio mirato, poi uscendo il pulsante sparisce. Nei compiti l'esercizio del passaggio non compare.
+  q('#bre [data-br=es]').click();await p.wait(100);assert.equal(b.ex.k,'scala5');assert.equal(p.$('xbr').hidden,false);p.click('back');await p.wait(80);assert.equal(p.$('xbr').hidden,true);assert.equal(b.ex,null);done(p)});
+
+test('brano: senza Voice test lo chiede, e per un allievo usa la sua voce e non quella del proprietario',async()=>{
+  const p=await open(),n=m=>voice({...P.pulita,f0:hz(m),secs:2}),pronto=async q=>{for(let i=0;i<300&&!q.$('anbr')?.firstChild;i++)await q.wait(50)};p.click('ar-studio');p.d.querySelector('#m-al [data-act=brano]').click();p.nextFile(n(57));imp(p,'rfile','a.mp3');await pronto(p);
+  assert.match(p.text('brno'),/Prima serve il Voice test.*da La2 a La2/s);p.$('anbr').querySelector('[data-br=test]').click();assert.equal(p.w.VoiceLoud.tab,'test');assert.equal(p.$('anp').hidden,true);done(p);
+  const al=JSON.parse(impAL());al.al[0].vt=brP({bassa:{n:55,d:1},alta:{n:79,d:1}},{sex:'f'});const q=await open({storage:{'vl-allievi':JSON.stringify(al),'vl-voce':JSON.stringify(brP())}});q.click('ar-lezioni');q.d.querySelector('[data-al="1"]').click();let c=0;q.$('sbfile').click=()=>c++;q.click('sbr');assert.equal(c,1);
+  q.nextFile(cat(n(69),n(72)));imp(q,'sbfile','b.mp3');await pronto(q);assert.equal(q.w.VoiceLoud.br.s.v.lo,55);assert.equal(q.w.VoiceLoud.br.k,0);assert.equal(impLes(q)[0].al,1);assert.equal(q.w.localStorage.getItem('vl-imp')||'{}','{}');done(q)});
+
 // --- prima e dopo ---
 // Un brano di note tenute: note in MIDI, sc = cents di errore per nota, k semitoni di trasposizione, secs durata di ogni nota.
 const brano=(N,o={})=>cat(silence(.5),...N.flatMap((n,i)=>[voice({...P.pulita,f0:hz(n+(o.k||0)+(o.sc?o.sc[i%o.sc.length]:0)/100),secs:o.secs||.9,seed:i+3}),silence(i%4===3?.7:.12)])),MEL=[48,52,55,53,50,57,55,52,50,48],MALE=[38,-36,30,-40,5,35,-30,40,-34,3],BENE=[4,-5,3,0,-4,5,2,-3,4,-2];
