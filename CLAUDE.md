@@ -50,7 +50,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Scheda, grafici ed elenco devono dire la stessa cosa (Aldo, 31 dic 2026: "dati non coerenti"): una nota fuori da `o.range` diventa null in `t.m` e il momento è segnato in `t.u` (voce sì, nota no).
 - Schermata (Aldo, 31 dic 2026: «non si capisce niente» con due grafici, nessun lettore e taglio introvabile): un solo grafico (`#can`), un solo gruppo di comandi. Con l'Analisi aperta `#dock` sparisce e in fondo c'è il lettore `#anpl` (`#anr` posizione, play/pausa, stop, ±5 s, nota in quel punto). Chiudendo, l'ascolto finisce (`P.an`). Non aggiungere altri lettori o cursori.
 - `drawTrk` mostra `zw` secondi (10, 30 o 0 = tutto) attorno a `mt`; quando in un punto dello schermo cadono molti istanti disegna la nota di mezzo, mai una riga che unisce ogni istante. Il taglio è il pulsante `#cutb` sopra il grafico, con le maniglie sul grafico stesso.
-- Viste (`VS`): Riepilogo, Rapporto (vedi sotto), Spettro, Anatomia (richiesta di Aldo del 31 dic 2026: vedere anche spettrogramma e anatomia senza riascoltare). Spettro e Anatomia mostrano il momento `mt`, scelto col lettore, coi pulsanti o toccando lo spettrogramma, e seguono l'ascolto. `heavy` salva i dati di ogni momento (`QK` misure, spettro, curva dei formanti, spettrogramma); in IndexedDB stanno nel Blob `an.z` (`pack`/`unpack`) per non appesantire l'elenco. I disegni sono quelli dal vivo (`drawFreq`, `drawVowel`, `misure`, `anatPose`) con i dati passati come argomenti: una sola versione da mantenere. Il palato molle non si stima da una registrazione.
+- Viste (`VS`): Riepilogo, Rapporto e Brano (vedi sotto), Spettro, Anatomia (richiesta di Aldo del 31 dic 2026: vedere anche spettrogramma e anatomia senza riascoltare). Spettro e Anatomia mostrano il momento `mt`, scelto col lettore, coi pulsanti o toccando lo spettrogramma, e seguono l'ascolto. `heavy` salva i dati di ogni momento (`QK` misure, spettro, curva dei formanti, spettrogramma); in IndexedDB stanno nel Blob `an.z` (`pack`/`unpack`) per non appesantire l'elenco. I disegni sono quelli dal vivo (`drawFreq`, `drawVowel`, `misure`, `anatPose`) con i dati passati come argomenti: una sola versione da mantenere. Il palato molle non si stima da una registrazione.
 - Il risultato resta nella registrazione (campo `an`: `k` impronta della taratura, `t` dati lungo il tempo, `o` misure) e si rifà se `k` cambia; se cambia il calcolo aumenta `VER`. Non viaggia nella copia di sicurezza. Massimo 10 minuti (`AU.max`). `trkOf(r)` dà i dati lungo il tempo da mostrare.
 
 ## Rapporto approfondito
@@ -61,10 +61,26 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Un file scelto da qui non conta nei progressi nemmeno se `#imst` è spuntata: può essere la voce di un altro. Testi in terza persona ("la voce"), per lo stesso motivo.
 - Ogni giudizio porta, se può, il punto da riascoltare. Mai diagnosi, mai dire che la persona si sforza.
 
+## Studio di un brano
+- Richiesta di Aldo (2 gen 2027): si carica la voce di una canzone e l'app segna i passaggi difficili per chi canta, con esercizi mirati e la tonalità più adatta. Modulo `VoiceLoud.br` subito prima dell'Analisi completa; vista `bra` («Brano») di `#anp`, aperta da Mi alleno (`#rfile`, `rvw`), dalla scheda dell'allievo (`#sbfile`) o dalla tab di ogni analisi. Il file non conta nei progressi: canta un altro.
+- Non analizza l'audio: usa `an.t` e `an.o` e il Voice test di chi canta adesso (`vp`). Senza Voice test lo chiede e non propone nulla.
+- `tonalita` prova da -18 a +18 semitoni con `costo`; un'ottava costa come circa otto semitoni di base. `parti` divide lo spostamento in ottava e base. Pesi (`peso`, punti in `passaggi`) scelti a mano guardando 12 esempi e due voci inventate, mai verificati da un insegnante.
+- Un salto oltre l'ottava non si segna: negli esempi era quasi sempre una nota letta male.
+- Gli esercizi sono i vocalizzi del Piano (`VO`, `fit`), «Canta le note» è `EXS.brano`, creato al momento: non deve comparire nei compiti. Mai note fuori dalla zona usabile. `#xbr` riporta allo studio e sparisce in `quit`.
+- La tonalità provata resta nella registrazione (`ton`); quella consigliata non si salva, così segue un nuovo Voice test.
+
 ## Profilo psicologico della voce
 - Richiesta di Aldo (1 gen 2027): un profilo psicologico del cantante e di ciò che esprime in quella registrazione. Parte del Rapporto (`#rtpsi`, dentro `VoiceLoud.rt`: `pezzi`, `tinta`, `soft`, `animo`, `ritratto`, `profilo`). È una lettura interpretativa: mai diagnosi, mai parole sulla salute o sullo stato d'animo di chi canta. L'app serve anche agli allievi.
 - «Cosa esprime» è misurato: pesi `TW` calcolati su 506 frasi cantate di RAVDESS (23 attori, CC BY-NC-SA 4.0; l'audio non è nel repository; se l'app diventasse a pagamento vanno tolti). Su attori mai visti: 42% al primo colpo su cinque tinte (caso 20%), 71% tra le prime due, 80% raccolta/accesa. Se cambiano `tinta`, `pezzi` o una misura di `deep`, i pesi vanno ricalcolati e `PV` aumentato. Note e volume assoluto sono esclusi di proposito: dipendono da melodia, tipo di voce e microfono.
 - «Che persona fa immaginare» non è provato da studi: limiti e testi scelti a mano guardando i 45 esempi. Parla sempre di ciò che può immaginare chi ascolta. Le percentuali scritte nella pagina sono quelle della prova: se cambiano i pesi, cambiano anche lì.
+
+## Prima e dopo
+- Richiesta di Aldo (2 gen 2027, punto 3 di cinque idee approvate): due registrazioni dello stesso brano a distanza di tempo, con ciò che è migliorato e ciò che è peggiorato. Pannello `#pdp`, modulo subito dopo l'Analisi completa (`VoiceLoud.pd`). Si apre con `pdHook.open(id)` da Mi alleno, dalla scheda dell'allievo e dal Rapporto (`#rtpd`, la registrazione diventa il Dopo). Non è il segno Prima/Dopo della lezione (`lCmp`), che confronta due frasi segnate dal vivo.
+- Usa gli stessi numeri di Analisi e Rapporto attraverso `VoiceLoud.an.full`, che li calcola e li salva senza aprire la scheda. Del confronto non si salva nulla.
+- `allinea` cerca la stessa melodia (allineamento locale, 25 tonalità, velocità da metà al doppio). Se una parte sta fuori dal tratto in comune, si rianalizza solo quel tratto. Sulle coppie di esempi con melodie diverse il punteggio arriva a 0,66; sopra 0,7 è lo stesso brano, sotto l'app lo dice e si può forzare.
+- Giudizi (`giudica`): solo intonazione, fermezza, fiato e vibrato, e solo se superano soglia ed errore statistico. I 45 esempi rianalizzati con un suono da telefono simulato non danno nessun giudizio falso: se cambiano `SG` o una misura di `deep`, va rifatta la prova. Pulizia e squillo cambiano anche di oltre 5 dB solo per il telefono, quindi restano in «né meglio né peggio».
+- Lo spostamento di tutta la registrazione si toglie sempre da tutte e due, perché la soglia di 12 cents dell'Analisi faceva sembrare diversa la stessa registrazione. Una nota diversa nello stesso punto non si abbina: non si sa quale è giusta.
+- Mai provato su due registrazioni vere della stessa persona a distanza di tempo.
 
 ## Confronto con un riferimento
 - Tab `conf`, modulo in fondo a `index.html` (`VoiceLoud.cf`). `ana` passa i due audio, allo stesso volume, nella stessa `frame()` del microfono fuori tempo reale, scambiando a blocchi lo stato dal vivo: ogni nuova variabile globale usata da `frame()` va aggiunta a `swap`. `compare` allinea le melodie (DTW).
@@ -93,7 +109,7 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Ogni vocalizzo passa da `fit`: mai note fuori dall'estensione misurata. Voce in crescita: niente salite, respiri al massimo medi.
 - Le settimane avanzano con le sessioni fatte, non col calendario. Due sessioni faticose di fila alleggeriscono la settimana (`ease`).
 - I traguardi (`aims`) sono quantità prudenti scelte a mano, non promesse. Le fonti in `SRC` sono state lette (Zhang 2016 e Hijleh e Pinto nel testo, le altre nel riassunto); sillabe e durata delle fasi sono pratica comune, e la pagina lo dice.
-- Link `#piano=`: numeri e obiettivo, mai il nome. `clean` accetta solo campi e limiti di `SP`. Chi lo riceve deve accettarlo (`vl-pianoin`); il Voice test del piano si usa solo se non ne ha già uno. Le sessioni segnate dall'allievo restano nel suo browser: l'insegnante non le vede.
+- Link `#piano=`: numeri e obiettivo, mai il nome. `clean` accetta solo campi e limiti di `SP`. Chi lo riceve deve accettarlo (`vl-pianoin`); il Voice test del piano si usa solo se non ne ha già uno. Le sessioni segnate dall'allievo arrivano all'insegnante solo con il suo consenso (vedi «Progressi condivisi»).
 - Una vista nuova va aggiunta anche alla riga CSS che elenca `main[data-tab=...]>section`, altrimenti resta nascosta.
 
 ## Mappa della voce
@@ -109,6 +125,12 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - Progressi: `vl-resp` per il proprietario, campo `rs` dell'allievo in `vl-allievi`. Opzioni: `vl-ropt`.
 - Il disegno segue il conto, non misura il corpo: non scrivere che l'app "vede" il diaframma. Le soglie di costanza del soffio sono scelte a mano, mai verificate su una persona. Il rapporto S/Z è un'indicazione, non una diagnosi. Nessuna sospensione oltre 7 secondi.
 
+## Diario della voce
+- Richiesta di Aldo (2 gen 2027): poche domande al giorno su stanchezza, raucedine e sonno, accanto al lavoro svolto. Vista `diario`, solo in Mi alleno (`tabHas` la esclude da Insegno), modulo prima del Piano in `index.html` (`VoiceLoud.di`). Il resto dell'app lo chiama solo con `diHook.draw`.
+- Sono dati sulla salute: stanno solo in `vl-diario` nel browser di chi li scrive. Mai in Firestore, nei link, nella scheda dell'allievo o tra i progressi che arrivano all'insegnante. Escono solo nella copia di sicurezza, che la persona salva da sé; la pagina lo dice.
+- Il lavoro viene da `days` (solo microfono dal vivo), mai da `dayAll`: un file importato ha la data dell'importazione, non del canto.
+- Il confronto "giorno dopo la distorsione" (`after`) usa solo risposte date prima di cantare (`p` assente) e compare con almeno 4 giorni per gruppo: è ciò che la persona ha annotato, mai una causa. Le soglie in `DC` sono scelte a mano, tranne le tre settimane di voce roca, prese dalla pagina NIDCD (letta). Mai diagnosi.
+
 ## Login Google (Firebase)
 - `window.VL_AUTH` in testa a `index.html`: `cfg` è la configurazione web del progetto Firebase di Aldo (null = nessun login), `allow` contiene solo l'uid di Aldo, amministratore principale (lo stesso uid sta in `firestore.rules`). Mai scrivere nel repository l'email di Aldo né valori ricavati da essa: il repository è pubblico.
 - Senza accesso già fatto (`localStorage['vl-auth']`) la classe `vl-lock` su `<html>` nasconde tutto tranne `#gate`. Dopo il primo accesso l'app si apre subito, anche senza rete; online Firebase conferma o richiude. Esci è nello Storico (`#accsec`).
@@ -118,12 +140,19 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 
 ## Ruoli e utenti (Firestore)
 - Ruoli: `admin` (tutto più la sezione Utenti `#utp`), `insegnante` (tutto tranne Utenti), `studente` (niente porta Insegno). `attesa` = ha fatto l'accesso ma non entra. Aldo è l'unico admin per ora; un admin può anche insegnare.
-- Scheda `utenti/{uid}` = `{nome,email,ruolo,ins,insNome,creato}`. La crea l'utente al primo accesso, sempre in attesa; ruolo e insegnante li cambia solo un admin. Nel database ci sono solo questi dati: allievi, lezioni e registrazioni restano nel browser.
+- Scheda `utenti/{uid}` = `{nome,email,ruolo,ins,insNome,creato}`. La crea l'utente al primo accesso, sempre in attesa; ruolo e insegnante li cambia solo un admin. Nel database ci sono solo questi dati e i progressi condivisi: allievi, lezioni e registrazioni restano nel browser.
 - I permessi veri sono in `firestore.rules`, non nella pagina. Il push non le pubblica: dopo ogni modifica Aldo deve incollarle nella console Firebase. Test nell'emulatore: `npm run test:rules` (Java 25), anche su GitHub Actions.
 - `data-ruolo` su `<html>` (assente col login spento = tutto tranne Utenti). Classi `solo-admin` e `solo-ins` per nascondere; `areaOk` decide le porte. Il ruolo è copiato in `vl-ruolo` per aprire senza rete. L'admin principale entra anche se il database non risponde.
 - Requisito di Aldo (29 dic 2026): uno studente non deve mai vedere né raggiungere Insegno. `fuori()` lo riporta alla schermata iniziale; il ruolo si ricontrolla quando l'app torna in primo piano.
 - Uno studente assegnato compare in Insegno (`#stl`); la scheda locale creata da lì ha il campo `uid`.
 - Nei test il Firebase finto (`fakeFb`) deve avere anche `getFirestore`, altrimenti il login si ferma.
+
+## Progressi condivisi con l'insegnante
+- Richiesta di Aldo (2 gen 2027): ciò che l'allievo segna a casa compare nella sua scheda in Insegno (`#sprg`), con il riepilogo della settimana. Serve il consenso dello studente (`#shp`, in fondo a Mi alleno), che vale per un solo insegnante: se cambia, si cancella tutto e si chiede di nuovo.
+- Cosa parte lo decide `VoiceLoud.pr.own()`: una riga per giorno, 8 settimane, con sessioni del piano, secondi di respiro, S più lunga, esercizi e punteggio. Mai registrazioni, Voice test, note, obiettivi scritti, diario o dati sulla salute. Aggiungere un campo vuol dire cambiare anche il testo del consenso (`#shn`) e chiederlo di nuovo. Ciò che arriva passa da `clean`.
+- Documento `progressi/{uid}` = `{ins,dev,agg,dati}`; consenso in `vl-cond` (browser dello studente). Invia un solo dispositivo (`dev`). Se il documento non c'è più non si ricrea da solo: qualcuno lo ha tolto. Invii e cancellazioni stanno in coda (`coda`), altrimenti un invio in corso ricreerebbe i dati cancellati.
+- Chi aggiunge un esercizio o una prova che conta per l'allievo chiama `fatto()` dopo aver salvato. Nella scheda dell'insegnante i dati stanno solo in memoria.
+- Le regole nuove vanno pubblicate da Aldo nella console; finché non lo fa, il consenso risponde che il database non accetta i dati e il resto dell'app funziona come prima.
 
 ## Vista anatomica
 - `anatomia.html` è l'originale (copia in `/mnt/project-files/vista-anatomica/index.html`); l'app la carica come `anatomia.html#embed` e la pilota con `VoceVista.set` / `rest` / `manual`. Rifatta il 1 gen 2027 su richiesta di Aldo («più stabile, preciso e veritiero», corde vere e false comprese).

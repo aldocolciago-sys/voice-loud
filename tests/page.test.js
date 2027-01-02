@@ -1123,11 +1123,11 @@ test('compiti: dal compito si passa al confronto con il modello',async()=>{
 const OK_MAIL='cantante@example.com',OK_UID='uid-aldo-123';
 // o.docs: schede in Firestore ({uid:{ruolo,...}}); f.fsFail simula un database non raggiungibile o non attivo.
 function fakeFb(o={}){const f={user:o.user||null,cbs:[],calls:[],signOuts:0,fail:o.fail,docs:o.docs||{},fsFail:o.fsFail,batches:0};
-  const ck=()=>{if(f.fsFail)throw Object.assign(new Error('x'),{code:'permission-denied'})},snap=id=>({id,exists:()=>!!f.docs[id],data:()=>({...f.docs[id]})});
+  const ck=id=>{if(f.prFail&&/^progressi/.test(id||''))throw Object.assign(new Error('x'),{code:f.prFail});if(f.fsFail)throw Object.assign(new Error('x'),{code:'permission-denied'})},snap=id=>({id,exists:()=>!!f.docs[id],data:()=>({...f.docs[id]})});
   f.load=async()=>{if(f.fail)throw new Error('offline');return{
-    getFirestore:()=>({}),doc:(d,c,id)=>id,collection:()=>({}),where:(k,op,v)=>[k,v],query:(c,w)=>({w}),
-    getDoc:async id=>{ck();return snap(id)},setDoc:async(id,d)=>{ck();f.docs[id]={...d}},
-    getDocs:async q=>{ck();return{docs:Object.keys(f.docs).filter(i=>!q.w||f.docs[i][q.w[0]]===q.w[1]).map(snap)}},
+    getFirestore:()=>({}),doc:(d,c,id)=>c==='utenti'?id:c+'/'+id,deleteDoc:async id=>{ck(id);delete f.docs[id]},collection:()=>({}),where:(k,op,v)=>[k,v],query:(c,w)=>({w}),
+    getDoc:async id=>{ck(id);return snap(id)},setDoc:async(id,d)=>{ck(id);if(f.slow)await f.slow;f.docs[id]={...d};f.sets=(f.sets||0)+1},
+    getDocs:async q=>{ck();return{docs:Object.keys(f.docs).filter(i=>!i.includes('/')).filter(i=>!q.w||f.docs[i][q.w[0]]===q.w[1]).map(snap)}},
     writeBatch:()=>{const L=[];return{update:(id,x)=>L.push(()=>Object.assign(f.docs[id],x)),delete:id=>L.push(()=>{delete f.docs[id]}),commit:async()=>{ck();f.batches++;L.forEach(g=>g())}}},
     initializeApp:c=>({c}),getAuth:()=>({}),getRedirectResult:async()=>null,
     onAuthStateChanged:(a,cb)=>{f.cbs.push(cb);setTimeout(()=>cb(f.user),0)},
@@ -1248,6 +1248,56 @@ test('compiti: un allievo che apre il link prima di essere autorizzato li ritrov
   const saved=p.w.localStorage.getItem('vl-comp');done(p);
   const g=fakeFb(),q=await open(withFb(g,{'vl-comp':saved}));await q.wait(50);q.click('glogin');await q.wait(50);
   assert.equal(locked(q),false);assert.equal(q.$('comp').hidden,false);assert.equal(q.text('cgoal'),'Obiettivo: Legato');done(q)});
+
+// --- progressi condivisi con l'insegnante ---
+const PK='progressi/s1',oggi=(p,n=0)=>{const d=new Date(2027,0,20-n,18);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const PIANO={v:1,d:1,w:8,g:4,t:'leggera',sx:'f',y:false,ob:'segreto di Carla',R:{bassa:{n:50},alta:{n:72},fiato:{t:10,st:20,h:0,sf:-30,cl:.5,vib:0}},log:[]};
+const stuSt=(x={})=>({'vl-piano':JSON.stringify({...PIANO,log:[{d:oggi(0,9),w:1,s:0},{d:oggi(0,2),w:1,s:1},{d:oggi(0,1),w:1,s:2}]}),'vl-resp':JSON.stringify({v:1,log:[{d:oggi(0,1),k:'basso',t:120},{d:oggi(0,1),k:'s',t:14.2,sd:1,dr:0},{d:oggi(0,90),k:'basso',t:60}]}),'vl-days':JSON.stringify({[oggi(0,2)]:{v:300,x:1,h:0,n:{60:9},dv:0,dt:0,es:140,en:2}}),...x});
+const studente=async(st,docs=DOCS(),fb={})=>{const f=Object.assign(fakeFb({user:AS('s1'),docs}),fb),o=withFb(f,st),b=o.before;o.before=w=>{b(w);w.setTimeout(()=>{w.VoiceLoud.setClock(()=>new w.Date(2027,0,20,18));w.VL_AUTH.attesa=10},0)};const p=await open(o);await p.wait(60);p.click('ar-studio');return{f,p}};
+const cond=p=>JSON.parse(p.w.localStorage.getItem('vl-cond'));
+test('condivisi: senza consenso non parte nulla; col consenso partono solo esercizi, mai obiettivo, Voice test o note',async()=>{
+  const{f,p}=await studente(stuSt());assert.equal(shown(p,'shp'),true);assert.match(p.text('shst'),/Anna.*non vede nulla/);assert.match(p.text('shn'),/Mai registrazioni/);assert.match(p.text('shyes'),/Acconsento.*Anna/);
+  p.w.VoiceLoud.pn.plan;p.w.dispatchEvent(new p.w.Event('vl-fatto'));await p.wait(50);assert.equal(f.docs[PK],undefined,'nulla prima del consenso');
+  p.click('shyes');await p.wait(40);const d=f.docs[PK];assert.deepEqual(Object.keys(d).sort(),['agg','dati','dev','ins']);assert.equal(d.ins,'i1');
+  assert.deepEqual(JSON.parse(d.dati),{v:1,p:{w:8,g:4,n:1},g:[{d:oggi(0,1),s:2,w:1,r:134,b:14.2},{d:oggi(0,2),s:1,w:1,x:2,m:70},{d:oggi(0,9),s:0,w:1}]},'niente più vecchio di 8 settimane e nessun altro dato');
+  assert.match(p.text('shst'),/arrivano a Anna.*Ultimo invio/);assert.equal(p.$('shyes').hidden,true);done(p)});
+test('condivisi: una sessione segnata dopo il consenso parte da sola, una volta; togliendola sparisce anche online',async()=>{
+  const{f,p}=await studente(stuSt());p.click('shyes');await p.wait(40);const n=f.sets;p.d.querySelector('[data-act=piano]').click();
+  p.d.querySelector('#pnout [data-s="1"]').click();await p.wait(60);assert.equal(JSON.parse(f.docs[PK].dati).g[0].d,oggi());assert.equal(f.sets,n+1);
+  p.w.dispatchEvent(new p.w.Event('vl-fatto'));await p.wait(50);assert.equal(f.sets,n+1,'uguale a prima: nessun invio');
+  p.click('pnundo');await p.wait(60);assert.equal(JSON.parse(f.docs[PK].dati).g[0].d,oggi(0,1));done(p)});
+test('condivisi: smettere cancella i dati online, anche durante un invio o dopo un errore di rete',async()=>{
+  let{f,p}=await studente(stuSt());p.click('shyes');await p.wait(40);let free;f.slow=new Promise(r=>free=r);p.w.VoiceLoud.rs;p.w.localStorage.setItem('vl-cond',JSON.stringify({...cond(p),last:'x'}));
+  p.w.dispatchEvent(new p.w.Event('vl-fatto'));await p.wait(40);p.click('shno');free();await p.wait(60);assert.equal(f.docs[PK],undefined,'un invio in corso non ricrea i dati');assert.equal(cond(p),null);assert.match(p.text('shm'),/ho cancellato/);assert.equal(p.$('shyes').hidden,false);done(p);
+  ({f,p}=await studente(stuSt()));p.click('shyes');await p.wait(40);f.prFail='unavailable';p.click('shno');await p.wait(40);assert.ok(f.docs[PK]);assert.match(p.text('shm'),/Non ho potuto cancellare/);assert.match(p.text('shst'),/fermata/);
+  f.prFail=null;p.w.dispatchEvent(new p.w.Event('online'));await p.wait(60);assert.equal(f.docs[PK],undefined);assert.equal(cond(p),null);done(p)});
+test('condivisi: se cambia insegnante il consenso non passa al nuovo',async()=>{
+  const D=DOCS();D[PK]={ins:'i1',dev:'z',agg:1,dati:'{}'};D.s1.ins='i2';D.s1.insNome='Bruno';const{f,p}=await studente(stuSt({'vl-cond':JSON.stringify({u:'s1',ins:'i1',dev:'z'})}),D);
+  assert.equal(f.docs[PK],undefined);assert.equal(cond(p),null);assert.match(p.text('shyes'),/Bruno/);assert.match(p.text('shm'),/insegnante è cambiato/);done(p)});
+test('condivisi: tolta altrove non si riattiva da sola; da un altro dispositivo il primo smette di inviare',async()=>{
+  for(const x of[null,{ins:'i1',dev:'altro',agg:1,dati:'{"v":1}'}]){const D=DOCS();if(x)D[PK]=x;const{f,p}=await studente(stuSt({'vl-cond':JSON.stringify({u:'s1',ins:'i1',dev:'z'})}),D);assert.deepEqual(f.docs[PK],x||undefined);assert.equal(cond(p),null);assert.equal(p.$('shyes').hidden,false);done(p)}});
+test('condivisi: se il database rifiuta lo dice e non resta attiva; senza insegnante il riquadro non c\'è',async()=>{
+  let{f,p}=await studente(stuSt(),DOCS(),{prFail:'permission-denied'});p.click('shyes');await p.wait(40);assert.match(p.text('shm'),/Non ho condiviso nulla/);assert.equal(cond(p),null);assert.equal(p.$('shyes').disabled,false);done(p);
+  const D=DOCS();D.s1.ins=D.s1.insNome=null;({f,p}=await studente(stuSt(),D));assert.equal(p.$('shp').hidden,true);done(p);({p}=await asRole('i1'));assert.equal(p.$('shp').hidden,true);done(p)});
+const dati=(g,p={w:8,g:4,n:2})=>({ins:'i1',dev:'z',agg:Date.now(),dati:JSON.stringify({v:1,p,g})});
+const scheda=async(doc,al={uid:'s1'},fb={},who='i1',docs=DOCS())=>{if(doc)docs[PK]=doc;const f=Object.assign(fakeFb({user:AS(who),docs}),fb),o=withFb(f,{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Carla',c:1,...al}],les:[]})}),b=o.before;o.before=w=>{b(w);w.setTimeout(()=>w.VoiceLoud.setClock(()=>new w.Date(2027,0,20,18)),0)};
+  const p=await open(o);await p.wait(60);p.click('ar-lezioni');p.$('lstud').querySelector('button').click();await p.wait(40);return{f,p}};
+test('condivisi: l\'insegnante vede nella scheda il riepilogo della settimana e i giorni',async()=>{
+  const{f,p}=await scheda(dati([{d:oggi(0,0),s:2,w:2,r:600,b:15},{d:oggi(0,1),s:2,w:2,x:3,m:80},{d:oggi(0,3),x:1,m:40},{d:oggi(0,8),s:1,w:1,r:60}]));assert.equal(shown(p,'sprg'),true);
+  assert.match(p.text('sprx'),/Negli ultimi 7 giorni: 2 sessioni del piano su 4 previste \(2 faticose\), 10 minuti di respiro, 4 esercizi con 70 punti su 100 di media\. Giorni attivi: 3\./);assert.match(p.text('sprx'),/settimana 2 di 8/);assert.match(p.text('sprx'),/due sessioni sono state faticose/);assert.match(p.text('sprx'),/Aggiornato il/);
+  const R=[...p.d.querySelectorAll('#sprx tbody tr')].map(r=>[...r.cells].map(c=>c.textContent));assert.deepEqual(R[0],['14/01–20/01','2','10 min','4 (70)']);assert.deepEqual(R[1],['07/01–13/01','1','1 min','–']);
+  assert.doesNotMatch(p.w.localStorage.getItem('vl-allievi'),/faticose|"r":600/,'i dati dell\'allievo non si salvano qui');
+  f.docs[PK]=dati([]);p.click('sprr');await p.wait(30);assert.match(p.text('sprx'),/nessun esercizio segnato/);delete f.docs[PK];p.click('sprr');await p.wait(30);assert.match(p.text('sprx'),/non condivide ancora/);done(p)});
+test('condivisi: consenso mancante, rete assente e dati inventati hanno ognuno il suo messaggio',async()=>{
+  let{f,p}=await scheda(null,{uid:'s1'},{prFail:'permission-denied'});assert.match(p.text('sprx'),/deve ancora darti il consenso/);assert.doesNotMatch(p.text('sprx'),/Firebase/);f.prFail='unavailable';p.click('sprr');await p.wait(30);assert.match(p.text('sprx'),/controlla la connessione/);done(p);
+  ({p}=await scheda({...dati([]),dati:'<img src=x>'}));assert.match(p.text('sprx'),/non sono leggibili/);const c=p.w.VoiceLoud.pr.clean;
+  assert.deepEqual(JSON.parse(JSON.stringify(c(JSON.stringify({p:{w:99,g:1,n:1},g:[{d:'2027-01-20',s:'<b>',r:-1,x:3,z:1},{d:'<img>',s:1},{d:'2027-01-20',s:1},null]})))),{v:1,p:null,g:[{d:'2027-01-20',x:3}]});assert.equal(c('null'),null);done(p);
+  ({p}=await scheda(null,{uid:'via'}));assert.match(p.text('sprx'),/Non risulta tra gli studenti/);done(p)});
+test('condivisi: una scheda creata a mano si collega all\'account dello studente, senza perdere nulla',async()=>{
+  const{p}=await scheda(dati([{d:oggi(0,0),s:1,w:1}]),{pn:PIANO});assert.match(p.text('sprx'),/collega questa scheda/);assert.match(p.text('sprs'),/Carla/);p.click('sprb');await p.wait(40);
+  const a=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.equal(a.length,1);assert.equal(a[0].uid,'s1');assert.equal(a[0].pn.ob,PIANO.ob);assert.match(p.text('sprx'),/1 sessione del piano/);assert.equal(p.$('sprl').hidden,true);done(p)});
+test('condivisi: rimuovendo un utente si cancellano anche i suoi progressi; se non riesce l\'utente si rimuove lo stesso',async()=>{
+  for(const x of[null,'permission-denied']){const D=DOCS();D[PK]=dati([]);const{f,p}=await asRole(OK_UID,D);f.prFail=x;p.click('ubtn');await p.wait(30);fld(p,'s1','del').click();fld(p,'s1','del').click();await p.wait(40);assert.equal(f.docs.s1,undefined);assert.equal(!!f.docs[PK],!!x);done(p)}});
 
 // --- Voice test ---
 const hz=m=>440*2**((m-69)/12);
@@ -1596,6 +1646,116 @@ test('rapporto: silenzio, scheda chiusa a metà, altre viste durante il calcolo 
   p.nextFile(voice({...P.pulita,secs:4}));imp(p,'rfile','b.mp3');await p.wait(50);await anFine(p);p.click('anclose');await p.wait(400);assert.equal(b.an.res,null);assert.equal(p.$('anout').innerHTML,'');p.click('hclose');
   b.go('home');p.click('ar-lezioni');assert.equal(p.$('m-al').hidden,true);p.d.querySelector('[data-al="1"]').click();p.nextFile(voice({...P.pulita,secs:3}));imp(p,'sfile','c.mp3');await p.wait(200);p.d.querySelector('#limp [data-an]').click();await anFine(p);p.click('anv-app');await rtFine(p);assert.equal(p.$('ansto'),null);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});done(p)});
 
+// --- studio di un brano (VoiceLoud.br) ---
+const brP=(o={},x={})=>({v:1,sex:'m',old:[],R:{bassa:{n:41,d:1},alta:{n:65,d:1},...o},...x}),brT=L=>{const m=[],d=[];for(const[n,s,di]of L)for(let i=0;i<Math.round(s/.05);i++){m.push(n);d.push(di?90:0)}return{dt:.05,m,d,db:m.map(()=>-20)}},
+  brA=(p,L)=>{const t=brT(L),N={};for(const v of t.m)if(v!=null)N[v]=(N[v]||0)+.05;const k=Object.keys(N).map(Number);return{t,o:{range:[Math.min(...k),Math.max(...k)],notes:k.map(n=>({n,t:N[n],a:0}))}}},brQ=x=>[...x.q].map(q=>q.k);
+test('brano: la tonalità consigliata toglie le note fuori zona, sposta la base il meno possibile e vale per voci diverse',async()=>{
+  const p=await open(),B=p.w.VoiceLoud.br,v=B.voce(brP()),N=(...a)=>a.map(n=>({n,t:2}));assert.deepEqual([v.lo,v.hi],[41,65]);
+  assert.equal(B.tonalita(N(50,55,60),v),0,'comodo: resta originale');assert.equal(B.tonalita(N(50,55,63),v),0,'due semitoni sotto il limite vanno bene');assert.equal(B.tonalita(N(55,60,67),v),-4);
+  assert.equal(B.tonalita(N(38,45,50),v),4,'troppo bassa: si alza');assert.equal(B.tonalita(N(67,72,76),v),-13,'una voce acuta si canta un\'ottava sotto');
+  const s=B.voce({v:1,sex:'f',R:{bassa:{n:55},alta:{n:72},leggera:{n:81}}});assert.equal(s.hi,78);assert.equal(B.tonalita(N(67,72,76),s),0,'la stessa melodia per un soprano è comoda');assert.equal(B.tonalita(N(43,48,52),s),13);
+  assert.equal(B.voce({v:1,sex:'m',R:{bassa:{n:41}}}),null);
+  for(const[k,o,b]of[[0,0,0],[-4,0,-4],[6,0,6],[-6,0,-6],[7,1,-5],[-12,-1,0],[-13,-1,-1],[-18,-1,-6],[18,1,6]])assert.deepEqual({...B.parti(k)},{o,b},'k '+k);
+  assert.equal(B.nomeK(-1),'Un semitono sotto l\'originale');assert.equal(B.nomeK(-12),'Un\'ottava sotto, nella tonalità originale');assert.equal(B.nomeK(-9),'Un\'ottava sotto, con la base 3 semitoni sopra');done(p)});
+
+test('brano: riconosce acuti, note basse, salti, registro, fiato e distorsione; i ritornelli compaiono una volta sola',async()=>{
+  const p=await open(),B=p.w.VoiceLoud.br,S=[null,1],go=(L,o,k=0)=>B.studia(brA(p,L),brP(o),k).P;
+  let P=go([[55,1],[60,1],[69,1]]);assert.ok(brQ(P[0]).includes('fuori'));assert.match(P[0].q[0].t,/Arriva a La3, 4 semitoni oltre/);assert.ok(Math.abs(P[0].q[0].at-2)<.06,'punto dell\'acuto');
+  assert.ok(brQ(go([[55,1],[60,1],[69,1]],{leggera:{n:72}})[0]).includes('leggera'));assert.ok(brQ(go([[55,1],[63,1],[64,1]],{alta:{n:65,str:62}})[0]).includes('spinta'));
+  assert.ok(brQ(go([[55,1],[62,1],[65,1]])[0]).includes('limite'));assert.ok(brQ(go([[45,1],[38,1]])[0]).includes('sotto'));
+  assert.ok(brQ(go([[50,.5],[59,.5],[57,.5]])[0]).includes('salto'));assert.equal(go([[50,.5],[55,.5],[57,.5]]).length,0,'una quarta non è un salto difficile');
+  assert.ok(!go([[45,.5],[60,.5],[57,.5]]).some(x=>brQ(x).includes('salto')),'oltre l\'ottava è quasi sempre una nota letta male');
+  assert.ok(brQ(go([[55,1],[62,1]],{pas:{n:60,j:4}})[0]).includes('registro'));assert.ok(brQ(go([[55,9]],{fiato:{t:10}})[0]).includes('fiato'));assert.equal(go([[55,5]],{fiato:{t:10}}).length,0);assert.ok(brQ(go([[55,2,1]])[0]).includes('distorta'));
+  // Strofa facile, poi lo stesso ritornello due volte: un solo passaggio, con l'altro punto indicato.
+  const R=[[60,.6],[64,.6],[69,1],[64,.6]];P=go([[50,2],[52,1],S,...R,S,[50,2],S,...R]);assert.equal(P.length,1);assert.equal(P[0].t0,4);assert.deepEqual([...P[0].anche],[10.8]);
+  // Una frase di 20 s si divide nella pausa breve, ma il fiato si misura su quella intera.
+  P=go([[62,9],[null,.25],[64,9]],{fiato:{t:12}});assert.equal(P.length,2);const f=P.flatMap(x=>[...x.q]).filter(q=>q.k==='fiato');assert.equal(f.length,1);assert.match(f[0].t,/18,3 s/);
+  const a=brA(p,[[55,1],[60,1],[69,1]]);assert.ok(!B.studia(a,brP(),null).P.some(x=>brQ(x).includes('fuori')),'nella tonalità consigliata nessuna nota fuori portata');done(p)});
+
+test('brano: esercizi e note da ripetere restano sempre dentro l\'estensione del Voice test',async()=>{
+  const p=await open(),B=p.w.VoiceLoud.br,E=p.w.VoiceLoud.EXS,L=[[40,.5],[50,.5],[59,.5],[62,.5],[69,1],[74,.5]];
+  for(const o of[{},{leggera:{n:72},pas:{n:60,j:3},fiato:{t:4}},{bassa:{n:48},alta:{n:58}},{bassa:{n:55},alta:{n:79}}])for(const k of[-12,-5,0,5,12]){const s=B.studia(brA(p,L),brP(o),k),top=Math.max(s.v.hi,s.v.leg);
+    for(const e of s.E)if(e.k){assert.ok(e.st>=s.v.lo&&e.st+Math.max(...E[e.k][1])<=top,JSON.stringify([o,k,e.key,e.st]))}
+    for(const x of s.P){const m=B.melodia(x,s.v,k);if(m)assert.ok(m.n.length<=8&&m.n.every(n=>n>=s.v.lo&&n<=s.v.hi),JSON.stringify([o,k,m]))}}
+  const g=B.studia(brA(p,[[55,1],[60,1],[67,1]]),brP({},{young:true}),0).E.find(e=>e.key==='gu');assert.equal(g.up,false,'voce in crescita: niente salite');done(p)});
+
+test('brano: da Mi alleno al file, tonalità provata e ricordata, esercizio con le note del passaggio e ritorno allo studio',async()=>{
+  const p=await open({storage:{'vl-voce':JSON.stringify(brP()),'vl-impst':'1'}}),b=p.w.VoiceLoud;let scelto=0;p.click('ar-studio');p.$('rfile').click=()=>scelto++;p.d.querySelector('#m-al [data-act=brano]').click();assert.equal(scelto,1);
+  const n=(m,s)=>voice({...P.pulita,f0:hz(m),secs:s});p.nextFile(cat(silence(.3),n(57,.8),n(62,.8),n(69,1),silence(.8),n(50,1.5)));imp(p,'rfile','canzone <b>.mp3');for(let i=0;i<300&&!p.$('brton');i++)await p.wait(50);
+  const q=s=>p.$('anbr').querySelector(s),k=()=>b.br.k;assert.equal(p.$('anv-bra').getAttribute('aria-selected'),'true');assert.equal(p.$('ansto').checked,false,'canta un altro: non conta nei progressi');
+  const best=k();assert.equal(best,-6);assert.match(p.text('brton'),/Tonalità consigliata.*6 semitoni sotto.*Nell'originale: 1(,1)? s troppo in alto.*imposta −6/s);assert.equal(p.$('brbest').disabled,true);
+  for(let i=0;i<6;i++)q('[data-br="+"]').click();await p.wait(20);assert.equal(k(),0);assert.match(p.text('brton'),/stai provando.*Tonalità originale/s);assert.match(p.text('brp'),/1\. A 0:00.*Arriva a La3, 4 semitoni oltre/s);assert.equal(b.an.rec.ton,0);
+  q('#brp [data-p]').click();await p.wait(60);assert.ok(b.player.playing,'si ascolta il passaggio');assert.equal(p.$('anv-bra').getAttribute('aria-selected'),'true');p.click('brmap');
+  // Notazione cambiata: lo studio si riscrive con la stessa tonalità.
+  p.$('notaz').value='en';p.$('notaz').dispatchEvent(new p.w.Event('change'));assert.match(p.text('brp'),/Arriva a A4/);assert.equal(k(),0);
+  // Le note del passaggio: La2 Re3 La3, abbassate di 4 semitoni per stare nella zona.
+  assert.match(q('.brm').textContent,/F3 A♯3 F4.*4 semitoni più in basso/s);p.mic(silence());p.st.tones.length=0;q('[data-br=mel]').click();await p.wait(1000);assert.equal(b.scr,'act');assert.equal(b.tab,'allena');assert.equal(p.$('anp').hidden,true);assert.equal(b.ex.k,'brano');assert.deepEqual([...b.ex.p.notes].map(x=>x.m),[53,58,65]);assert.ok(Math.abs(p.st.tones[0]-hz(53))<.1,'suona la prima nota');
+  assert.equal(p.$('xsel').value,'brano');assert.equal(p.$('xbr').hidden,false);p.click('xbr');for(let i=0;i<40&&!p.$('brton');i++)await p.wait(50);assert.equal(k(),0,'tonalità ricordata');assert.equal(p.$('xbr').hidden,true);assert.equal(b.ex,null,'esercizio fermato');
+  // Un esercizio mirato, poi uscendo il pulsante sparisce. Nei compiti l'esercizio del passaggio non compare.
+  q('#bre [data-br=es]').click();await p.wait(100);assert.equal(b.ex.k,'scala5');assert.equal(p.$('xbr').hidden,false);p.click('back');await p.wait(80);assert.equal(p.$('xbr').hidden,true);assert.equal(b.ex,null);done(p)});
+
+test('brano: senza Voice test lo chiede, e per un allievo usa la sua voce e non quella del proprietario',async()=>{
+  const p=await open(),n=m=>voice({...P.pulita,f0:hz(m),secs:2}),pronto=async q=>{for(let i=0;i<300&&!q.$('anbr')?.firstChild;i++)await q.wait(50)};p.click('ar-studio');p.d.querySelector('#m-al [data-act=brano]').click();p.nextFile(n(57));imp(p,'rfile','a.mp3');await pronto(p);
+  assert.match(p.text('brno'),/Prima serve il Voice test.*da La2 a La2/s);p.$('anbr').querySelector('[data-br=test]').click();assert.equal(p.w.VoiceLoud.tab,'test');assert.equal(p.$('anp').hidden,true);done(p);
+  const al=JSON.parse(impAL());al.al[0].vt=brP({bassa:{n:55,d:1},alta:{n:79,d:1}},{sex:'f'});const q=await open({storage:{'vl-allievi':JSON.stringify(al),'vl-voce':JSON.stringify(brP())}});q.click('ar-lezioni');q.d.querySelector('[data-al="1"]').click();let c=0;q.$('sbfile').click=()=>c++;q.click('sbr');assert.equal(c,1);
+  q.nextFile(cat(n(69),n(72)));imp(q,'sbfile','b.mp3');await pronto(q);assert.equal(q.w.VoiceLoud.br.s.v.lo,55);assert.equal(q.w.VoiceLoud.br.k,0);assert.equal(impLes(q)[0].al,1);assert.equal(q.w.localStorage.getItem('vl-imp')||'{}','{}');done(q)});
+
+// --- prima e dopo ---
+// Un brano di note tenute: note in MIDI, sc = cents di errore per nota, k semitoni di trasposizione, secs durata di ogni nota.
+const brano=(N,o={})=>cat(silence(.5),...N.flatMap((n,i)=>[voice({...P.pulita,f0:hz(n+(o.k||0)+(o.sc?o.sc[i%o.sc.length]:0)/100),secs:o.secs||.9,seed:i+3}),silence(i%4===3?.7:.12)])),MEL=[48,52,55,53,50,57,55,52,50,48],MALE=[38,-36,30,-40,5,35,-30,40,-34,3],BENE=[4,-5,3,0,-4,5,2,-3,4,-2];
+const pdFine=async p=>{for(let i=0;i<600&&(!p.$('pdw').hidden||!p.$('pdout').innerHTML);i++)await p.wait(50);assert.ok(p.$('pdout').innerHTML,'confronto non pronto: '+p.text('pdwt')+p.text('pdm'))};
+// Nel simulatore la decodifica non guarda il file: gli audio si danno nell'ordine in cui vengono letti (importo i due, poi il confronto li rilegge).
+const pdDue=async(p,a,b)=>{const q=[a,b,a,b];p.nextFile(()=>q.shift());for(const n of['prima.mp3','dopo.mp3']){imp(p,'pdfile',n);await p.wait(60)}p.click('pdgo');await pdFine(p)};
+const esiti=p=>Object.fromEntries(Array.from(p.w.VoiceLoud.pd.res.R.v,v=>[v.k,v.e]));
+
+test('prima e dopo: trova il tratto in comune anche in un pezzo, in un\'altra tonalità e a un\'altra velocità, e riconosce un brano diverso',async()=>{
+  const p=await open(),b=p.w.VoiceLoud.pd,T=(N,secs=.9,k=0)=>{const m=[];for(const n of N){for(let i=0;i<secs*20;i++)m.push(n+k);m.push(null,null,null)}return{dt:.05,m}};
+  let M=await b.allinea(T(MEL),T(MEL));assert.ok(M.same&&M.ok>.95&&M.pa>.95&&M.s===0);
+  const lungo=[60,62,59,61,64,...MEL,45,47,43,46];M=await b.allinea(T(lungo),T(MEL));assert.ok(M.same);assert.ok(Math.abs(M.a[0]-5*1.05)<.5&&Math.abs(M.a[1]-15*1.05)<.5,JSON.stringify(M.a));assert.ok(M.pa<.7&&M.pb>.95);assert.ok(Math.abs(b.mappa(M)(5*1.05+4)-4)<.3);
+  M=await b.allinea(T(MEL),T(MEL,1.2,3));assert.ok(M.same&&Math.round(M.s)===3,'tonalità '+M.s);assert.ok(Math.abs((M.b[1]-M.b[0])/(M.a[1]-M.a[0])-1.35/1.05)<.06);
+  M=await b.allinea(T(MEL),T([60,49,58,47,61,50,46,59,48,56]));assert.ok(!M||!M.same,'brani diversi: '+(M&&M.ok*Math.max(M.pa,M.pb)));assert.equal(await b.allinea(T([48]),T(MEL)),null,'troppo corto');done(p)});
+
+test('prima e dopo: i giudizi seguono le misure, una differenza incerta non è un progresso e il suono non è mai un giudizio',async()=>{
+  const p=await open(),b=p.w.VoiceLoud.pd,t=i=>i*2,X=(c,o={},q={})=>({da:0,o:{range:[48,57],ty:{d:[{p:o.di||0}]},dyn:12,...o},p:{hnr:25,spr:-15,f:{n:8},n:c.map((v,i)=>({a:t(i),t:1.5,n:50+i%5,c:v,s:8})),...q}}),M={s:0,f:.1,sec:20,a:[0,20],b:[0,20],L:Array.from({length:200},(_,i)=>[i,i])},g=(a,c,m=M)=>{const R=b.giudica(a,c,m);return{e:Object.fromEntries(Array.from(R.v,v=>[v.k,v.e])),d:Array.from(R.diff,x=>x[0]).join(),R}};
+  const A=X(MALE),B=X(BENE);let r=g(A,B);assert.deepEqual(r.e,{int:'su',fer:'pari',fia:'pari',vib:'nd'});assert.equal(r.R.cp.length,10);assert.ok(r.R.pt.length&&r.R.pt.every(x=>x.w<x.u));assert.equal(g(B,A).e.int,'giu');assert.deepEqual(g(A,A).e,{int:'pari',fer:'pari',fia:'pari',vib:'nd'});
+  // Tutta la registrazione spostata di 11 o 13 cents non cambia nulla; una nota sola molto diversa non basta; tre note non bastano.
+  assert.equal(g(X(BENE.map(v=>v+11)),X(BENE.map(v=>v-13))).e.int,'pari');assert.equal(g(B,X(BENE.map((v,i)=>i?v:45))).e.int,'pari');assert.equal(g(X(MALE.slice(0,3)),X(BENE.slice(0,3))).e.int,'nd');
+  // Una nota diversa nello stesso punto non si abbina.
+  const C=X(BENE);C.p.n[2].n+=3;assert.equal(g(A,C).R.cp.length,9);
+  r=g(A,X(MALE,{dyn:20,di:40},{hnr:12,spr:-5,f:{n:5}}));assert.deepEqual(r.e,{int:'pari',fer:'pari',fia:'su',vib:'nd'});assert.match(r.d,/Tempo con distorsione,Suono più ruvido,Squillo più forte,Volume più vario/);assert.equal(r.R.mic,true);
+  r=g(A,B,null);assert.equal(r.e.int,'su','anche senza abbinare');assert.equal(r.e.fia,'nd');assert.equal(r.R.pt.length,0);
+  const v=(s)=>({...X(BENE),p:{...X(BENE).p,n:X(BENE).p.n.map(x=>({...x,s:undefined,v:{r:5.5,e:50,d:.1,s}}))}});assert.equal(g(v(.9),v(.2)).e.vib,'su');assert.equal(g(v(.2),v(.9)).e.vib,'giu');assert.match(g(A,v(.2)).d,/Note con vibrato/);done(p)});
+
+test('prima e dopo: da Mi alleno si importano due file, si legge cosa è migliorato, si ascolta, si scambia e si stampa; nulla nei progressi',async()=>{
+  const p=await open({storage:{'vl-impst':'1'}}),b=p.w.VoiceLoud;p.click('ar-studio');p.d.querySelector('#m-al [data-act=pd]').click();await p.wait(30);assert.equal(p.$('pdp').hidden,false);assert.equal(b.scr,'menu');assert.equal(p.$('pdgo').disabled,true);assert.match(p.text('pda'),/Nessuna registrazione/);
+  await pdDue(p,brano(MEL,{sc:MALE}),brano(MEL,{sc:BENE}));assert.equal(p.$('anp').hidden,true,'l\'importazione da qui non apre l\'Analisi');assert.match(p.$('pda').selectedOptions[0].textContent,/^prima\.mp3/);assert.match(p.$('pdb').selectedOptions[0].textContent,/^dopo\.mp3/);
+  assert.equal(esiti(p).int,'su',p.text('pdout'));assert.match(p.text('pdq'),/^Meglio: intonazione/);assert.match(p.text('pdsu'),/Intonazione.*Prima\d+ centsDopo\d cents/);assert.match(p.text('pdgiu'),/Niente è peggiorato/);assert.ok(b.pd.res.R.cp.length>=8);
+  assert.match(p.text('pdpt'),/Do2, Mi2, Sol2, Fa2/);assert.equal(p.$('pddi'),null,'nessun altro cambiamento inventato');const q=p.$('pdpt').querySelectorAll('button');assert.ok(q.length>=2);assert.ok(q[0].dataset.k==='a'&&q[1].dataset.k==='b');const n=p.st.starts.length;q[0].click();await p.wait(30);assert.equal(p.st.starts.at(-1),+q[0].dataset.p);assert.match(q[0].textContent,/Ferma/);q[1].click();await p.wait(30);assert.match(q[0].textContent,/Prima/,'suona una cosa sola');assert.match(q[1].textContent,/Ferma/);q[1].click();assert.match(q[1].textContent,/Dopo/);assert.equal(p.st.starts.length,n+2);
+  assert.equal(p.w.localStorage.getItem('vl-imp')||'{}','{}');assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});
+  let st=0;p.w.print=()=>{st=p.$('pdlim').open&&p.d.documentElement.classList.contains('pdprn')};p.click('pdpr');assert.equal(st,true);p.w.dispatchEvent(new p.w.Event('afterprint'));assert.equal(p.$('pdlim').open,false);
+  // Scambiando il giudizio si rovescia, e non si ricalcola niente: analisi e rapporto sono salvati.
+  p.click('pdsw');assert.equal(p.$('pdout').innerHTML,'');const t0=Date.now();p.click('pdgo');await pdFine(p);assert.ok(Date.now()-t0<1500,'ricalcola');assert.equal(esiti(p).int,'giu');assert.match(p.text('pdq'),/^Peggio: intonazione/);
+  p.$('pdb').value=p.$('pda').value;p.$('pdb').onchange();assert.equal(p.$('pdgo').disabled,true);assert.match(p.text('pdm'),/due volte la stessa/);
+  p.$('pdx').click();await p.wait(50);assert.equal(p.$('pdp').hidden,true);assert.equal(b.pd.res,null);assert.equal(b.scr,'menu','chiudendo si resta nell\'elenco');
+  // Dal Rapporto di una registrazione: è già messa come Dopo. Esc chiude solo questa scheda.
+  p.d.querySelector('#m-al [data-act=prog]').click();await p.wait(30);p.$('recs').querySelector('[data-an]').click();await p.wait(50);p.click('anv-app');const id=String(b.an.rec.id);p.click('rtpd');await p.wait(30);assert.equal(p.$('anp').hidden,true);assert.equal(p.$('pdb').value,id);assert.equal(p.$('pda').value,'');
+  p.d.body.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(p.$('pdp').hidden,true);assert.equal(p.$('histp').hidden,false);done(p)});
+
+test('prima e dopo: brani diversi lo dice e si può forzare; silenzio, file illeggibile e chiusura a metà',async()=>{
+  const p=await open(),b=p.w.VoiceLoud;p.click('ar-studio');b.pd.open();await p.wait(30);await pdDue(p,brano(MEL),brano([60,49,58,47,61,50,46,59,48,56],{secs:.7}));assert.match(p.text('pdalt'),/Non sembrano lo stesso brano/);assert.equal(p.$('pdsu'),null);
+  p.click('pdfo');await pdFine(p);assert.match(p.text('pdout'),/brani sembrano diversi/);assert.ok(p.$('pdsu'));assert.equal(p.$('pdpt'),null);p.$('pdx').click();
+  b.pd.open();await p.wait(30);p.nextFile(silence(3));imp(p,'pdfile','muto.mp3');await p.wait(60);p.$('pdb').value=p.$('pdb').options[2].value;p.$('pdb').onchange();p.click('pdgo');await pdFine(p);assert.match(p.text('pdout'),/registrazione di prima non ho sentito una voce/);
+  const due=()=>{p.$('pda').value=p.$('pda').options[1].value;p.$('pdb').value=p.$('pdb').options[2].value;p.$('pdb').onchange()};
+  p.nextFile(brano(MEL.slice(0,4)));imp(p,'pdfile','nuovo.mp3');await p.wait(60);due();p.st.decodeFails=true;p.click('pdgo');await pdFine(p);assert.match(p.text('pdout'),/non riesce a leggere/);p.st.decodeFails=false;
+  p.click('pdgo');await p.wait(20);assert.equal(p.$('pda').disabled,true);b.go('home');assert.equal(p.$('pdp').hidden,true,'cambiando schermata si ferma');await p.wait(300);assert.equal(b.pd.res,null);assert.equal(p.$('pdout').innerHTML,'');done(p)});
+
+test('prima e dopo in Insegno: solo le registrazioni dell\'allievo scelto, mai nei dati di Aldo, mai durante una lezione',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}}),b=p.w.VoiceLoud,opz=()=>[...p.$('pda').options].slice(1).map(o=>o.textContent.split(' · ')[0]);
+  p.nextFile(impV());imp(p,'file','di aldo.mp3');await p.wait(80);p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();p.click('spd');await p.wait(30);assert.deepEqual(opz(),[]);
+  imp(p,'pdfile','anna uno.mp3');await p.wait(80);assert.deepEqual(opz(),['anna uno.mp3']);assert.equal(p.$('pdp').hidden,false);assert.equal(b.scr,'stu');const l=impLes(p);assert.equal(l.length,1);assert.equal(l[0].al,1);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});
+  b.go('menu');assert.equal(p.$('pdp').hidden,true,'cambiando schermata si chiude');p.d.querySelector('[data-al="2"]').click();b.pd.open();await p.wait(30);assert.deepEqual(opz(),[]);p.$('pdx').click();await p.wait(30);
+  p.mic(impV());p.click('lgo');await p.wait(200);b.pd.open();assert.equal(p.$('pdp').hidden,true);p.click('lend');await p.wait(100);b.setArea('studio');b.pd.open();await p.wait(30);assert.deepEqual(opz(),['di aldo.mp3']);done(p)});
+
 // --- profilo psicologico (dentro VoiceLoud.rt) ---
 test('profilo: voce pulita e ferma calma, ruvida rabbia, nota mossa inquietudine; pezzi da 3-5 secondi',async()=>{
   const p=await open(),V=p.w.VoiceLoud.rt,top=e=>{const v=[...V.soft([0,3,...e])];assert.ok(Math.abs(v.reduce((a,b)=>a+b)-1)<1e-9);return V.TN[v.indexOf(Math.max(...v))][0]};
@@ -1789,6 +1949,44 @@ test('analisi: lettore con play, pausa, stop, indietro e avanti; il grafico scor
 test('riascolto: nella barra in basso la nota è quella del grafico, e nel silenzio non resta quella di prima',async()=>{
   const p=await open({fileMs:60000});p.nextFile(cat(voice({...P.pulita,f0:110,secs:1}),silence(9)));imp(p,'file','a.mp3');await anFine(p);p.click('anclose');p.$('recs').querySelector('[data-a]').click();await p.wait(50);p.click('hbtn');await p.wait(400);assert.equal(p.text('mnn'),'La1');
   p.$('cpb').onclick({clientX:180});await p.wait(300);assert.match(p.text('pbnow'),/silenzio/);assert.equal(p.text('mnn'),'–');done(p)});
+
+// ---------- diario della voce ----------
+const DI0=new Date(2027,0,20,9),diK=n=>{const d=new Date(2027,0,20-n,12);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function diOpen(g,dd={},st={}){const p=await open({storage:{...(g?{'vl-diario':JSON.stringify({v:1,g})}:{}),'vl-days':JSON.stringify(dd),...st}});p.w.VoiceLoud.setClock(()=>DI0);p.w.VoiceLoud.hRender();return p}
+const diTap=(p,q,v)=>p.d.querySelector(`#diq [data-q=${q}][data-v="${v}"]`).click(),diDay=(v,x)=>({v,x,h:0,n:{},dv:0,dt:0,es:0,en:0});
+
+test('diario: le tre domande si salvano al tocco, si cambiano, si tolgono e l\'elenco dice se oggi hai risposto',async()=>{
+  const p=await diOpen(null),own=()=>JSON.parse(p.w.localStorage.getItem('vl-diario'));p.click('ar-studio');assert.match(p.text('mdi'),/tre domande al giorno/);
+  p.d.querySelector('[data-act=diario]').click();assert.equal(p.text('atit'),'Diario della voce');assert.equal(p.text('ditod'),'Oggi, 20/01');assert.equal(p.$('diclr').hidden,true);
+  diTap(p,'f',0);assert.match(p.text('mdi'),/manca ancora/);diTap(p,'r',1);diTap(p,'s',2);assert.deepEqual(own().g,{[diK(0)]:{f:0,r:1,s:2}});assert.match(p.text('mdi'),/hai risposto ✓/);
+  assert.equal(p.d.querySelectorAll('#diq [aria-pressed=true]').length,3);assert.match(p.text('disel'),/^20\/01: voce riposata, voce un po' roca, sonno 7–8 ore\. Lavoro: nessun lavoro/);
+  diTap(p,'r',0);assert.equal(own().g[diK(0)].r,0);assert.match(p.text('diadv'),/Nessun segnale/);diTap(p,'r',3);assert.match(p.text('diadv'),/niente distorsione/);
+  diTap(p,'f',0);diTap(p,'r',3);diTap(p,'s',2);assert.equal(own(),null,'senza risposte non resta nulla');done(p)});
+
+test('diario: accanto alle risposte c\'è il lavoro del giorno; toccare il grafico mostra quel giorno; i file importati non contano',async()=>{
+  const p=await diOpen({[diK(1)]:{f:2,r:1,s:0}},{[diK(1)]:{...diDay(750,190),wu:1}},{'vl-imp':JSON.stringify({5:{k:diK(2),v:100,x:50,dv:0,dt:0,r:null}})});p.w.VoiceLoud.setArea('studio','diario');p.w.VoiceLoud.go('act');
+  const tap=i=>clickAt(p,'cdi',50+(360-54)/14*(i+.5));tap(12);assert.match(p.text('disel'),/^19\/01: voce stanca, voce un po' roca, sonno meno di 5 ore\. Lavoro: voce 12:30, distorta 3:10 · riscaldamento fatto\.$/);
+  tap(11);assert.match(p.text('disel'),/^18\/01: nessuna risposta\. Lavoro: nessun lavoro/);const r=[...p.d.querySelectorAll('#ditab tbody tr')].map(r=>[...r.cells].map(c=>c.textContent));
+  assert.equal(r.length,14);assert.deepEqual(r[1],['19/01','Stanca','Un po\' roca','Meno di 5 ore','12:30','3:10']);done(p)});
+
+test('diario: il confronto col giorno prima vuole abbastanza giorni e solo risposte date prima di cantare',async()=>{
+  const g={},dd={};for(let i=1;i<=8;i++){g[diK(i)]={r:i<=4?1:0};dd[diK(i+1)]=diDay(900,i<=4?400:20)}
+  let p=await diOpen(g,dd);p.w.VoiceLoud.setArea('studio','diario');p.w.VoiceLoud.go('act');assert.match(p.text('dilink'),/roca 4 volte su 4; dopo gli altri giorni 0 su 4\. .*non la prova di una causa/);done(p);
+  g[diK(1)].p=1;p=await diOpen(g,dd);p.w.VoiceLoud.setArea('studio','diario');p.w.VoiceLoud.go('act');assert.match(p.text('dilink'),/^Quando avrai almeno 4 risposte .*\(ora 3\)/);
+  p.w.VoiceLoud.days[diK(0)]=diDay(61,0);diTap(p,'s',1);assert.equal(p.w.VoiceLoud.di.log[diK(0)].p,undefined,'il sonno non dipende dal canto');diTap(p,'r',1);assert.equal(p.w.VoiceLoud.di.log[diK(0)].p,1);assert.match(p.text('disel'),/dopo aver cantato/);done(p)});
+
+test('diario: voce roca da più di tre settimane indica il medico; una risposta Pulita o un lungo buco ricominciano il conto',async()=>{
+  const run=(n,f=()=>1)=>{const g={};for(let i=0;i<=n;i+=2){const r=f(i);if(r!=null)g[diK(i)]={r}}return g};
+  for(const[g,si]of[[run(22),true],[run(20),false],[run(30,i=>i===10?0:1),false],[run(30,i=>i>6&&i<14?null:1),false]]){const p=await diOpen(g);assert.equal(/medico/.test(p.w.VoiceLoud.di.advice()),si,p.w.VoiceLoud.di.streak()+' giorni');done(p)}});
+
+test('diario: solo di chi lo scrive, mai in Insegno né nella scheda dell\'allievo; sta nella copia di sicurezza e si cancella con conferma',async()=>{
+  const al=JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1}],les:[]}),p=await diOpen({[diK(0)]:{f:1,r:2,s:1}},{},{'vl-allievi':al,'vl-tab-lez':'diario'}),V=p.w.VoiceLoud,own=()=>p.w.localStorage.getItem('vl-diario');const o0=own();
+  p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();V.setTab('diario',true);assert.notEqual(V.tab,'diario','in Insegno non si apre');diTap(p,'r',0);assert.equal(own(),o0);assert.equal(p.w.localStorage.getItem('vl-allievi'),al);
+  assert.equal((await V.backup.make()).ls['vl-diario'],o0);V.setArea('studio','diario');V.go('act');p.click('diclr');assert.equal(own(),o0,'serve la conferma');p.click('diclr');assert.equal(own(),null);assert.equal(p.$('diclr').hidden,true);done(p)});
+
+test('diario: dati rovinati non bloccano l\'app e dopo mezzanotte si risponde per il giorno nuovo',async()=>{
+  const p=await diOpen({[diK(1)]:{f:9,r:1},ieri:{f:1},[diK(2)]:null}),V=p.w.VoiceLoud;assert.deepEqual(JSON.parse(JSON.stringify(V.di.log)),{[diK(1)]:{r:1}});
+  V.setArea('studio','diario');V.go('act');diTap(p,'f',1);V.setClock(()=>new Date(2027,0,21,0,5));diTap(p,'f',2);assert.equal(V.di.log[diK(0)].f,1);assert.equal(V.di.log[diK(-1)].f,2);assert.equal(p.text('ditod'),'Oggi, 21/01');done(p)});
 
 // --- Mappa della voce ---
 const mpC=(ns,bs,t,f=0)=>Object.fromEntries(ns.flatMap(n=>bs.map(b=>[n+','+b,[t,f]]))),seqN=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);

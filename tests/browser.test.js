@@ -291,7 +291,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano','mappa'];
+  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano','diario','mappa'];
   assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t)),CANTA,'viste di Canta');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
@@ -388,6 +388,22 @@ test('respiro: su telefono e computer il disegno, il conto e Interrompi stanno i
     const top=await pg.evaluate(()=>document.getElementById('dock').getBoundingClientRect().top);for(const id of ['rsv','rsct','rsstop']){const b=await pg.locator('#'+id).boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=top,w+': #'+id+' '+JSON.stringify(b)+' barra a '+top)}
     assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w);await pg.screenshot({path:path.join(ROOT,'test-results',`respiro-${w}.png`)});await pg.click('#rsstop');assert.equal(await pg.isVisible('#rsres'),true);assert.deepEqual(errs,[]);await ctx.close()}});
 
+test('diario: su telefono e computer si risponde col dito, il grafico si disegna e si tocca un giorno, senza sbordare',async()=>{
+  for(const [w,h,m] of [[360,740,true],[1366,768,false]]){const {pg,ctx,errs}=await page(w,h,m);
+    await pg.evaluate(()=>{const k=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},g={},y={};
+      for(let i=1;i<14;i++){if(i%5)g[k(i)]={f:i%4,r:i%3,s:(i+1)%4};if(i%4)y[k(i)]={v:300+i*90,x:i%2?400:40,h:0,n:{},dv:0,dt:0,es:0,en:0}}localStorage.setItem('vl-diario',JSON.stringify({v:1,g}));localStorage.setItem('vl-days',JSON.stringify(y))});
+    await pg.reload();await tab(pg,'diario');for(const[q,v]of[['f',1],['r',1],['s',2]])await pg.click(`#diq [data-q=${q}][data-v="${v}"]`);assert.match(await pg.textContent('#diadv'),/lascia stare la distorsione/);
+    await pg.locator('#cdi').scrollIntoViewIfNeeded();await pg.waitForTimeout(150);const b=await pg.locator('#cdi').boundingBox(),t0=await pg.textContent('#disel');assert.ok(await blank(pg,'cdi')>5000,'grafico disegnato');
+    await pg.locator('#cdi').click({position:{x:50+(b.width-54)/14*10.5,y:60}});assert.notEqual(await pg.textContent('#disel'),t0);assert.match(await pg.textContent('#disel'),/Lavoro: voce \d/);
+    await pg.click('#disec details summary');assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w,w+': sborda');
+    assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('#disec button')].every(e=>e.scrollWidth<=e.clientWidth&&e.getBoundingClientRect().height>=44)),'pulsanti leggibili');
+    await pg.evaluate(()=>window.scrollTo(0,0));await pg.screenshot({path:path.join(ROOT,'test-results',`diario-${w}.png`),fullPage:true});assert.deepEqual(errs,[]);await ctx.close()}});
+
+test('copia di sicurezza: dopo il ripristino la pagina si ricarica e lo storico dei giorni resta',async()=>{
+  const {pg,ctx,errs}=await page(360,740,true),d={v:600,x:120,h:0,n:{57:30},dv:300,dt:30,es:0,en:0};
+  await pg.evaluate(d=>window.VoiceLoud.backup.restore({app:'voiceloud',v:1,ls:{'vl-days':JSON.stringify({'2026-12-10':d}),'vl-diario':JSON.stringify({v:1,g:{'2026-12-10':{f:1}}})},recs:[]}),d);
+  await pg.reload();assert.equal(await pg.evaluate(()=>window.VoiceLoud.days['2026-12-10']?.v),600);assert.equal(await pg.evaluate(()=>window.VoiceLoud.di.log['2026-12-10']?.f),1);assert.deepEqual(errs,[]);await ctx.close()});
+
 // --- importazione di audio e video ---
 // File veri fatti con ffmpeg dalla voce sintetica (La2, 4 s): tests/media. Le impronte sono dell'audio estratto da ffmpeg con "-c copy -f adts".
 const DATA=path.join(__dirname,'media'),ADTS={'video-telefono.mp4':'6cba148928377e2e72379619832e51e40f69c1629f57b09e4d98adfb1a4aae86','video-iphone.mov':'d5bcbae7c1e147144187746b31cfcb2d65bde095c2da8eb8938fb12b59704965'};
@@ -449,7 +465,8 @@ test('analisi completa: su telefono e computer si legge senza sbordare, resta sa
     await giusta('app');await pg.waitForSelector('#rtq',{timeout:20000});await pg.evaluate(()=>document.querySelectorAll('#anrt details').forEach(d=>d.open=true));await giusta('app');await pg.waitForTimeout(300);for(const id of['rtmap','rtsp'])assert.ok(await blank(pg,id)>500,'vuoto '+id);
     assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('.rtt')].map(e=>e.scrollWidth-e.clientWidth)),[0,0],'tabelle intere');
     await pg.evaluate(()=>{window.print=()=>{}});await pg.click('#rtpr');await pg.emulateMedia({media:'print'});assert.deepEqual(await pg.evaluate(()=>['anpl','anv-app','rtpr','rtq'].map(i=>!!document.getElementById(i).offsetParent)),[false,false,false,true]);await pg.emulateMedia({media:'screen'});await pg.evaluate(()=>window.dispatchEvent(new Event('afterprint')));await giusta('rie');
-    assert.equal(await pg.isVisible('#dock'),false,'un solo gruppo di comandi');await pg.click('#cutb');await giusta('rie');assert.ok(await pg.isVisible('#cutx'));await pg.click('#cutn');
+    await giusta('bra');assert.ok(await pg.isVisible('#brno'),'senza Voice test lo chiede');
+    await pg.click('#anv-rie');assert.equal(await pg.isVisible('#dock'),false,'un solo gruppo di comandi');await pg.click('#cutb');await giusta('rie');assert.ok(await pg.isVisible('#cutx'));await pg.click('#cutn');
     for(const id of['anplay','anstop','anbk','anfw'])assert.ok(await pg.evaluate(id=>{const b=document.getElementById(id).getBoundingClientRect();return b.top>0&&b.bottom<=innerHeight},id),'lettore sempre a schermo: '+id);
     await pg.click('#anout [data-g=d] [data-k=dist] button');await pg.waitForFunction(()=>!document.getElementById('pb').hidden&&window.VoiceLoud.player.playing);assert.ok(await pg.isVisible('#anbig'));
     await pg.reload();await storico(pg);await pg.click('#recs [data-an]');await pg.waitForSelector('#anbig',{timeout:700});await pg.click('#anv-spe');await pg.waitForTimeout(300);assert.ok(await blank(pg,'ansp')>500,'spettrogramma riletto dall\'archivio');await pg.click('#anv-app');await pg.waitForSelector('#rtq',{timeout:700});assert.deepEqual(errs,[]);await ctx.close()}))});
@@ -462,6 +479,28 @@ test('piano: su telefono e computer si legge senza sbordare, i testi non si sovr
       for(const e of document.querySelectorAll('#pnout *'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push('sborda: '+e.textContent.slice(0,40));return{bad,w:document.documentElement.scrollWidth,small:[...document.querySelectorAll('#pnsec button,#pnsec summary')].filter(e=>e.offsetParent&&R(e).height<44).length}});
     assert.deepEqual(z.bad,[]);assert.ok(z.w<=w,'larghezza '+z.w);assert.equal(z.small,0);
     await pg.evaluate(()=>{window.print=()=>{}});await pg.click('#pnpr');await pg.emulateMedia({media:'print'});assert.deepEqual(await pg.evaluate(()=>['dock','pnsend','pnty'].map(i=>!!document.getElementById(i).offsetParent)),[false,false,true]);await pg.emulateMedia({media:'screen'});assert.deepEqual(errs,[]);await ctx.close()}});
+
+test('brano: su telefono e computer lo studio si legge senza sbordare, il grafico si disegna e si riapre dall\'archivio',async()=>{
+  const n=(m,secs)=>voice({...P.pulita,f0:440*2**((m-69)/12),secs}),parts=[n(57,.8),n(62,.8),n(69,1),new Float32Array(38400),n(50,1.5),n(59,1)],x=new Float32Array(parts.reduce((a,p)=>a+p.length,0));let i=0;for(const p of parts){x.set(p,i);i+=p.length}fs.writeFileSync(path.join(tmp,'canzone.wav'),wav(x));
+  await Promise.all([[360,780,true],[1280,800,false]].map(async([w,h,mob])=>{const {pg,ctx,errs}=await page(w,h,mob);await pg.evaluate(()=>localStorage.setItem('vl-voce',JSON.stringify({v:1,sex:'m',old:[],R:{bassa:{n:41,d:1},alta:{n:65,d:1},leggera:{n:70,d:1}}})));await pg.reload();
+    await pg.click('#ar-studio');const[fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('#m-al [data-act=brano]')]);await fc.setFiles(path.join(tmp,'canzone.wav'));await pg.waitForSelector('#brton b',{timeout:20000});
+    await pg.click('#anbr [data-br="+"]');await pg.evaluate(()=>window.VoiceLoud.br.prova(0));await pg.waitForSelector('#brp li');await pg.evaluate(()=>document.querySelectorAll('#anbr details').forEach(d=>d.open=true));await pg.waitForTimeout(300);assert.ok(await blank(pg,'brmap')>500,'grafico vuoto');
+    assert.deepEqual(await pg.evaluate(()=>{const p=document.getElementById('anp');return{sw:p.scrollWidth-p.clientWidth,out:[...p.querySelectorAll('*')].filter(e=>e.offsetParent&&e.getBoundingClientRect().right>innerWidth+1).length,low:[...p.querySelectorAll('button')].filter(b=>b.offsetParent&&b.offsetHeight<44).length}}),{sw:0,out:0,low:0});
+    await pg.click('#brp [data-br=mel]');await pg.waitForFunction(()=>window.VoiceLoud.ex&&window.VoiceLoud.ex.k==='brano');assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth)<=w);await pg.click('#xbr');await pg.waitForSelector('#brton b',{timeout:3000});
+    await pg.reload();await storico(pg);await pg.click('#recs [data-an]');await pg.waitForSelector('#anbig',{timeout:3000});await pg.click('#anv-bra');assert.match(await pg.textContent('#brton'),/Tonalità originale/,'la tonalità scelta resta');assert.deepEqual(errs,[]);await ctx.close()}))});
+
+test('prima e dopo: su telefono e computer si legge senza sbordare, usa solo il tratto in comune, si stampa da solo e Indietro lo chiude',async()=>{
+  const hz=m=>440*2**((m-69)/12),brano=(N,sc,amp)=>{const A=[new Float32Array(24000)];N.forEach((n,i)=>A.push(voice({...P.pulita,amp,f0:hz(n+sc[i%sc.length]/100),secs:.9,seed:i+3}),new Float32Array(i%4===3?33600:5760)));const x=new Float32Array(A.reduce((a,p)=>a+p.length,0));let i=0;for(const a of A){x.set(a,i);i+=a.length}return wav(x)},M=[48,52,55,53,50,57,55,52,50,48];
+  const f=[path.join(tmp,'ritornello di ottobre, provato in salotto con il telefono.wav'),path.join(tmp,'brano intero.wav')];fs.writeFileSync(f[0],brano(M,[38,-36,30,-40,5,35,-30,40,-34,3],.3));fs.writeFileSync(f[1],brano([60,62,59,61,64,...M],[4,-5,3,0,-4],.2));
+  await Promise.all([[360,780,true],[1280,800,false]].map(async([w,h,mob])=>{const {pg,ctx,errs}=await page(w,h,mob);await porta(pg,'studio');await pg.click('#m-al [data-act=pd]');
+    for(const i of[0,1]){await pg.setInputFiles('#pdfile',f[i]);await pg.waitForFunction(i=>document.getElementById(i?'pdb':'pda').value&&/Importato/.test(document.getElementById('pdm').textContent),i,{timeout:10000})}
+    await pg.click('#pdgo');await pg.waitForSelector('#pdq',{timeout:40000});await pg.evaluate(()=>document.getElementById('pdlim').open=true);
+    assert.match(await pg.textContent('#pdq'),/Meglio: .*solo il tratto che hanno in comune/);assert.match(await pg.textContent('#pdsu'),/Intonazione/);const a=await pg.evaluate(()=>{const X=window.VoiceLoud.pd.res;return[X.A.da,X.B.da,X.R.cp.length]});assert.equal(a[0],0);assert.ok(Math.abs(a[1]-5.8)<1,'inizio del tratto '+a[1]);assert.ok(a[2]>=8);assert.equal(await pg.locator('#pddi').count(),0,'una nota fuori dal tratto in comune non conta');
+    const o=await pg.evaluate(()=>{const p=document.getElementById('pdp');return{sw:p.scrollWidth-p.clientWidth,out:[...p.querySelectorAll('*')].filter(e=>e.offsetParent&&e.tagName!=='OPTION'&&e.getBoundingClientRect().right>innerWidth+1).length,low:[...p.querySelectorAll('button,select,summary,.file')].filter(b=>b.offsetParent&&b.offsetHeight<44).length,dock:!!document.getElementById('dock').offsetParent}});assert.deepEqual(o,{sw:0,out:0,low:0,dock:false});
+    await pg.addStyleTag({content:'.shot #pdp{position:absolute;bottom:auto}'});await pg.evaluate(()=>document.documentElement.classList.add('shot'));await pg.locator('#pdp').screenshot({path:path.join(ROOT,'test-results',`prima-dopo-${w}.png`)});await pg.evaluate(()=>document.documentElement.classList.remove('shot'));
+    await pg.click('#pdpt button');await pg.waitForFunction(()=>/Ferma/.test(document.querySelector('#pdpt button').textContent));
+    await pg.evaluate(()=>{window.print=()=>{}});await pg.click('#pdpr');await pg.emulateMedia({media:'print'});assert.deepEqual(await pg.evaluate(()=>['pdgo','pdpr','menu','pdq'].map(i=>document.getElementById(i).getClientRects().length>0)),[false,false,false,true]);await pg.emulateMedia({media:'screen'});await pg.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+    await pg.goBack();await pg.waitForFunction(()=>document.getElementById('pdp').hidden);assert.equal(await scr(pg),'menu','Indietro chiude la scheda e basta');assert.deepEqual(errs,[]);await ctx.close()}))});
 
 test('mappa: su telefono e computer sta nello schermo, si tocca una nota e il microfono la riempie',async()=>{
   const c=(a,b,f)=>{const o={};for(let n=a;n<=b;n++)for(let v=f(n)[0];v<=f(n)[1];v++)o[n+','+v]=[n%5?1.2:.8,f(n)[2]&&v>f(n)[1]-3?1:0];return o},k={'2026-11':{c:c(47,61,n=>[-15+Math.round(Math.abs(n-53)/3),-6-Math.round(Math.abs(n-56)/3)])},'2027-01':{c:c(44,65,n=>[-17+Math.round(Math.abs(n-53)/3),n>61?-5:-5-Math.round(Math.max(0,57-n)/3),n>61])}};
