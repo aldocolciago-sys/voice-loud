@@ -1646,6 +1646,62 @@ test('rapporto: silenzio, scheda chiusa a metà, altre viste durante il calcolo 
   p.nextFile(voice({...P.pulita,secs:4}));imp(p,'rfile','b.mp3');await p.wait(50);await anFine(p);p.click('anclose');await p.wait(400);assert.equal(b.an.res,null);assert.equal(p.$('anout').innerHTML,'');p.click('hclose');
   b.go('home');p.click('ar-lezioni');assert.equal(p.$('m-al').hidden,true);p.d.querySelector('[data-al="1"]').click();p.nextFile(voice({...P.pulita,secs:3}));imp(p,'sfile','c.mp3');await p.wait(200);p.d.querySelector('#limp [data-an]').click();await anFine(p);p.click('anv-app');await rtFine(p);assert.equal(p.$('ansto'),null);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});done(p)});
 
+// --- prima e dopo ---
+// Un brano di note tenute: note in MIDI, sc = cents di errore per nota, k semitoni di trasposizione, secs durata di ogni nota.
+const brano=(N,o={})=>cat(silence(.5),...N.flatMap((n,i)=>[voice({...P.pulita,f0:hz(n+(o.k||0)+(o.sc?o.sc[i%o.sc.length]:0)/100),secs:o.secs||.9,seed:i+3}),silence(i%4===3?.7:.12)])),MEL=[48,52,55,53,50,57,55,52,50,48],MALE=[38,-36,30,-40,5,35,-30,40,-34,3],BENE=[4,-5,3,0,-4,5,2,-3,4,-2];
+const pdFine=async p=>{for(let i=0;i<600&&(!p.$('pdw').hidden||!p.$('pdout').innerHTML);i++)await p.wait(50);assert.ok(p.$('pdout').innerHTML,'confronto non pronto: '+p.text('pdwt')+p.text('pdm'))};
+// Nel simulatore la decodifica non guarda il file: gli audio si danno nell'ordine in cui vengono letti (importo i due, poi il confronto li rilegge).
+const pdDue=async(p,a,b)=>{const q=[a,b,a,b];p.nextFile(()=>q.shift());for(const n of['prima.mp3','dopo.mp3']){imp(p,'pdfile',n);await p.wait(60)}p.click('pdgo');await pdFine(p)};
+const esiti=p=>Object.fromEntries(Array.from(p.w.VoiceLoud.pd.res.R.v,v=>[v.k,v.e]));
+
+test('prima e dopo: trova il tratto in comune anche in un pezzo, in un\'altra tonalità e a un\'altra velocità, e riconosce un brano diverso',async()=>{
+  const p=await open(),b=p.w.VoiceLoud.pd,T=(N,secs=.9,k=0)=>{const m=[];for(const n of N){for(let i=0;i<secs*20;i++)m.push(n+k);m.push(null,null,null)}return{dt:.05,m}};
+  let M=await b.allinea(T(MEL),T(MEL));assert.ok(M.same&&M.ok>.95&&M.pa>.95&&M.s===0);
+  const lungo=[60,62,59,61,64,...MEL,45,47,43,46];M=await b.allinea(T(lungo),T(MEL));assert.ok(M.same);assert.ok(Math.abs(M.a[0]-5*1.05)<.5&&Math.abs(M.a[1]-15*1.05)<.5,JSON.stringify(M.a));assert.ok(M.pa<.7&&M.pb>.95);assert.ok(Math.abs(b.mappa(M)(5*1.05+4)-4)<.3);
+  M=await b.allinea(T(MEL),T(MEL,1.2,3));assert.ok(M.same&&Math.round(M.s)===3,'tonalità '+M.s);assert.ok(Math.abs((M.b[1]-M.b[0])/(M.a[1]-M.a[0])-1.35/1.05)<.06);
+  M=await b.allinea(T(MEL),T([60,49,58,47,61,50,46,59,48,56]));assert.ok(!M||!M.same,'brani diversi: '+(M&&M.ok*Math.max(M.pa,M.pb)));assert.equal(await b.allinea(T([48]),T(MEL)),null,'troppo corto');done(p)});
+
+test('prima e dopo: i giudizi seguono le misure, una differenza incerta non è un progresso e il suono non è mai un giudizio',async()=>{
+  const p=await open(),b=p.w.VoiceLoud.pd,t=i=>i*2,X=(c,o={},q={})=>({da:0,o:{range:[48,57],ty:{d:[{p:o.di||0}]},dyn:12,...o},p:{hnr:25,spr:-15,f:{n:8},n:c.map((v,i)=>({a:t(i),t:1.5,n:50+i%5,c:v,s:8})),...q}}),M={s:0,f:.1,sec:20,a:[0,20],b:[0,20],L:Array.from({length:200},(_,i)=>[i,i])},g=(a,c,m=M)=>{const R=b.giudica(a,c,m);return{e:Object.fromEntries(Array.from(R.v,v=>[v.k,v.e])),d:Array.from(R.diff,x=>x[0]).join(),R}};
+  const A=X(MALE),B=X(BENE);let r=g(A,B);assert.deepEqual(r.e,{int:'su',fer:'pari',fia:'pari',vib:'nd'});assert.equal(r.R.cp.length,10);assert.ok(r.R.pt.length&&r.R.pt.every(x=>x.w<x.u));assert.equal(g(B,A).e.int,'giu');assert.deepEqual(g(A,A).e,{int:'pari',fer:'pari',fia:'pari',vib:'nd'});
+  // Tutta la registrazione spostata di 11 o 13 cents non cambia nulla; una nota sola molto diversa non basta; tre note non bastano.
+  assert.equal(g(X(BENE.map(v=>v+11)),X(BENE.map(v=>v-13))).e.int,'pari');assert.equal(g(B,X(BENE.map((v,i)=>i?v:45))).e.int,'pari');assert.equal(g(X(MALE.slice(0,3)),X(BENE.slice(0,3))).e.int,'nd');
+  // Una nota diversa nello stesso punto non si abbina.
+  const C=X(BENE);C.p.n[2].n+=3;assert.equal(g(A,C).R.cp.length,9);
+  r=g(A,X(MALE,{dyn:20,di:40},{hnr:12,spr:-5,f:{n:5}}));assert.deepEqual(r.e,{int:'pari',fer:'pari',fia:'su',vib:'nd'});assert.match(r.d,/Tempo con distorsione,Suono più ruvido,Squillo più forte,Volume più vario/);assert.equal(r.R.mic,true);
+  r=g(A,B,null);assert.equal(r.e.int,'su','anche senza abbinare');assert.equal(r.e.fia,'nd');assert.equal(r.R.pt.length,0);
+  const v=(s)=>({...X(BENE),p:{...X(BENE).p,n:X(BENE).p.n.map(x=>({...x,s:undefined,v:{r:5.5,e:50,d:.1,s}}))}});assert.equal(g(v(.9),v(.2)).e.vib,'su');assert.equal(g(v(.2),v(.9)).e.vib,'giu');assert.match(g(A,v(.2)).d,/Note con vibrato/);done(p)});
+
+test('prima e dopo: da Mi alleno si importano due file, si legge cosa è migliorato, si ascolta, si scambia e si stampa; nulla nei progressi',async()=>{
+  const p=await open({storage:{'vl-impst':'1'}}),b=p.w.VoiceLoud;p.click('ar-studio');p.d.querySelector('#m-al [data-act=pd]').click();await p.wait(30);assert.equal(p.$('pdp').hidden,false);assert.equal(b.scr,'menu');assert.equal(p.$('pdgo').disabled,true);assert.match(p.text('pda'),/Nessuna registrazione/);
+  await pdDue(p,brano(MEL,{sc:MALE}),brano(MEL,{sc:BENE}));assert.equal(p.$('anp').hidden,true,'l\'importazione da qui non apre l\'Analisi');assert.match(p.$('pda').selectedOptions[0].textContent,/^prima\.mp3/);assert.match(p.$('pdb').selectedOptions[0].textContent,/^dopo\.mp3/);
+  assert.equal(esiti(p).int,'su',p.text('pdout'));assert.match(p.text('pdq'),/^Meglio: intonazione/);assert.match(p.text('pdsu'),/Intonazione.*Prima\d+ centsDopo\d cents/);assert.match(p.text('pdgiu'),/Niente è peggiorato/);assert.ok(b.pd.res.R.cp.length>=8);
+  assert.match(p.text('pdpt'),/Do2, Mi2, Sol2, Fa2/);assert.equal(p.$('pddi'),null,'nessun altro cambiamento inventato');const q=p.$('pdpt').querySelectorAll('button');assert.ok(q.length>=2);assert.ok(q[0].dataset.k==='a'&&q[1].dataset.k==='b');const n=p.st.starts.length;q[0].click();await p.wait(30);assert.equal(p.st.starts.at(-1),+q[0].dataset.p);assert.match(q[0].textContent,/Ferma/);q[1].click();await p.wait(30);assert.match(q[0].textContent,/Prima/,'suona una cosa sola');assert.match(q[1].textContent,/Ferma/);q[1].click();assert.match(q[1].textContent,/Dopo/);assert.equal(p.st.starts.length,n+2);
+  assert.equal(p.w.localStorage.getItem('vl-imp')||'{}','{}');assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});
+  let st=0;p.w.print=()=>{st=p.$('pdlim').open&&p.d.documentElement.classList.contains('pdprn')};p.click('pdpr');assert.equal(st,true);p.w.dispatchEvent(new p.w.Event('afterprint'));assert.equal(p.$('pdlim').open,false);
+  // Scambiando il giudizio si rovescia, e non si ricalcola niente: analisi e rapporto sono salvati.
+  p.click('pdsw');assert.equal(p.$('pdout').innerHTML,'');const t0=Date.now();p.click('pdgo');await pdFine(p);assert.ok(Date.now()-t0<1500,'ricalcola');assert.equal(esiti(p).int,'giu');assert.match(p.text('pdq'),/^Peggio: intonazione/);
+  p.$('pdb').value=p.$('pda').value;p.$('pdb').onchange();assert.equal(p.$('pdgo').disabled,true);assert.match(p.text('pdm'),/due volte la stessa/);
+  p.$('pdx').click();await p.wait(50);assert.equal(p.$('pdp').hidden,true);assert.equal(b.pd.res,null);assert.equal(b.scr,'menu','chiudendo si resta nell\'elenco');
+  // Dal Rapporto di una registrazione: è già messa come Dopo. Esc chiude solo questa scheda.
+  p.d.querySelector('#m-al [data-act=prog]').click();await p.wait(30);p.$('recs').querySelector('[data-an]').click();await p.wait(50);p.click('anv-app');const id=String(b.an.rec.id);p.click('rtpd');await p.wait(30);assert.equal(p.$('anp').hidden,true);assert.equal(p.$('pdb').value,id);assert.equal(p.$('pda').value,'');
+  p.d.body.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(p.$('pdp').hidden,true);assert.equal(p.$('histp').hidden,false);done(p)});
+
+test('prima e dopo: brani diversi lo dice e si può forzare; silenzio, file illeggibile e chiusura a metà',async()=>{
+  const p=await open(),b=p.w.VoiceLoud;p.click('ar-studio');b.pd.open();await p.wait(30);await pdDue(p,brano(MEL),brano([60,49,58,47,61,50,46,59,48,56],{secs:.7}));assert.match(p.text('pdalt'),/Non sembrano lo stesso brano/);assert.equal(p.$('pdsu'),null);
+  p.click('pdfo');await pdFine(p);assert.match(p.text('pdout'),/brani sembrano diversi/);assert.ok(p.$('pdsu'));assert.equal(p.$('pdpt'),null);p.$('pdx').click();
+  b.pd.open();await p.wait(30);p.nextFile(silence(3));imp(p,'pdfile','muto.mp3');await p.wait(60);p.$('pdb').value=p.$('pdb').options[2].value;p.$('pdb').onchange();p.click('pdgo');await pdFine(p);assert.match(p.text('pdout'),/registrazione di prima non ho sentito una voce/);
+  const due=()=>{p.$('pda').value=p.$('pda').options[1].value;p.$('pdb').value=p.$('pdb').options[2].value;p.$('pdb').onchange()};
+  p.nextFile(brano(MEL.slice(0,4)));imp(p,'pdfile','nuovo.mp3');await p.wait(60);due();p.st.decodeFails=true;p.click('pdgo');await pdFine(p);assert.match(p.text('pdout'),/non riesce a leggere/);p.st.decodeFails=false;
+  p.click('pdgo');await p.wait(20);assert.equal(p.$('pda').disabled,true);b.go('home');assert.equal(p.$('pdp').hidden,true,'cambiando schermata si ferma');await p.wait(300);assert.equal(b.pd.res,null);assert.equal(p.$('pdout').innerHTML,'');done(p)});
+
+test('prima e dopo in Insegno: solo le registrazioni dell\'allievo scelto, mai nei dati di Aldo, mai durante una lezione',async()=>{
+  const p=await open({storage:{'vl-allievi':impAL()}}),b=p.w.VoiceLoud,opz=()=>[...p.$('pda').options].slice(1).map(o=>o.textContent.split(' · ')[0]);
+  p.nextFile(impV());imp(p,'file','di aldo.mp3');await p.wait(80);p.click('ar-lezioni');p.d.querySelector('[data-al="1"]').click();p.click('spd');await p.wait(30);assert.deepEqual(opz(),[]);
+  imp(p,'pdfile','anna uno.mp3');await p.wait(80);assert.deepEqual(opz(),['anna uno.mp3']);assert.equal(p.$('pdp').hidden,false);assert.equal(b.scr,'stu');const l=impLes(p);assert.equal(l.length,1);assert.equal(l[0].al,1);assert.deepEqual(JSON.parse(p.w.localStorage.getItem('vl-days')||'{}'),{});
+  b.go('menu');assert.equal(p.$('pdp').hidden,true,'cambiando schermata si chiude');p.d.querySelector('[data-al="2"]').click();b.pd.open();await p.wait(30);assert.deepEqual(opz(),[]);p.$('pdx').click();await p.wait(30);
+  p.mic(impV());p.click('lgo');await p.wait(200);b.pd.open();assert.equal(p.$('pdp').hidden,true);p.click('lend');await p.wait(100);b.setArea('studio');b.pd.open();await p.wait(30);assert.deepEqual(opz(),['di aldo.mp3']);done(p)});
+
 // --- profilo psicologico (dentro VoiceLoud.rt) ---
 test('profilo: voce pulita e ferma calma, ruvida rabbia, nota mossa inquietudine; pezzi da 3-5 secondi',async()=>{
   const p=await open(),V=p.w.VoiceLoud.rt,top=e=>{const v=[...V.soft([0,3,...e])];assert.ok(Math.abs(v.reduce((a,b)=>a+b)-1)<1e-9);return V.TN[v.indexOf(Math.max(...v))][0]};
