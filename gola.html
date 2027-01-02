@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Le immagini della fotocamera restano qui: questa pagina può parlare solo con il sito dell'app. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
+<title>Gola in realtà aumentata</title>
+<style>
+:root{--ink:#eaf6f8;--cy:#5fe3ee;--co:#ff8f78;--gr:#7df0b0;--bg:#05090c}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+#st{position:fixed;inset:0;overflow:hidden;touch-action:manipulation}#gl,#ln{position:absolute;inset:0;width:100%;height:100%}#ln{pointer-events:none}
+#ln path{fill:none;stroke:#fff;stroke-opacity:.75;stroke-width:1.5}video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
+.tg{position:absolute;right:10px;padding:3px 10px;border-radius:99px;background:#05090ccc;font-size:14px;font-weight:600;white-space:nowrap;transform:translateY(-50%);pointer-events:none}
+.tg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#top{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+#top p{margin:0;padding:7px 12px;border-radius:12px;background:#05090ccc;font-size:15px;max-width:min(100%,520px)}#top p:empty{display:none}#msg{font-weight:600}
+#bot{position:absolute;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#05090c00,#05090ce6 30%)}
+#bot div{display:flex;gap:8px;flex-wrap:wrap}#bot p{margin:8px 2px 0;font-size:13px;color:#c2d3d8}
+button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #4a6068;background:#0d171ce6;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#04252a}
+button:focus-visible{outline:3px solid var(--gr);outline-offset:2px}[hidden]{display:none!important}
+#lensb{position:absolute;border-radius:50%;border:2px solid #5fe3ee99;pointer-events:none}#lenst{position:absolute;font-size:13px;font-weight:600;pointer-events:none;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<div id="st">
+ <canvas id="gl" role="img" aria-label="La tua immagine con laringe, corde vocali e palato molle disegnati sopra"></canvas>
+ <svg id="ln" aria-hidden="true"><path id="l0"/><path id="l1"/><path id="l2"/></svg>
+ <span class="tg" id="t0" hidden><i style="background:#ff8f78"></i>Palato molle</span><span class="tg" id="t1" hidden><i style="background:#9fe8f2"></i>Laringe</span><span class="tg" id="t2" hidden><i style="background:#fff"></i>Corde vocali</span>
+ <div id="lensb" hidden></div><div id="lenst" hidden>Corde dall'alto, rallentate</div>
+ <div id="top"><p id="msg" role="status">Preparo la fotocamera…</p><p id="inf"></p></div>
+ <div id="bot"><div><button id="bz" aria-pressed="false">Ingrandisci</button><button id="bc">Sistema</button><button id="bl" aria-pressed="true">Nomi</button></div>
+ <div id="cal" hidden><button id="bok">Fatto</button><button id="br">Posizione iniziale</button></div>
+ <p>Posizioni tipiche per la nota e la vocale che canti, non misurate su di te. Le immagini non vengono salvate né inviate.<span id="fps"></span></p></div>
+</div>
+<video id="v" playsinline muted autoplay></video>
+<script>
+'use strict';{
+const $=id=>document.getElementById(id),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),L=(a,b,t)=>a+(b-a)*t;
+/*POST*/
+// Posizione tipica di laringe e palato molle: non si sente dal suono, si ricava da nota e vocale con misure fatte in risonanza magnetica.
+// st = semitoni sopra la voce parlata, f1 e f2 in Hz riportati a 17 cm. Conti e prove: tests/data/laringe-palato.js.
+const POST=(()=>{
+ // Altezza, mm per semitono: mediana di 12 cantanti professionisti su scale di 9-12 semitoni (dati di Echternach e altri 2016). Oltre quel tratto cresce sempre meno.
+ const K=.83,MAX=18;
+ // Vocali: [F1, F2, altezza della laringe in mm (13 cantanti, dati di Mainka e altri 2015), altezza del palato molle in mm sopra il riposo
+ // (a e u: 20 adulti che parlano, Simpson e Chin 1981; i, e, o sono messe a mano tra le due: in 33 parlanti tedeschi la "a" è la più bassa)]
+ const V=[[325,2140,1.8,6.9],[450,1950,1.9,6],[730,1120,.8,4],[530,850,-1.8,5.8],[330,715,-2.7,6.9]];
+ const voc=(f1,f2)=>{let w=0,l=0,p=0;for(const v of V){const e=Math.exp(-.5*((Math.log(f1/v[0])/.2)**2+(Math.log(f2/v[1])/.25)**2))+1e-9;w+=e;l+=e*v[2];p+=e*v[3]}return[l/w,p/w]};
+ // Angolo tra tiroide e cricoide, gradi: 5 nella prima mezza ottava (Takano e altri 2003), poi sempre meno, come l'allungamento delle corde
+ // in 49 cantanti (+14% nella prima ottava, +8% nella seconda: Unteregger e Storck 2018).
+ const tilt=st=>st>0?20.3*(1-Math.exp(-.0467*st)):Math.max(-4,.95*st);
+ return{su:(st,f1,f2)=>MAX*Math.tanh(K*st/MAX)+(f1?voc(f1,f2)[0]:0),pal:(f1,f2)=>f1?voc(f1,f2)[1]:5.5,tilt,K}})();
+/*/POST*/
+
+/* ---------- posa: dagli stessi numeri di Anatomia ---------- */
+const REST={lar:0,tilt:0,pal:0,nas:.9,ta:.15,cq:0,gap:.8,dist:0,loud:0,ary:0},S={...REST},T={...REST};
+const SLOW={lar:160,tilt:130,pal:130,ta:320,cq:320,gap:320,nas:250,dist:140,ary:200,loud:90}; // tempi di risposta di anatomia.html, in ms
+let fw=[],sw=[],off=0,last=0,note='',sesso='';
+const med=(a,k)=>{const s=a.map(x=>x[k]).sort((x,y)=>x-y);return s[s.length>>1]};
+function set(o){const n=performance.now();if(n-last>600){fw=[];sw=[]}last=n;off=0;if('sex'in o)sesso=o.sex;note=o.nota||'';
+ for(const k of ['ta','cq','gap','dist','loud'])if(o[k]!=null)T[k]=o[k];
+ // Come in Anatomia: mediana di 0,35 s per le formanti (sopra 350 Hz non si leggono e resta l'ultima vocale), 0,2 s per la nota.
+ if(o.f0<=350&&o.f1>180&&o.f1<1150&&o.f2>550&&o.f2<3000&&o.f2>o.f1*1.15){fw.push([n,o.f1,o.f2]);while(fw.length>1&&n-fw[0][0]>350)fw.shift()}
+ const F=fw.length?[med(fw,1),med(fw,2)]:[0,0];
+ if(o.st!=null){sw.push([n,o.st]);while(sw.length>1&&n-sw[0][0]>200)sw.shift();const st=med(sw,1);T.lar=POST.su(st,...F);T.tilt=POST.tilt(st)}
+ T.pal=POST.pal(...F);T.nas=o.velo?o.nas:.04;T.ary=cl(Math.max(.75*(o.tw||0),.55*(o.dist||0)))}
+function rest(){const n=performance.now();if(!off)off=n;if(n-off<300&&last)return;Object.assign(T,REST);note=''}
+
+/* ---------- geometria ---------- */
+// Le forme usano le coordinate di anatomia.html (56,6 unità = 1 cm, ricalcate da una risonanza) portate nello spazio del viso di MediaPipe:
+// il mento del disegno (184, 894) sta sul punto 152 del viso medio, e la distanza naso-mento dà la scala. x = destra e sinistra, y = su, z = verso la fotocamera.
+const K=1.067,CHIN=[-9.403,4.264],U=K/56.6,P=(x,yd,xd)=>[x*K,CHIN[0]-(yd-894)*U,CHIN[1]-(xd-184)*U];
+const PIV=P(0,560,800); // in cima al collo: la testa gira sul collo attorno a qui
+const J0=[690,1196];
+let VB={ph:0,t:0};
+function grid(nu,nv,f){const p=[],n=[],ix=[],e=1e-3;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,a=f(u,v),b=f(u<1?u+e:u-e,v),c=f(u,v<1?v+e:v-e),su=u<1?1:-1,sv=v<1?1:-1,
+  x=b.map((q,k)=>(q-a[k])*su),y=c.map((q,k)=>(q-a[k])*sv),m=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],l=Math.hypot(...m)||1;p.push(...a);n.push(m[0]/l,m[1]/l,m[2]/l)}
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;ix.push(a,b,a+1,a+1,b,b+1)}return{p,n,ix}}
+const tube=(nu,f,r)=>grid(nu,8,(u,v)=>{const a=f(u),b=f(Math.min(1,u+.01)),c=f(Math.max(0,u-.01)),t=b.map((q,k)=>q-c[k]),l=Math.hypot(...t)||1,d=t.map(q=>q/l),h=Math.abs(d[1])>.9?[1,0,0]:[0,1,0],
+ x=[d[1]*h[2]-d[2]*h[1],d[2]*h[0]-d[0]*h[2],d[0]*h[1]-d[1]*h[0]],m=Math.hypot(...x),X=x.map(q=>q/m),Y=[d[1]*X[2]-d[2]*X[1],d[2]*X[0]-d[0]*X[2],d[0]*X[1]-d[1]*X[0]],w=v*2*Math.PI,R=typeof r==='function'?r(u):r;return a.map((q,k)=>q+R*(X[k]*Math.cos(w)+Y[k]*Math.sin(w)))});
+const join=L=>{const o={p:[],n:[],ix:[]};for(const g of L){const b=o.p.length/3;o.p.push(...g.p);o.n.push(...g.n);o.ix.push(...g.ix.map(i=>i+b))}return o};
+// Angolo tra le due lamine della tiroide: 88° negli uomini, 103° nelle donne; misure interne più piccole di circa un quinto nelle donne
+// (TAC di 180 adulti, Laryngeal Framework Surgical Anatomy, J Voice 2023, letto il riassunto). Senza sesso indicato, una via di mezzo.
+const TAG={m:[88,1],f:[103,.8]},tag=()=>TAG[sesso]||[95,.9];
+function parts(s){const[ang,sc]=tag(),ti=s.tilt,sl=1.4*ti,dy=s.lar/10*56.6,half=Math.tan(ang*Math.PI/360)*.72;
+ const ro=(p,a)=>{const c=Math.cos(a*Math.PI/180),n=Math.sin(a*Math.PI/180),x=p[0]-J0[0],y=p[1]-J0[1];return[J0[0]+x*c-y*n,J0[1]+x*n+y*c]};
+ const TH=p=>{const q=ro(p,-ti/2);return[q[0]-sl,q[1]]},CR=p=>ro(p,ti/2);
+ // Q: dal disegno allo spazio del viso, con grandezza della laringe (attorno alla sporgenza davanti, che resta sotto la pelle) e salita.
+ const Q=(x,p,k=1)=>P(x*sc,1052+(p[1]-1052)*sc-dy*k,526+(p[0]-526)*sc);
+ const o={};
+ const tr=[[524,1050],[562,1168]],bk=[[700,1030],[690,1196]];
+ const lp=(q,u,v)=>{const a=[L(tr[0][0],tr[1][0],v),L(tr[0][1],tr[1][1],v)],b=[L(bk[0][0],bk[1][0],v),L(bk[0][1],bk[1][1],v)],w=u**1.05,x=(b[0]-a[0])*w/56.6*half*(1+.18*Math.sin(Math.PI*w)),top=-26*Math.sin(Math.PI*Math.min(1,u*1.15))*(1-v);return Q(q*x,TH([L(a[0],b[0],w),L(a[1],b[1],w)+top]))},lam=q=>join([grid(10,10,(u,v)=>lp(q,u,v)),tube(14,t=>lp(q,t,0),.085*K*sc),tube(10,t=>lp(q,t,1),.085*K*sc),tube(8,t=>lp(q,1,t),.1*K*sc)]);
+ const bx=(700-524)/56.6*half,horn=q=>join([tube(6,t=>Q(q*(bx-.1*t),TH([700+t*12,1034-t*52])),t=>.15*K*sc*(1-.55*t)),tube(5,t=>Q(q*((690-562)/56.6*half-.12*t),TH([690,1192+t*30])),t=>.14*K*sc*(1-.4*t))]);
+ o.tiro=join([lam(1),lam(-1),horn(1),horn(-1),tube(8,t=>Q(0,TH([L(tr[0][0],tr[1][0],t),L(tr[0][1],tr[1][1],t)])),.13*K*sc)]);
+ o.cric=grid(28,5,(u,v)=>{const a=u*2*Math.PI,w=((1-Math.cos(a))/2)**1.6;return Q(1.3*Math.sin(a),CR([656-84*Math.cos(a),L(1224,1157,w)+(v-.5)*2*L(20,80,w)]))});
+ o.trac=join([0,1,2,3,4].map(i=>tube(16,t=>{const a=(t-.5)*1.55*Math.PI,k=1-(i+1)*.19;return Q(1.02*Math.sin(a),[640-62*Math.cos(a),1284+i*37],Math.max(0,k))},.12*K*sc)));
+ o.iod=tube(22,t=>{const a=(t-.5)*Math.PI;return Q(2*Math.sin(a),[528+165*(1-Math.cos(a)),1016-26*(1-Math.cos(a))],.8)},t=>K*sc*(.13+.14*Math.cos((t-.5)*Math.PI)));
+ // corde: stessa apertura di anatomia.html (47 unità = 1 cm), rallentate a circa un'apertura al secondo
+ const on=s.loud>.05,k=Math.sin(Math.PI*(cl(s.cq,.05,.9)-.5)),A=on?3.2+s.loud*5:0,g=s.gap*11,opn=on?Math.max(0,A*(Math.sin(VB.ph)-k)/(1-k*.5)):0,pg=(g*.8+(on?0:3))/47,mo=opn/47,ca=TH([576,1142]),cp=CR([702,1142]),wd=(9+s.ta*8)/47*1.5;
+ const cord=q=>grid(14,4,(u,v)=>{const ed=pg*u+mo*Math.sin(Math.PI*u)**.8+.012,w=wd*(.35+.65*Math.sin(Math.PI*Math.min(1,u*.75+.12)));return Q(q*(ed+w*v),[L(ca[0],cp[0],u),L(ca[1],cp[1],u)+(v*v*9-2)])});
+ o.corde=join([cord(1),cord(-1)]);
+ const fa=TH([572,1108]),fp=CR([704,1104]),fx=Math.max(.06,.36*(1-.72*s.dist)),fal=q=>grid(12,4,(u,v)=>{const e=.05+fx*Math.sin(Math.PI*.5*Math.min(1,u*1.6));return Q(q*(e+v*.62*(.4+.6*Math.sin(Math.PI*Math.min(1,u+.1)))),[L(fa[0],fp[0],u),L(fa[1],fp[1],u)-v*(1-v)*22])});
+ o.false=join([fal(1),fal(-1)]);
+ o.arit=join([1,-1].map(q=>tube(7,t=>Q(q*(.2+pg*.9-s.ary*.06),CR([L(708,726,t)-s.ary*30*t,L(1150,1066,t)])),t=>K*sc*.24*(1-.72*t))));
+ const et=[L(606,690,s.ary*.3),902+s.ary*34];o.epig=grid(12,8,(u,v)=>{const w=.95*Math.sin(Math.PI*Math.min(.9,.12+u*.72)),x=(v-.5)*2;return Q(x*w,[L(fa[0]+6,et[0],u)-30*Math.sin(Math.PI*u)+x*x*26*u,L(fa[1],et[1],u)])});
+ // tratto verde: altezza della voce parlata
+ o.rif=tube(1,t=>P(L(-3.1,-1.9,t),1108,540),.045*K);
+ // palato molle: gli stessi punti di anatomia.html, allargati a foglio. Sta nella testa, non nel collo.
+ const vel=cl(1-s.nas),pm=s.pal*vel*5.66,vk=[L(668,722,vel),L(646,632,vel)-pm],V=[[556,556],[L(612,640,vel),L(582,580,vel)-pm*.55],vk,[vk[0]+L(20,2,vel),vk[1]+L(44,44,vel)],[vk[0]+L(24,-10,vel),vk[1]+L(84,82,vel)]],W=[1.9,1.8,1.35,.42,.2];
+ const at=(u,f)=>{const x=u*(V.length-1),i=Math.min(V.length-2,x|0),t=x-i,a=f(Math.max(0,i-1)),b=f(i),c=f(i+1),d=f(Math.min(V.length-1,i+2));return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)};
+ o.velo=grid(18,12,(u,v)=>{const x=(v-.5)*2,w=Math.max(.12,at(u,i=>W[i]));return P(x*w,at(u,i=>V[i][1])+x*x*34*w/1.9,at(u,i=>V[i][0]))});
+ o.palD=grid(8,10,(u,v)=>{const x=(v-.5)*2,w=L(1.2,1.9,u**.5);return P(x*w,L(622,556,Math.sin(u*Math.PI/2))+x*x*52,L(300,556,u))});
+ o.anc={velo:P(0,V[2][1],V[2][0]),lar:Q(1.1,TH([570,1085])),corde:Q(0,ca),pom:P(0,1052,526)};return o}
+
+/* ---------- rotazioni ---------- */
+const qn=q=>{const l=Math.hypot(...q)||1;return q.map(x=>x/l)};
+function m2q(m){const[a,b,c,d,e,f,g,h,i]=m,t=a+e+i;let q;// m: righe
+ if(t>0){const s=.5/Math.sqrt(t+1);q=[(h-f)*s,(c-g)*s,(d-b)*s,.25/s]}else if(a>e&&a>i){const s=2*Math.sqrt(1+a-e-i);q=[.25*s,(b+d)/s,(c+g)/s,(h-f)/s]}else if(e>i){const s=2*Math.sqrt(1+e-a-i);q=[(b+d)/s,.25*s,(f+h)/s,(c-g)/s]}else{const s=2*Math.sqrt(1+i-a-e);q=[(c+g)/s,(f+h)/s,.25*s,(d-b)/s]}return qn(q)}
+const q2m=([x,y,z,w])=>[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];
+const mix=(a,b,t)=>{const d=a.reduce((s,x,i)=>s+x*b[i],0),k=d<0?-1:1;return qn(a.map((x,i)=>x*(1-t)+b[i]*k*t))},mv=(m,v)=>[0,3,6].map(i=>m[i]*v[0]+m[i+1]*v[1]+m[i+2]*v[2]),add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]);
+// Filtro: fermo quando la testa è ferma, pronto quando si muove (stessa idea del filtro One Euro, Casiez e altri 2012).
+let H=null;const aE=(dt,fc)=>1-Math.exp(-2*Math.PI*fc*dt);
+function track(M,now){const c=[0,1,2].map(j=>{const v=[M[j*4],M[j*4+1],M[j*4+2]],l=Math.hypot(...v);return v.map(x=>x/l)}),q=m2q([c[0][0],c[1][0],c[2][0],c[0][1],c[1][1],c[2][1],c[0][2],c[1][2],c[2][2]]),z=-M[14],a=[M[12]/z,M[13]/z,Math.log(z)];
+ if(!H||now-H.n>500){H={q,a,v:[0,0,0],w:0,n:now};return}const dt=Math.max(.008,(now-H.n)/1000);H.n=now;
+ const d=a.map((x,i)=>(x-H.a[i])/dt);H.v=H.v.map((v,i)=>v+(d[i]-v)*aE(dt,1.5));H.a=H.a.map((x,i)=>x+(a[i]-x)*aE(dt,(i===2?.7:1.4)+Math.abs(H.v[i])*(i===2?6:45)));
+ const g=2*Math.acos(cl(Math.abs(q.reduce((s,x,i)=>s+x*H.q[i],0)),0,1))/dt;H.w+=(g-H.w)*aE(dt,1.5);H.q=mix(H.q,q,aE(dt,1+H.w*7))}
+// Il collo segue metà della rotazione della testa: valore scelto a mano, mai misurato.
+const NECK=.5;let fix=[0,0,0];
+function frames(){const z=Math.exp(H.a[2]),t=[H.a[0]*z,H.a[1]*z,-z],R=q2m(H.q),N=q2m(mix([0,0,0,1],H.q,NECK)),p=add(mv(R,PIV),t);return{R,t,N,nt:sub(p,mv(N,sub(PIV,fix)))}}
+
+/* ---------- disegno WebGL ---------- */
+const cv=$('gl'),gl=cv.getContext('webgl',{alpha:false,antialias:true});const FY=1/Math.tan(31.5*Math.PI/180); // campo visivo verticale di 63° usato da MediaPipe
+let pv,pm,bufs,tex,iw=640,ih=480;
+function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}}
+function init(){
+ pv=prog('attribute vec2 a;uniform vec2 sc,of;varying vec2 uv,sp;void main(){vec2 c=a*sc+of;uv=vec2(a.x,-a.y)*.5+.5;sp=c;gl_Position=vec4(c,0.,1.);}',
+ // finestra scura sul collo: fa risaltare il disegno sulla pelle
+ 'precision highp float;uniform sampler2D t;uniform vec4 w;uniform float on,lens;uniform vec2 px;varying vec2 uv,sp;void main(){vec3 c=texture2D(t,uv).rgb;if(lens>.5){vec2 d=(gl_FragCoord.xy-w.xy)/w.z;float r=length(d);if(r>1.)discard;gl_FragColor=vec4(mix(vec3(.03,.1,.13),vec3(.01,.03,.05),r),1.);return;}vec2 d=(sp-w.xy)/w.zw;float r=length(d),k=on*(1.-smoothstep(.55,1.05,r));float g=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(g*.22,g*.38+.02,g*.46+.03),k*.82);c+=vec3(.1,.5,.55)*on*.35*exp(-pow((r-.98)*16.,2.));gl_FragColor=vec4(c,1.);}');
+ pm=prog('attribute vec3 a,n;uniform mat3 R;uniform vec3 T;uniform vec2 f,sc,of;uniform float la;varying vec3 N,E;void main(){vec3 c=R*a+T;N=R*n;E=la>.5?vec3(0.,0.,1.):normalize(-c);gl_Position=la>.5?vec4(c.xy*sc+of,0.,1.):vec4(c.xy*f*sc+of*-c.z,0.,-c.z);}',
+ 'precision highp float;uniform vec3 col,lens;uniform vec2 al;uniform float la;varying vec3 N,E;void main(){if(la>.5&&distance(gl_FragCoord.xy,lens.xy)>lens.z)discard;vec3 n=normalize(N);float d=abs(dot(n,normalize(E))),f=pow(1.-d,1.8),s=.55+.45*abs(dot(n,normalize(vec3(.35,.6,.7))));float a=clamp(mix(al.x,al.y,f),0.,1.);gl_FragColor=vec4((col*s+f*.25)*a,a);}');
+ bufs=[gl.createBuffer(),gl.createBuffer(),gl.createBuffer(),gl.createBuffer()];gl.bindBuffer(gl.ARRAY_BUFFER,bufs[3]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([5,9,12]));gl.enable(gl.BLEND)}
+const m3=r=>[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]]; // righe -> colonne
+function mesh(g,R,T,col,al,o){const u=pm.u;gl.uniformMatrix3fv(u.R,false,m3(R));gl.uniform3fv(u.T,T);gl.uniform3fv(u.col,col);gl.uniform2fv(u.al,al.map(x=>x*o));
+ for(const[i,d,n]of[[0,g.p,'a'],[1,g.n,'n']]){const l=gl.getAttribLocation(pm.p,n);gl.bindBuffer(gl.ARRAY_BUFFER,bufs[i]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufs[2]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(g.ix),gl.DYNAMIC_DRAW);gl.drawElements(gl.TRIANGLES,g.ix.length,gl.UNSIGNED_SHORT,0)}
+const C={bone:[.98,.93,.8],cart:[.5,.88,.95],cord:[1,1,1],fal:[1,.56,.5],muc:[1,.5,.42],gr:[.45,.95,.68]};
+let view={z:1,x:0,y:0},zoom=false,names=true,cal=false,vis=0,front=true,scr={sc:[1,1],of:[0,0]};
+const proj=c=>{const a=iw/ih;return[c[0]*FY/a/-c[2],c[1]*FY/-c[2]]}; // da cm a coordinate dell'immagine, -1..1
+const toS=p=>[(p[0]*scr.sc[0]+scr.of[0]+1)/2,(1-p[1]*scr.sc[1]-scr.of[1])/2]; // da immagine a frazione di schermo
+function draw(dt){const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,W=Math.round(w*dpr),Hh=Math.round(h*dpr);if(!w||!h)return;if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh}
+ const o=parts(S),F=H&&frames(),nk=p=>add(mv(F.N,p),F.nt),hd=p=>add(mv(F.R,p),F.t);
+ // inquadratura: l'immagine riempie lo schermo; ingrandendo segue il collo
+ const base=Math.max(w/iw,h/ih),bx=iw*base/w,by=ih*base/h;let tg={z:1,x:0,y:0};if(F){const a=proj(nk(P(0,1120,600))),b=proj(nk(P(0,760,600))),c=zoom?a:[(a[0]+b[0])/2,(a[1]+b[1])/2];tg.z=cl((zoom?.5:.27)/Math.max(.02,Math.hypot((a[0]-b[0])*bx/2*w/h,(a[1]-b[1])*by/2)),1,zoom?4:2);tg.x=c[0];tg.y=c[1]}
+ const e=1-Math.exp(-dt/250);for(const k in view)view[k]+=(tg[k]-view[k])*e;const sx=bx*view.z,sy=by*view.z,mir=front?-1:1;scr={sc:[sx*mir,sy],of:[cl(-view.x*sx*mir,1-sx,sx-1),cl(-view.y*sy+(zoom?.08:0),1-sy,sy-1)]};
+ gl.viewport(0,0,W,Hh);gl.clearColor(.02,.035,.05,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ const quad=()=>{gl.bindBuffer(gl.ARRAY_BUFFER,bufs[3]);const l=gl.getAttribLocation(pv.p,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
+ const wc=F?proj(nk(P(0,1150,600))):[0,0],wr=F?[2.9*K*FY/(iw/ih)/-nk(P(0,1150,600))[2],3.7*K*FY/-nk(P(0,1150,600))[2]]:[1,1];
+ gl.disable(gl.BLEND);gl.useProgram(pv.p);gl.uniform2fv(pv.u.sc,scr.sc);gl.uniform2fv(pv.u.of,scr.of);gl.uniform4f(pv.u.w,wc[0]*scr.sc[0]+scr.of[0],wc[1]*sy+scr.of[1],wr[0]*sx,wr[1]*sy);gl.uniform1f(pv.u.on,vis);gl.uniform1f(pv.u.lens,0);quad();
+ // lente: le corde viste dall'alto, davanti in alto come nella vista anatomica
+ const lr=Math.min(w*.19,h*.13,92),lx=lr+12,ly=h-$('bot').offsetHeight-lr-22,lp=[lx*dpr,(h-ly)*dpr,lr*dpr];
+ gl.uniform4f(pv.u.w,lp[0],lp[1],lp[2],1);gl.uniform1f(pv.u.lens,1);gl.uniform2f(pv.u.sc,1,1);gl.uniform2f(pv.u.of,0,0);quad();
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pm.p);gl.uniform3fv(pm.u.lens,lp);
+ if(F&&vis>.01){gl.uniform1f(pm.u.la,0);gl.uniform2f(pm.u.f,FY/(iw/ih),FY);gl.uniform2fv(pm.u.sc,scr.sc);gl.uniform2fv(pm.u.of,scr.of);const n=(g,c,a)=>mesh(o[g],F.N,F.nt,c,a,vis),t=(g,c,a)=>mesh(o[g],F.R,F.t,c,a,vis);
+  t('palD',C.bone,[.05,.35]);t('velo',C.muc,[.5,.95]);n('trac',C.cart,[.35,.8]);n('cric',C.cart,[.28,.8]);n('arit',C.cart,[.5,.9]);n('epig',C.bone,[.12,.5]);n('false',C.fal,[.5,.8]);n('corde',C.cord,[.95,1]);n('tiro',C.cart,[.3,.9]);n('iod',C.bone,[.55,.95]);if(Math.abs(S.lar)>1)n('rif',C.gr,[.9,1])}
+ {const a=o.anc,c=parts0c(o),q=1/(1.95*K),R=[1,0,0,0,0,1,0,-1,0],T0=[-c[0],-c[2],c[1]];gl.uniform1f(pm.u.la,1);gl.uniform2f(pm.u.sc,q*lp[2]*2/W,q*lp[2]*2/Hh);gl.uniform2f(pm.u.of,lp[0]*2/W-1,lp[1]*2/Hh-1);const n=(g,cc,al)=>mesh(o[g],R,T0,cc,al,1);
+  n('cric',C.cart,[.04,.35]);n('tiro',C.cart,[.06,.5]);n('corde',C.cord,[.95,1]);n('false',C.fal,[.5,.7]);n('arit',C.cart,[.7,.95])}
+ for(const[i,x]of[['lensb',[lx-lr,ly-lr,lr*2,lr*2]],['lenst',[lx-lr-6,ly-lr-22,lr*2+70,20]]]){const s=$(i).style;$(i).hidden=false;s.left=x[0]+'px';s.top=x[1]+'px';s.width=x[2]+'px';s.height=x[3]+'px'}
+ // nomi a destra, con una linea fino alla parte
+ const A=F?[hd(o.anc.velo),nk(o.anc.lar),nk(o.anc.corde)].map(p=>toS(proj(p))):[];const mt=$('top').offsetHeight+28;let py=-99;A.forEach((p,i)=>{const t=$('t'+i),show=names&&vis>.5&&p[1]*h>mt-24&&p[1]<1;t.hidden=!show;$('l'+i).setAttribute('d','');if(!show)return;const y=Math.max(py+32,cl(p[1]*h,mt,h-130));py=y;t.style.top=y+'px';const xr=w-16-t.offsetWidth;$('l'+i).setAttribute('d',`M${xr} ${y} L${Math.max(p[0]*w+6,xr-26)} ${y} L${p[0]*w} ${p[1]*h}`)});
+ GolaAR.seen=F?{laringe:toS(proj(nk(o.anc.pom))).map((v,i)=>v*[w,h][i]),img:proj(nk(o.anc.pom)),corde:toS(proj(nk(o.anc.corde))).map((v,i)=>v*[w,h][i]),palato:toS(proj(hd(o.anc.velo))).map((v,i)=>v*[w,h][i]),mento:toS(proj(hd([0,...CHIN]))).map((v,i)=>v*[w,h][i])}:null}
+const parts0c=o=>{const a=o.anc.corde,b=o.corde.p;let z0=1e9,z1=-1e9;for(let i=2;i<b.length;i+=3){z0=Math.min(z0,b[i]);z1=Math.max(z1,b[i])}return[0,a[1],(z0+z1)/2]};
+
+/* ---------- fotocamera e riconoscimento ---------- */
+const v=$('v'),say=t=>{if($('msg').textContent!==t)$('msg').textContent=t};let fl=null,lastV=-1,stream=null,raf=0,pt=0,cost=0,cnt=0,fpsT=0,seenT=0,tT=0,dead=false;
+async function camera(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NotFoundError'};
+ // Solo immagini: il microfono resta quello dell'app.
+ stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:960},height:{ideal:720},frameRate:{ideal:30}}});if(dead){stop();return}
+ const t=stream.getVideoTracks()[0];front=(t.getSettings&&t.getSettings().facingMode)!=='environment';t.onended=()=>{if(!dead)say('La fotocamera si è fermata. Chiudi e riapri.')};v.srcObject=stream;await v.play()}
+async function model(){const d=new URL('vendor/mediapipe-0.10.21/',location.href).href,{FaceLandmarker}=await import(d+'vision_bundle.mjs'),fs={wasmLoaderPath:d+'vision_wasm_internal.js',wasmBinaryPath:d+'vision_wasm_internal.wasm'};
+ const mk=delegate=>FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:d+'face_landmarker.task',delegate},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true});
+ try{return await mk('GPU')}catch(e){return mk('CPU')}}
+function stop(){dead=true;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());v.srcObject=null;if(fl)try{fl.close()}catch(e){}fl=null}
+const txt=()=>{if(S.loud<.05)return'Canta una nota: laringe e palato si muovono con la voce.';const m=Math.round(S.lar);return(note?note+' · ':'')+'laringe '+(Math.abs(m)<2?'all\'altezza della voce parlata':Math.abs(m)+' mm più '+(m>0?'in alto':'in basso')+' di quando parli (riga verde)')+' · palato '+(S.nas>.5?'basso':S.nas>.2?'un po\' aperto':'chiuso')+' (stima)'};
+function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const dt=Math.min(200,now-pt||16);pt=now;
+ if(fl&&v.readyState>=2&&v.currentTime!==lastV){lastV=v.currentTime;iw=v.videoWidth||iw;ih=v.videoHeight||ih;
+  // Immagine e posizione vengono dallo stesso fotogramma: il disegno non scivola quando ti muovi.
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v);const t0=performance.now();let r=null;try{r=fl.detectForVideo(v,t0)}catch(e){}cost+=(performance.now()-t0-cost)*.1;cnt++;
+  const M=r&&r.facialTransformationMatrixes&&r.facialTransformationMatrixes[0];if(M){track(M.data,t0);seenT=now}}
+ const found=seenT&&now-seenT<350;vis+=((found?1:0)-vis)*(1-Math.exp(-dt/150));if(H&&!found&&vis<.02)H=null;
+ for(const k in S)S[k]+=(T[k]-S[k])*(1-Math.exp(-dt/(SLOW[k]||90)));VB.ph+=dt/900*2*Math.PI;draw(dt);
+ if(fl&&now-tT>200){tT=now;$('inf').textContent=txt();const q=GolaAR.seen;say(cal?'Tocca sullo schermo il pomo d\'Adamo, o il punto più sporgente della gola. Se non lo vedi, cercalo prima con un dito mentre deglutisci.':!found?'Inquadra viso e collo, con buona luce.':q&&q.corde[1]>cv.clientHeight-$('bot').offsetHeight?'Allontana il telefono o alzalo un po\': il collo è fuori.':'')}
+ if(now-fpsT>2000){if(fpsT&&fl)$('fps').textContent=' Fluidità: '+Math.round(cnt*1000/(now-fpsT))+' immagini al secondo.';GolaAR.fps=cnt*1000/(now-fpsT);GolaAR.cost=cost;cnt=0;fpsT=now}}
+
+/* ---------- comandi ---------- */
+const press=(b,x)=>$(b).setAttribute('aria-pressed',x);
+$('bz').onclick=()=>{zoom=!zoom;press('bz',zoom)};$('bl').onclick=()=>{names=!names;press('bl',names)};
+const calShow=x=>{cal=x;$('cal').hidden=!x;$('bc').hidden=x};$('bc').onclick=()=>calShow(true);$('bok').onclick=()=>calShow(false);$('br').onclick=()=>{fix=[0,0,0];hook.fix&&hook.fix(null)};
+// Il tocco sposta tutto il collo, alla stessa distanza dalla fotocamera: al massimo 4 cm, oltre è quasi certamente un tocco sbagliato.
+cv.onclick=e=>{if(!cal||!H||vis<.5)return;const b=cv.getBoundingClientRect(),F=frames(),c=add(mv(F.N,P(0,1052,526)),F.nt),n=[(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2],p=[(n[0]-scr.of[0])/scr.sc[0],(n[1]-scr.of[1])/scr.sc[1]],w=[p[0]*-c[2]*(iw/ih)/FY-c[0],p[1]*-c[2]/FY-c[1],0],N=F.N,d=[0,1,2].map(i=>N[i]*w[0]+N[i+3]*w[1]+N[i+6]*w[2]);
+ fix=add(fix,d).map((x,i)=>cl(x,-4,4));hook.fix&&hook.fix(fix.map(x=>Math.round(x*100)/100))};
+const hook={fix:null};
+window.GolaAR={set,rest,stop,hook,S,T,parts,track,frames,get H(){return H},set H(x){H=x},setFix(f){fix=Array.isArray(f)&&f.length===3&&f.every(x=>Number.isFinite(x)&&Math.abs(x)<=4)?f.slice():[0,0,0]},get fix(){return fix},get on(){return !!fl},seen:null,fps:0,cost:0};
+addEventListener('pagehide',stop);
+(async()=>{if(!gl){say('Questo browser non può disegnare in 3D.');return}try{init()}catch(e){say('Questo browser non può disegnare in 3D.');return}
+ raf=requestAnimationFrame(frame);
+ try{await camera()}catch(e){const n=e&&e.name;say(n==='NotAllowedError'?'Per vedere la gola su di te serve il permesso di usare la fotocamera. Consentilo nelle impostazioni del browser per questo sito, poi chiudi e riapri.':n==='NotReadableError'?'La fotocamera è occupata da un\'altra app. Chiudila e riprova.':'Non trovo una fotocamera su questo dispositivo.');return}
+ if(dead)return;say('Scarico il riconoscimento del viso: fino a 13 MB, solo la prima volta.');
+ try{const m=await model();if(dead){m.close();return}fl=m;say('')}catch(e){console.warn(e);say('Non riesco a caricare il riconoscimento del viso. Controlla la connessione e riprova.')}})();
+}
+</script>
+</body>
+</html>
