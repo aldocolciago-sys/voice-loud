@@ -255,6 +255,7 @@ main[data-tab=live]>#s-pitch{grid-area:1/1/2/3}main[data-tab=live]>#s-met{grid-a
 .pnph{display:flex;gap:4px;margin-bottom:10px}.pnph div{min-width:78px;padding:8px;border-radius:8px;background:var(--card);border-top:4px solid var(--line)}.pnph .on{border-color:var(--coral)}.pnph .ok{border-color:var(--cyan)}.pnph b,.pnph small{display:block;font-size:14px}@media(max-width:600px){.pnph div{flex:1 1 0!important;min-width:0;padding:8px 5px}.pnph b{font-size:13px}}
 #pnsec .vtq p{grid-column:1/-1}#pnsec .vtq button{grid-row:1}#pnst .vtq{display:block}#pnsec .vtq .rip{display:inline}
 #pnsec details.pnw{border-top:1px solid var(--line);padding:4px 0}.pnw>summary{padding:10px 0;cursor:pointer;font-size:17px;line-height:1.35;min-height:44px}.pnw>summary small{display:block;color:var(--mut);font-size:14px;font-weight:400;margin-top:2px}.pnw em{font-style:normal;font-weight:600}.pnw .vtq p b{color:var(--ink);font-weight:600}.pnw .vtq i{font-style:normal;display:block;margin-top:2px}.pngo{padding:12px;border-radius:10px;background:var(--card)}
+.prt td,.prt th{font-size:14px}#shp,#sprg{margin-bottom:14px}#shp h3,#sprg h3{font-size:16px;margin:0 0 6px}#shp details,#sprg details{margin:8px 0}
 .pnt{width:100%;border-collapse:collapse;font-size:15px}.pnt th,.pnt td{text-align:left;vertical-align:top;padding:8px 6px 8px 0;border-top:1px solid var(--line)}.pnt th{color:var(--mut);font-weight:600;border:0}
 @media print{html.pnp{color-scheme:light!important;--bg:#fff;--ink:#111;--mut:#444;--line:#ccc;--card:#f4f5f7}html.pnp body>*:not(main),html.pnp main>section:not(#pnsec),html.pnp .np{display:none!important}html.pnp main{display:block;margin:0;padding:0}html.pnp .pnprt{display:block;font-size:22px;font-weight:800}html.pnp .vtq,html.pnp tr,html.pnp .vtty,html.pnp .pngo{break-inside:avoid}html.pnp h3,html.pnp h4,html.pnp summary{break-after:avoid}html.pnp #pnsec .rip{display:none}html.pnp :is(.vtq,.pnw p,.pnw>summary,#pnout>p,#pnout li,.pnt,.pnw h4){font-size:10.5pt!important;line-height:1.35;max-width:none!important}html.pnp .vtq{padding:4px 0}html.pnp :is(.pnw p,.pngo,.pnw h4){margin:4px 0}html.pnp #pnsec{border:0;padding:0}html.pnp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* Respiro */
@@ -357,6 +358,14 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
     <button class="act" data-act="conf"><span><b>Confronto</b><small>Imita una frase, guarda i movimenti da manuale</small></span></button>
     <button class="act" data-act="test"><span><b>Voice test</b><small id="mvt"></small></span></button>
     <button class="act" data-act="prog"><span><b>I miei progressi</b><small>Storico, registrazioni, importa un file</small></span></button>
+    <div id="shp" class="vtty" hidden>
+      <h3>Il tuo insegnante</h3>
+      <p id="shst"></p>
+      <details><summary id="shs"></summary><div id="shv"></div></details>
+      <p class="sample" id="shn"></p>
+      <div class="teach"><button id="shyes"></button><button id="shno" class="plain" hidden>Smetti e cancella i dati online</button></div>
+      <p class="flag" id="shm" aria-live="polite"></p>
+    </div>
   </div>
   <div id="m-in" hidden>
     <div id="stl" hidden><h3>Studenti assegnati a te</h3><p class="sample">Crea la scheda per fare lezione con loro. Lezioni e registrazioni restano solo in questo browser.</p><div id="stll"></div></div>
@@ -372,6 +381,7 @@ html:not([data-ruolo=admin]) .solo-admin,html[data-ruolo=studente] .solo-ins{dis
   <div id="m-st" hidden>
     <button id="lgo" class="go">Inizia lezione</button>
     <div class="acts"><button class="act" id="svt"><span><b>Voice test</b><small id="svtx"></small></span></button><button class="act" id="spn"><span><b>Piano di lavoro</b><small id="spnx"></small></span></button><button class="act" id="srs"><span><b>Respiro</b><small id="srsx"></small></span></button><button class="act" id="shw"><span><b>Compiti</b><small id="shwx"></small></span></button><button class="act" id="spd"><span><b>Prima e dopo</b><small>Due registrazioni dello stesso brano</small></span></button></div>
+    <div id="sprg" class="vtty" hidden><h3>I suoi esercizi a casa</h3><div id="sprx"></div><div class="teach" id="sprl" hidden><select id="sprs" aria-label="Account dello studente"></select><button id="sprb">Collega</button></div><button id="sprr" class="plain" hidden>Aggiorna</button></div>
     <div id="simp"><label class="file">Importa audio o video<input type="file" id="sfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.3gp"></label><p class="sample">Per una registrazione mandata dall'allievo. Di un video si tiene solo l'audio.</p></div>
     <div id="lpast"></div>
   </div>
@@ -862,12 +872,13 @@ let rid=null,recDone=null,recOk=()=>{}; // rid: registrazione di una lezione
 let mr=null,chunks=[],rt0=0,rtim=null,db=null,urls=[];
 function idb(){return new Promise(res=>{try{const q=indexedDB.open('voiceloud',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
 function tx(mode,fn){return new Promise(res=>{if(!db)return res(null);try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>res(null)}catch(e){res(null)}})}
-const rsHook={halt(){},draw(){},start(){},secs(){return 0},get(){}}; // Respiro: halt ferma l'esercizio in corso, draw ridisegna i progressi di chi canta adesso
-const pnHook={draw(){}}; // Piano di lavoro: ridisegna quando cambiano il Voice test o chi canta
+const rsHook={halt(){},draw(){},start(){},secs(){return 0},get(){},own(){return[]}}; // Respiro: halt ferma l'esercizio in corso, draw ridisegna i progressi di chi canta adesso
+const pnHook={draw(){},own(){return null}}; // Piano di lavoro: ridisegna quando cambiano il Voice test o chi canta
 const pdHook={open(){},add(){}}; // Prima e dopo: open(id) apre la scheda, add(id) ci mette un file appena importato
 const anHook={open(){},close(){}}; // Analisi completa: open(registrazione), close chiude la scheda e ferma il calcolo
 const mem=[],cfHook={recs(){},who(){}}; // cfHook: avvisa il confronto quando cambiano le registrazioni o chi canta
 let AL={v:1,al:[],les:[]};try{const o=JSON.parse(localStorage.getItem('vl-allievi')||'null');if(o&&Array.isArray(o.al)&&Array.isArray(o.les))AL=o}catch(e){}
+const fatto=()=>window.dispatchEvent(new Event('vl-fatto')); // chi si allena ha segnato qualcosa: se ha dato il consenso, parte l'invio all'insegnante
 function lSave(){try{localStorage.setItem('vl-allievi',JSON.stringify(AL))}catch(e){}}
 // --- profilo della voce (risultato del Voice test) ---
 // Uno per il proprietario ('vl-voce') e uno per ogni allievo (campo vt dell'allievo). Chi canta adesso decide quale vale.
@@ -1347,7 +1358,7 @@ function xFinish(){X.phase='fine';const all=X.rounds.flatMap(r=>r.res),sung=all.
     score=Math.round(all.reduce((a,n)=>a+xpts(n),0)/all.length),mean=sung.length?Math.round(sung.reduce((a,n)=>a+Math.abs(n.c),0)/sung.length):null,bias=sung.length?sung.reduce((a,n)=>a+n.c,0)/sung.length:0;
   X.sum={score,ok,n:all.length,sung:sung.length,mean,bias};
   if(!altrui()){xh.unshift({d:Date.now(),k:X.k,st:X.rounds[0].st,score,mean});xh=xh.slice(0,20);try{localStorage.setItem('vl-exh',JSON.stringify(xh))}catch(e){}
-  {const D=dayRec(dkey(clock()));D.es+=score;D.en++;hSave();hRender()}if(stream)pathEx(score)}
+  {const D=dayRec(dkey(clock()));D.es+=score;D.en++;hSave();hRender();fatto()}if(stream)pathEx(score)}
   $('xgo').hidden=false;$('xgo').textContent='Rifai l\'esercizio';$('xstop').hidden=true;$('xnow').hidden=true;$('xhud').hidden=true;xinfo();xrender()}
 function xrender(){const L=X&&X.phase==='fine'?X:null;
   if(L){const s=L.sum,multi=L.rounds.length>1;
@@ -1914,7 +1925,7 @@ function menus(){rsHook.draw();pnHook.draw();$('m-al').hidden=area!=='studio';$(
   $('hcomp').hidden=!HW;if(HW)$('hcg').textContent=HW.g||HW.x.length+(HW.x.length===1?' esercizio':' esercizi');$('mex').textContent=(HW?'I tuoi compiti, r':'R')+'iscaldamento, scale, percorso';$('mvt').textContent=vtLine(VPR);
   $('lstud').innerHTML=AL.al.map(a=>{const L=AL.les.filter(l=>l.al===a.id).map(l=>l.id);return`<button class="act" data-al="${a.id}"><span><b>${esc(a.n)}</b><small>${L.length?'Ultima lezione '+fdate(new Date(Math.max(...L))):'Ancora nessuna lezione'}</small></span></button>`}).join('')||'<p class="empty">Aggiungi il primo allievo per cominciare.</p>';
   const a=vtStu();if(!a)return;const l=lLast(l=>l.hw.g||l.hw.x.length),n=l?l.hw.x.length:0;$('svtx').textContent=vtLine(a.vt);$('shw').hidden=!lLast();
-  $('shwx').textContent=l?[l.hw.g,n?n+(n===1?' esercizio':' esercizi'):''].filter(Boolean).join(' · '):'Ancora nessuno: preparali dall\'ultima lezione'}
+  $('shwx').textContent=l?[l.hw.g,n?n+(n===1?' esercizio':' esercizi'):''].filter(Boolean).join(' · '):'Ancora nessuno: preparali dall\'ultima lezione';window.dispatchEvent(new Event('vl-scheda'))}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){setTab(b.dataset.t,true);histShow(false)}};
 $('tabs').onkeydown=e=>{const v=TABS.filter(tabVis),i=v.indexOf(curTab),d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();setTab(v[(i+d+v.length)%v.length],true);$('tab-'+curTab).focus()};
 setTab(tabSaved());
@@ -2540,7 +2551,7 @@ $('rslv').value=opt.lv;$('rssnd').checked=opt.snd;
 $('rslv').onchange=$('rssnd').onchange=()=>{opt={lv:+$('rslv').value,snd:$('rssnd').checked};try{localStorage.setItem('vl-ropt',JSON.stringify(opt))}catch(e){}draw()};
 const prof=()=>altrui()?(vtStu()||{}).rs||null:OWN,logs=()=>(prof()||{log:[]}).log,say=t=>$('rsmsg').textContent=t||'';
 function add(x){const p=prof()||{v:1,log:[]};p.log.push({d:dkey(clock()),...x});if(p.log.length>400)p.log=p.log.slice(-400);
-  if(altrui()){const a=vtStu();if(!a)return;a.rs=p;lSave()}else try{localStorage.setItem('vl-resp',JSON.stringify(p))}catch(e){}}
+  if(altrui()){const a=vtStu();if(!a)return;a.rs=p;lSave()}else {try{localStorage.setItem('vl-resp',JSON.stringify(p))}catch(e){}fatto()}}
 const secs=x=>x.plan(opt.lv).reduce((a,f)=>a+f.n,0),mmss=t=>t<55?Math.round(t/5)*5+' secondi':c1(Math.round(t/30)/2)+(Math.round(t/30)===2?' minuto':' minuti');
 // Soffio: s = [secondi, dB tra 3 e 9 kHz, voce]. Tolgo l'attacco e l'ultimo mezzo secondo, dove il soffio cala comunque.
 function calc(s){const t=s[s.length-1][0]-s[0][0],b=s.filter(x=>x[0]-s[0][0]>=.5&&s[s.length-1][0]-x[0]>=.5);
@@ -2555,7 +2566,7 @@ function halt(m){if(!run)return;const w=run;run=null;if(w.ph==='va'&&!running)wa
 function next(){run.i++;run.out='';if(run.i<run.q.length){run.ph='leggi';paint();return}const n=run.q.length;run=null;$('rsrun').hidden=true;say(n>1?'Sessione finita. Bevi un sorso d\'acqua e canta qualcosa di comodo.':'');draw()}
 $('rsall').onclick=()=>start(RSX.filter(x=>x.k!=='sz'));$('rsskip').onclick=()=>{if(!run)return;if(run.ph==='va'&&!running)wake(false);next()};$('rsstop').onclick=()=>halt();
 $('rsres').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){start(RSX.filter(x=>x.k===b.dataset.r));return}
-  if(b.id==='rsclr'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella i progressi';return}if(altrui()){delete vtStu().rs;lSave()}else{OWN={v:1,log:[]};try{localStorage.removeItem('vl-resp')}catch(x){}}draw()}};
+  if(b.id==='rsclr'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella i progressi';return}if(altrui()){delete vtStu().rs;lSave()}else{OWN={v:1,log:[]};try{localStorage.removeItem('vl-resp')}catch(x){}fatto()}draw()}};
 $('rsgo').onclick=async()=>{const v=run;if(!v||v.ph==='va')return;if(v.ph==='fatto'){next();return}const x=v.q[v.i];say('');ensureCtx();
   if(x.mis){if(!stream||!running)await startMic();if(run!==v||v.ph==='va')return;if(!stream){say('Per questa prova serve il microfono. Gli esercizi guidati funzionano anche senza.');return}Object.assign(v,{j:0,res:[]});take()}
   else{v.plan=[{p:'prep',n:CFGR.prep},...x.plan(opt.lv)];v.f=-1;v.tot=v.plan.reduce((a,f)=>a+f.n,0);wake(true)}
@@ -2609,7 +2620,7 @@ function draw(){const a=altrui(),st=a?vtStu():null,L=logs(),busy=!!run,no=a&&!st
   $('rsres').innerHTML=h}
 let hud=0;(function tick(){requestAnimationFrame(tick);const v=run;if(!v||v.ph!=='va')return;const t=performance.now();if(v.who!==vtWid()){halt('Esercizio interrotto: è cambiato chi canta.');return}
   if(!v.q[v.i].mis){guided(t);return}mis(t);if(run===v&&v.ph==='va'&&t-hud>60){hud=t;misHud()}})();
-rsHook.halt=halt;rsHook.draw=draw;rsHook.get=k=>RSX.find(x=>x.k===k);rsHook.secs=(k,l)=>rsHook.get(k).plan(l).reduce((a,f)=>a+f.n,0);
+rsHook.halt=halt;rsHook.draw=draw;rsHook.own=()=>OWN.log;rsHook.get=k=>RSX.find(x=>x.k===k);rsHook.secs=(k,l)=>rsHook.get(k).plan(l).reduce((a,f)=>a+f.n,0);
 // Dal piano di lavoro: la durata vale per questa volta, la scelta salvata non cambia.
 rsHook.start=(k,l)=>{opt.lv=l;$('rslv').value=l;start([rsHook.get(k)])};body(0);draw();
 window.VoiceLoud.rs={CFG:CFGR,EX:RSX,calc,get run(){return run},get log(){return logs()}};
@@ -2709,7 +2720,7 @@ let OWN=null;const valid=o=>!!o&&WKS.includes(o.w)&&GGS.includes(o.g)&&PT.includ
 const clean=o=>{const sx=['m','f','x'].includes(o&&o.sx)?o.sx:'x',p={v:1,d:num(o.d,[0,9e15])?o.d:Date.now(),w:o.w,g:o.g,t:o.t,sx,y:!!o.y,ob:typeof o.ob==='string'?o.ob.slice(0,300):'',R:snap(o.R),log:(Array.isArray(o.log)?o.log:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&num(x.w,[1,12])&&[0,1,2].includes(x.s)).map(x=>({d:x.d,w:x.w,s:x.s}))};return valid(p)?p:null};
 try{const o=JSON.parse(localStorage.getItem('vl-piano')||'null');if(o)OWN=clean(o)}catch(e){}
 const cur=()=>{if(!altrui())return OWN;const a=vtStu();return a&&a.pn?clean(a.pn):null};
-function save(p){if(altrui()){const a=vtStu();if(!a)return;if(p)a.pn=p;else delete a.pn;lSave()}else{OWN=p;try{p?localStorage.setItem('vl-piano',JSON.stringify(p)):localStorage.removeItem('vl-piano')}catch(e){}}}
+function save(p){if(altrui()){const a=vtStu();if(!a)return;if(p)a.pn=p;else delete a.pn;lSave()}else{OWN=p;try{p?localStorage.setItem('vl-piano',JSON.stringify(p)):localStorage.removeItem('vl-piano')}catch(e){}fatto()}}
 const say=t=>$('pnmsg').textContent=t||'',doneIn=(p,n)=>p.log.filter(x=>x.w===n).length;
 // La settimana avanza con le sessioni fatte, non col calendario: chi salta qualche giorno riprende da dove era.
 const week=p=>{for(let n=1;n<=p.w;n++)if(doneIn(p,n)<p.g)return n;return p.w+1};
@@ -2760,7 +2771,7 @@ function form(p,q){const z=q&&!why(q)&&vPeso(q),e=why(q);$('pnnew').hidden=!!p&&
   if(z)$('pnt').options[0].textContent='Tipo di voce: '+z.k+' (dal test)'}
 function draw(){const a=altrui(),st=a?vtStu():null,p=cur(),q=vp(),now=p?week(p):0;
   const line=x=>x?(w=>w>x.w?'Finito: guarda i traguardi':'Settimana '+w+' di '+x.w+', voce '+x.t)(week(x)):'';$('mpn').textContent=IN?'Hai ricevuto un piano':line(OWN)||(why(VPR)?'Nasce dal Voice test':'Da creare, il test è pronto');if(st)$('spnx').textContent=line(st.pn&&clean(st.pn))||(why(st.vt)?'Nasce dal Voice test':'Da creare, il test è pronto');
-  $('pnwho').textContent=a?st?'Piano di '+st.n+'. Resta nella sua scheda.':'Scegli prima un allievo dall\'elenco di Insegno.':'Il piano resta in questo browser.';
+  $('pnwho').textContent=a?st?'Piano di '+st.n+'. Resta nella sua scheda.':'Scegli prima un allievo dall\'elenco di Insegno.':document.documentElement.dataset.ruolo==='studente'?'Il piano resta in questo browser. All\'insegnante arriva solo ciò che scegli di condividere, in Mi alleno.':'Il piano resta in questo browser.';
   $('pnin').hidden=!IN||a;if(IN&&!a)$('pnint').textContent=`Hai ricevuto un piano di ${IN.w} settimane per una voce ${IN.t}.`+(OWN?' Se lo usi, prende il posto del piano che hai adesso.':'');
   form(p,q);$('pnout').hidden=!p||editing;if(!p||editing){$('pnout').innerHTML='';return}
   const W=build(p),P0=phases(p.w),c=Math.min(now,p.w),td=p.log.find(x=>x.d===dkey(clock())),x=W[c-1];let n=0;
@@ -2782,9 +2793,39 @@ $('pnout').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=b
   else if(b.id==='pndel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Conferma: cancella piano e sessioni';return}save(null);say('Piano cancellato.');draw()}};
 $('pnback').onclick=()=>{editing=false;say('');draw()};
 $('pnw').innerHTML=opt(WKS,8,x=>x+' settimane');$('png').innerHTML=opt(GGS,4,x=>x+' giorni a settimana');$('pnt').innerHTML='<option value="">Tipo di voce: dal test</option>'+opt(PT,null,x=>'Tipo di voce: '+x+' (scelto a orecchio)');
-let who=null;pnHook.draw=()=>{const k=vtWid();if(k!==who){who=k;editing=false;$('pnob').value='';$('pnt').value='';say('')}$('pnback').hidden=!cur();draw()};pnHook.draw();
+let who=null;pnHook.draw=()=>{const k=vtWid();if(k!==who){who=k;editing=false;$('pnob').value='';$('pnt').value='';say('')}$('pnback').hidden=!cur();draw()};pnHook.own=()=>OWN&&{w:OWN.w,g:OWN.g,n:week(OWN),log:OWN.log};pnHook.draw();
 window.addEventListener('hashchange',hash);hash();
 window.VoiceLoud.pn={build,aims,why,parse,pack,text,weak,VO,get plan(){return cur()},get week(){const p=cur();return p?week(p):0}};
+})();
+
+// --- progressi che l'allievo condivide con il suo insegnante: cosa parte, come si controlla, come si mostra ---
+// Una riga per giorno, ultime GG giornate: {d: giorno, s: sessione del piano (0 facile, 1 giusta, 2 faticosa), w: sua settimana, r: secondi di respiro,
+// b: S più lunga, x: esercizi fatti, m: punteggio medio}. Mai registrazioni, Voice test, note cantate, obiettivi scritti o dati sulla salute.
+// L'invio e i permessi stanno nello script del login (raccolta progressi) e in firestore.rules.
+(function(){
+const GG=56,back=n=>{const d=new Date(clock());d.setDate(d.getDate()-n);return dkey(d)},SN=[['facile','facili'],['giusta','giuste'],['faticosa','faticose']];
+function own(){const G={},from=back(GG-1),g=k=>G[k]||(G[k]={d:k}),p=pnHook.own();
+  for(const x of p?p.log:[])if(x.d>=from)Object.assign(g(x.d),{s:x.s,w:x.w});
+  for(const x of rsHook.own())if(x.d>=from&&x.t>0){const o=g(x.d);o.r=Math.round((o.r||0)+x.t);if(x.k==='s')o.b=Math.max(o.b||0,x.t)}
+  for(const k in days)if(k>=from&&days[k].en>0)Object.assign(g(k),{x:days[k].en,m:Math.round(days[k].es/days[k].en)});
+  return{v:1,p:p?{w:p.w,g:p.g,n:p.n}:null,g:Object.values(G).sort((a,b)=>a.d<b.d?1:-1).slice(0,GG)}}
+// Ciò che arriva dal database lo ha scritto il telefono di un altro: entrano solo numeri nei limiti e date vere.
+const LM={s:[0,2],w:[1,12],r:[0,86400],b:[0,600],x:[1,999],m:[0,100]},ok=(v,[a,b])=>typeof v==='number'&&v>=a&&v<=b;
+function clean(t){try{const o=JSON.parse(t);if(!o||!Array.isArray(o.g))return null;const p=o.p,S=new Set();
+  return{v:1,p:p&&ok(p.w,[1,12])&&ok(p.g,[1,7])&&ok(p.n,[1,13])?{w:p.w,g:p.g,n:p.n}:null,g:o.g.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!S.has(x.d)&&S.add(x.d)).slice(0,GG).map(x=>{const y={d:x.d};for(const k in LM)if(ok(x[k],LM[k]))y[k]=x[k];return y}).sort((a,b)=>a.d<b.d?1:-1)}}catch(e){return null}}
+// Periodo di 7 giorni: i = 0 gli ultimi sette, 1 i sette prima...
+function sett(D,i){const a=back(i*7+6),b=back(i*7),L=D.g.filter(x=>x.d>=a&&(!i||x.d<=b)),sum=f=>L.reduce((t,x)=>t+(f(x)||0),0),x=sum(x=>x.x);
+  return{gg:L.length,s:[0,1,2].map(k=>L.filter(x=>x.s===k).length),n:L.filter(x=>x.s!=null).length,r:sum(x=>x.r),b:Math.max(0,...L.map(x=>x.b||0)),x,m:x?Math.round(sum(x=>(x.x||0)*(x.m||0))/x):null}}
+const un=(n,a,b)=>n+' '+(n===1?a:b),min=r=>r<60?'meno di un minuto':un(Math.round(r/60),'minuto','minuti');
+function frase(D){const z=sett(D,0),L=[];if(!z.gg)return'Negli ultimi 7 giorni nessun esercizio segnato.';
+  if(z.n)L.push(un(z.n,'sessione','sessioni')+' del piano'+(D.p?' su '+D.p.g+' previste':'')+' ('+z.s.map((n,k)=>n?n+' '+SN[k][n===1?0:1]:'').filter(Boolean).join(', ')+')');else if(D.p)L.push('nessuna sessione del piano su '+D.p.g+' previste');
+  if(z.r)L.push(min(z.r)+' di respiro');if(z.x)L.push(un(z.x,'esercizio','esercizi')+' con '+z.m+' punti su 100 di media');return'Negli ultimi 7 giorni: '+L.join(', ')+'. Giorni attivi: '+z.gg+'.'}
+function html(D){const P=D.p,S=D.g.filter(x=>x.s!=null).slice(0,2),hard=S.length===2&&S.every(x=>x.s===2)&&S[0].d>=back(13);
+  let h=`<p class="prs">${frase(D)}</p><p class="sample">${P?P.n>P.w?'Piano di '+P.w+' settimane finito.':`Piano di lavoro: settimana ${P.n} di ${P.w}.`:'Nessun piano di lavoro in corso.'}</p>`;
+  if(hard)h+='<p class="flag">Le ultime due sessioni sono state faticose: conviene parlarne prima di andare avanti.</p>';if(!D.g.length)return h;
+  h+=`<details><summary>Settimana per settimana</summary><table class="pnt prt"><thead><tr><th>Giorni</th><th>Sessioni</th><th>Respiro</th><th>Esercizi</th></tr></thead><tbody>${[0,1,2,3].map(i=>{const z=sett(D,i);return`<tr><td>${dlab(back(i*7+6))}–${dlab(back(i*7))}</td><td>${z.n||'–'}</td><td>${z.r?Math.max(1,Math.round(z.r/60))+' min':'–'}</td><td>${z.x?z.x+' ('+z.m+')':'–'}</td></tr>`}).join('')}</tbody></table><p class="sample">Tra parentesi il punteggio medio degli esercizi, da 0 a 100.</p></details>
+  <details><summary>Giorno per giorno</summary>${D.g.slice(0,28).map(x=>`<p><b>${dlab(x.d)}</b> ${[x.s!=null?'sessione '+SN[x.s][0]+(x.w?' (settimana '+x.w+')':''):'',x.r?'respiro '+min(x.r):'',x.b?'S più lunga '+c1(x.b)+' s':'',x.x?un(x.x,'esercizio','esercizi')+(x.m!=null?', '+x.m+' punti':''):''].filter(Boolean).join(' · ')||'–'}</p>`).join('')}</details>`;return h}
+window.VoiceLoud.pr={own,clean,sett,html,frase,get stu(){return area==='lezioni'&&scr==='stu'&&!LES?vtStu():null},link(u){const a=vtStu();if(!a||a.uid||AL.al.some(x=>x.uid===u))return;a.uid=u;lSave();window.dispatchEvent(new Event('vl-allievi'))}};
 })();
 
 // --- rapporto approfondito di un file con la sola voce: si calcola con calma su tutto l'audio, non in tempo reale ---
@@ -3401,10 +3442,10 @@ window.VoiceLoud.backup={make:makeBackup,restore:restoreBackup};
 (function(){const A=window.VL_AUTH;if(!A||!A.cfg)return;
 const $=id=>document.getElementById(id),root=document.documentElement,msg=t=>$('gmsg').textContent=t;
 const RN={attesa:'In attesa (non entra)',studente:'Studente',insegnante:'Insegnante',admin:'Admin'},isRoot=u=>A.allow.includes(u),teaches=x=>x.ruolo==='insegnante'||x.ruolo==='admin';
-let F=null,auth=null,ready=null,db=null,me=null,US=[],stud=[],fsErr=false;
+let F=null,auth=null,ready=null,db=null,me=null,US=[],stud=[],fsErr=false,SH=null; // SH: {ins,nome} dell'insegnante, quando chi è entrato è uno studente assegnato
 const ls=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 function setRole(r){if(r)root.dataset.ruolo=r;else delete root.dataset.ruolo;window.dispatchEvent(new Event('vl-ruolo'))}
-function lock(t,wait){ls('vl-auth');ls('vl-ruolo');root.classList.add('vl-lock');setRole(null);$('accsec').hidden=true;$('utp').hidden=true;$('glogin').hidden=!!wait;$('glogin').disabled=false;$('gwait').hidden=!wait;msg(t||"Accedi con il tuo account Google per usare l'app.")}
+function lock(t,wait){ls('vl-auth');ls('vl-ruolo');root.classList.add('vl-lock');setRole(null);SH=null;PC.clear();$('accsec').hidden=true;$('utp').hidden=true;$('glogin').hidden=!!wait;$('glogin').disabled=false;$('gwait').hidden=!wait;msg(t||"Accedi con il tuo account Google per usare l'app.")}
 function unlock(u,r,ins){ls('vl-auth',u.uid);ls('vl-ruolo',r);root.classList.remove('vl-lock');$('accsec').hidden=false;setRole(r);
   $('gwho').textContent=(u.email?'Accesso fatto come '+u.email:'Accesso fatto con Google')+'. Ruolo: '+RN[r].toLowerCase()+'.'+(ins?' Il tuo insegnante è '+ins+'.':'')}
 async function load(){if(window.__vlFirebase)return window.__vlFirebase(); // solo per i test
@@ -3420,14 +3461,14 @@ async function profile(u){const s=await F.getDoc(ref(u.uid));if(s.exists())retur
 let seen=0;
 // L'app può restare aperta per giorni: quando torna in primo piano il ruolo si ricontrolla (non a metà lezione).
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me&&!isRoot(me.uid)&&!window.VoiceLoud.lez.les&&Date.now()-seen>(A.recheck??60000))enter(me)});
-async function enter(u){me=u;seen=Date.now();US=[];stud=[];drawStud();if(!u){lock();return}
+async function enter(u){me=u;seen=Date.now();US=[];stud=[];drawStud();if(!u){lock();return}if(SH&&SH.u!==u.uid){SH=null;shDraw()}
   const boss=isRoot(u.uid),old=localStorage.getItem('vl-auth')===u.uid?A.saved():null;if(boss)unlock(u,'admin');else if(!old)msg('Controllo il tuo accesso…');
   let p=null;try{p=await profile(u);fsErr=false}catch(e){fsErr=true}
   if(me!==u)return; // nel frattempo è uscito o ha cambiato account
   if(boss){await users();return}
   if(!p){if(old)unlock(u,old);else lock('Non riesco a controllare il tuo accesso. Riprova tra poco; se succede ancora, manda questo codice a chi ti ha invitato: '+u.uid,true);return}
   if(!RN[p.ruolo]||p.ruolo==='attesa'){lock('La richiesta di '+(u.email||'accesso')+' è stata inviata. Appena un admin ti abilita, premi Ricontrolla.',true);return}
-  unlock(u,p.ruolo,p.ruolo==='studente'&&p.insNome);if(p.ruolo==='admin')await users();else if(p.ruolo==='insegnante')await myStud()}
+  unlock(u,p.ruolo,p.ruolo==='studente'&&p.insNome);SH=p.ruolo==='studente'&&p.ins?{u:u.uid,ins:p.ins,nome:p.insNome||'il tuo insegnante'}:null;shSync();if(p.ruolo==='admin')await users();else if(p.ruolo==='insegnante')await myStud()}
 ready=start();
 $('glogin').onclick=async()=>{await ready;if(!auth){msg('Serve la connessione a internet per il primo accesso. Riprova quando sei online.');ready=start();return}
   $('glogin').disabled=true;msg('Apro l\'accesso con Google…');const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
@@ -3453,6 +3494,7 @@ function drawUsers(){const n=US.filter(x=>x.ruolo==='attesa').length;$('ubn').te
     const ok=el('button',{className:'plain',textContent:'Conferma: diventa admin e gestisce gli utenti',hidden:true});ok.dataset.f='ok';const d=el('button',{className:'plain',textContent:'Rimuovi utente'});d.dataset.f='del';c.append(ok,d);return c}))}
 // Chi smette di insegnare lascia liberi i suoi studenti, chi non è più studente perde l'insegnante: tutto in una sola scrittura.
 async function save(x,o,done){for(const e of $('utl').querySelectorAll('select,button'))e.disabled=true;um('Salvo…');
+  if(!o)try{await F.deleteDoc(pref(x.id))}catch(e){} // con l'utente se ne vanno i progressi condivisi
   try{const b=F.writeBatch(db);if(o)b.update(ref(x.id),o);else b.delete(ref(x.id));if(teaches(x)&&(!o||o.ruolo&&!teaches(o)))for(const s of await all(F.query(col(),F.where('ins','==',x.id))))if(s.id!==x.id)b.update(ref(s.id),{ins:null,insNome:null});await b.commit();um(done)}
   catch(e){um('Modifica non salvata ('+(e&&e.code||'errore')+'). Controlla la connessione e riprova.');drawUsers();return}
   await users()}
@@ -3466,8 +3508,45 @@ const show=on=>{$('utp').hidden=!on;(on?$('uclose'):$('ubtn')).focus();if(on){um
 $('ubtn').onclick=()=>show(true);$('uclose').onclick=()=>show(false);$('uref').onclick=()=>{um('');users()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('utp').hidden)show(false)});
 // --- studenti assegnati a chi insegna ---
-function drawStud(){const h=$('stl');if(!h)return;h.hidden=!stud.length;$('stll').replaceChildren(...stud.map(s=>{const b=el('button',{textContent:'Crea scheda'});b.dataset.s=s.id;b.hidden=window.VoiceLoud.lez.has(s.id);return el('div',{className:'rrow'},el('span',{},who(s),b.hidden?el('small',{textContent:' · scheda creata'}):''),b)}))}
+function drawStud(){const h=$('stl');if(!h)return;h.hidden=!stud.length;$('stll').replaceChildren(...stud.map(s=>{const b=el('button',{textContent:'Crea scheda'});b.dataset.s=s.id;b.hidden=window.VoiceLoud.lez.has(s.id);return el('div',{className:'rrow'},el('span',{},who(s),b.hidden?el('small',{textContent:' · scheda creata'}):''),b)}));spr()}
 $('stll').onclick=e=>{const s=stud.find(x=>x.id===e.target.dataset.s);if(s)window.VoiceLoud.lez.from(s.id,who(s))};
+// --- progressi condivisi: progressi/{uid dello studente} = {ins: insegnante a cui ha dato il consenso, dev: dispositivo che invia, agg: quando, dati: testo di VoiceLoud.pr.own()} ---
+// Il consenso sta nel browser dello studente (vl-cond = {u,ins,dev,agg,last}, oppure {u,stop:1} se resta da cancellare) e vale per un solo insegnante:
+// se cambia, si cancella tutto e si chiede di nuovo. Se il documento non c'è più (tolto da un altro dispositivo o dall'admin) non si ricrea da solo.
+const pref=u=>F.doc(db,'progressi',u),pr=()=>window.VoiceLoud.pr,cond=()=>{try{const c=JSON.parse(localStorage.getItem('vl-cond'));return c&&me&&c.u===me.uid?c:null}catch(e){return null}},setC=c=>ls('vl-cond',c&&JSON.stringify(c)),shm=t=>$('shm').textContent=t||'',ora=t=>new Date(t).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+let SQ=Promise.resolve(),shT=0;const coda=f=>SQ=SQ.then(f).catch(()=>{}); // una scrittura alla volta: un invio in corso non può ricreare ciò che si sta cancellando
+function shDraw(){const c=cond(),on=!!(c&&!c.stop),n=SH&&SH.nome;$('shp').hidden=!SH&&!(c&&c.stop);if($('shp').hidden)return;
+  $('shst').textContent=on?'I tuoi esercizi arrivano a '+n+(c.agg?'. Ultimo invio: '+ora(c.agg)+'.':'.'):c&&c.stop?'Condivisione fermata. Resta da cancellare ciò che è online.':'Puoi far vedere a '+n+' come ti alleni a casa. Ora non vede nulla.';
+  $('shs').textContent=SH?'Cosa '+(on?'vede':'vedrebbe')+' '+n:'I tuoi esercizi';$('shv').innerHTML=pr().html(pr().own());
+  $('shn').textContent='Partono solo sessioni del piano, minuti di respiro con la S più lunga, esercizi fatti e punteggi delle ultime 8 settimane, segnati su questo dispositivo. Mai registrazioni, Voice test o note cantate. I dati stanno in un archivio online gestito da chi amministra l\'app; dentro l\'app li vede solo l\'insegnante. Puoi smettere quando vuoi e si cancellano. Se sei minorenne, chiedi prima a un genitore.';
+  $('shyes').hidden=on||!SH;$('shyes').textContent='Acconsento: condividi con '+n;$('shno').hidden=!on&&!(c&&c.stop);$('shno').textContent=c&&c.stop?'Riprova a cancellare':'Smetti e cancella i dati online'}
+const scrivi=async c=>{const t=JSON.stringify(pr().own()),agg=Date.now();await F.setDoc(pref(c.u),{ins:c.ins,dev:c.dev,agg,dati:t});const z=cond();if(!(z&&z.stop))setC({...c,agg,last:t})};
+const invia=()=>coda(async()=>{const c=cond();if(!c||c.stop||!SH||c.ins!==SH.ins)return;
+  try{const s=await F.getDoc(pref(c.u)),d=s.exists()?s.data():null,z=cond();if(!z||z.stop||z.dev!==c.dev)return;
+    if(!d||d.ins!==c.ins||d.dev!==c.dev){setC(null);shm(d?'Ora i progressi partono da un altro dispositivo: da qui non invio più nulla.':'La condivisione è stata tolta: da qui non invio più nulla.')}
+    else if(JSON.stringify(pr().own())!==c.last){await scrivi(c);shm('')}}
+  catch(e){shm('Gli ultimi esercizi non sono ancora partiti: riprovo quando torna la connessione.')}shDraw()});
+const cancella=()=>coda(async()=>{const c=cond();if(!c||!c.stop)return;try{await F.deleteDoc(pref(c.u));setC(null);shm(c.perche||'Condivisione fermata: ho cancellato i dati online.')}catch(e){shm('Non ho potuto cancellare i dati online: riprovo quando torna la connessione.')}shDraw()});
+function ferma(perche){setC({u:me.uid,stop:1,perche});shDraw();return cancella()}
+function shSync(){const c=cond();shDraw();if(!c)return;if(c.stop)cancella();else if(!SH||SH.ins!==c.ins)ferma('Il tuo insegnante è cambiato: ho cancellato i dati condivisi con quello di prima.');else invia()}
+$('shyes').onclick=()=>{if(!SH)return;const c={u:me.uid,ins:SH.ins,dev:Math.random().toString(36).slice(2,12)};$('shyes').disabled=true;shm('Invio…');
+  return coda(async()=>{try{await scrivi(c);shm('')}catch(e){shm(e&&e.code==='permission-denied'?'Il database non accetta ancora questi dati: avvisa chi gestisce l\'app. Non ho condiviso nulla.':'Non sono riuscito a condividere: controlla la connessione e riprova.')}$('shyes').disabled=false;shDraw()})};
+$('shno').onclick=()=>ferma('');
+window.addEventListener('vl-fatto',()=>{if(SH)shDraw();if(!cond())return;clearTimeout(shT);shT=setTimeout(invia,A.attesa??3000)});
+window.addEventListener('online',()=>{if(me&&cond())enter(me)});
+// Scheda dell'allievo: i progressi si leggono quando si apre e restano solo in memoria.
+const PC=new Map();let sprW=null;
+function spr(force){const a=pr().stu,s=a&&a.uid&&stud.find(x=>x.id===a.uid),free=a&&!a.uid?stud.filter(x=>!window.VoiceLoud.lez.has(x.id)):[],X=$('sprx'),say=t=>X.replaceChildren(el('p',{textContent:t}));
+  $('sprg').hidden=!a||!a.uid&&!free.length;if(sprW!==(a&&a.id)){sprW=a&&a.id;X.replaceChildren()}if($('sprg').hidden)return;
+  $('sprl').hidden=!!a.uid;$('sprr').hidden=!s;if(!a.uid){say('Per vedere ciò che segna a casa, collega questa scheda al suo account.');const v=$('sprs').value;$('sprs').replaceChildren(...free.map(x=>new Option(who(x),x.id,false,x.id===v)));return}
+  if(!s){say('Non risulta tra gli studenti assegnati a te, oppure manca la connessione.');return}
+  const c=PC.get(s.id);if(c&&c.t)c.t(X,say);else say('Leggo i progressi…');if(c&&(c.busy||!force&&Date.now()-c.at<60000))return;
+  const n={busy:true,at:Date.now(),t:c&&c.t};PC.set(s.id,n);
+  F.getDoc(pref(s.id)).then(q=>{const d=q.exists()?q.data():null,D=d&&pr().clean(d.dati);
+    n.t=!d?(X,say)=>say(a.n+' non condivide ancora i suoi esercizi. Può farlo dal suo telefono: Mi alleno, in fondo all\'elenco.'):!D?(X,say)=>say('I dati arrivati non sono leggibili.'):X=>{X.innerHTML=pr().html(D);X.append(el('p',{className:'sample',textContent:'Aggiornato il '+ora(d.agg)+', dal suo dispositivo.'}))}},
+    e=>{n.at=0;n.t=e&&e.code==='permission-denied'?(X,say)=>say(a.n+' deve ancora darti il consenso, dal suo telefono: Mi alleno, in fondo all\'elenco.'+(root.dataset.ruolo==='admin'?' Se lo ha già dato, controlla di aver pubblicato in Firebase le regole aggiornate.':'')):(X,say)=>say('Non riesco a leggere i progressi: controlla la connessione e premi Aggiorna.')})
+  .then(()=>{n.busy=false;if(PC.get(s.id)!==n)return;const b=pr().stu;if(b&&b.uid===s.id&&n.t)n.t(X,say)})}
+window.addEventListener('vl-scheda',()=>spr());$('sprr').onclick=()=>spr(true);$('sprb').onclick=()=>{const u=$('sprs').value;if(u&&stud.some(x=>x.id===u)){pr().link(u);spr(true)}};
 window.addEventListener('vl-allievi',drawStud);
 window.VoiceLoudAuth={get ready(){return ready},lock,unlock,get users(){return US},get students(){return stud}};
 })();
