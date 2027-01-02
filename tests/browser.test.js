@@ -536,7 +536,15 @@ test('gola in realtà aumentata: trova il viso, mette la laringe sotto il mento,
     await pg.waitForTimeout(400);const d=await G(()=>GolaAR.seen.img);assert.ok(d[0]<im[0]-.01&&d[1]<im[1]-.01,'si sposta verso il dito (immagine a specchio) '+[im,d]);
     const fix=await pg.evaluate(()=>JSON.parse(localStorage.getItem('vl-gola')));assert.equal(fix.length,3);await g.click('#bok');
     fs.mkdirSync(path.join(ROOT,'test-results'),{recursive:true});await pg.screenshot({path:path.join(ROOT,'test-results','telefono-gola.png')});
+    // Nomi (Aldo, 2 gen 2027: «qualche altro dettaglio con nomi»): tutti presenti, dentro lo schermo, mai uno sull'altro, sulla lente o sui comandi.
+    const nomi=()=>G(()=>[...document.querySelectorAll('.tg')].filter(e=>!e.hidden).map(e=>{const r=e.getBoundingClientRect();return{k:e.textContent,a:r.left,b:r.right,c:r.top,d:r.bottom}})),sepa=async N=>{const z=await G(()=>['bot','top','lensb','lensn'].filter(i=>!document.getElementById(i).hidden).map(i=>{const r=document.getElementById(i).getBoundingClientRect();return{k:i,a:r.left,b:r.right,c:r.top,d:r.bottom}}));
+      N.forEach((x,i)=>{assert.ok(x.a>=0&&x.b<=s.w&&x.c>=0,x.k+' dentro');for(const y of [...N.slice(i+1),...z])assert.ok(x.b<=y.a||y.b<=x.a||x.d<=y.c+1||y.d<=x.c+1,x.k+' sopra '+y.k)})};
+    const N=await nomi();assert.deepEqual(N.map(x=>x.k).sort(),['Aritenoidi','Cartilagine cricoide','Cartilagine tiroide','Corde false','Corde vocali','Cricotiroideo','Epiglottide','Membrana tiroioidea','Osso ioide','Palato duro','Palato molle','Trachea','Ugola']);await sepa(N);assert.ok(await G(()=>document.getElementById('bl').offsetTop===document.getElementById('bm').offsetTop),'comandi su una riga');
+    // Ordine anatomico dall'alto in basso, e il cricotiroideo lavora di più sulle note acute.
+    const an=await G(()=>{const o=GolaAR.parts(GolaAR.S).anc;return['palD','ugo','epig','iod','mem','tiro','ctm','cric','trac'].map(k=>o[k][1])});for(const i of [1,3,4,5,6,7,8])assert.ok(an[i]<an[i===3?0:i-1],'ordine '+i+' '+an);
+    await g.click('#bl');await pg.waitForTimeout(200);assert.deepEqual((await nomi()).map(x=>x.k),['Palato molle','Laringe','Corde vocali']);await sepa(await nomi());await g.click('#bl');await pg.waitForTimeout(200);assert.equal((await nomi()).length,0);await g.click('#bl');
     await g.click('#bz');await pg.waitForTimeout(1500);assert.ok(await G(()=>GolaAR.seen.corde[1]-GolaAR.seen.laringe[1])>(s.corde[1]-s.laringe[1])*1.3,'ingrandito');await pg.waitForTimeout(600);await pg.screenshot({path:path.join(ROOT,'test-results','telefono-gola-vicino.png')});
+    {const M=await nomi();assert.ok(M.length>=5);await sepa(M)}
     // Chiudendo la fotocamera si spegne davvero; riaprendo torna la correzione salvata.
     await G(()=>{window.top.__tr=document.getElementById('v').srcObject.getTracks()});await pg.click('#golac');
     assert.deepEqual(await pg.evaluate(()=>window.__tr.map(t=>t.kind+t.readyState)),['videoended']);assert.equal(await pg.locator('#gola').count(),0);assert.ok(await pg.isVisible('#anat'),'torna Anatomia');
