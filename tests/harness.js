@@ -24,7 +24,7 @@ async function open(opt={}){
       connect(){}disconnect(){}}
     w.AudioContext=class{constructor(){this.sampleRate=48000;this.state='running';this.destination={}}get currentTime(){return w.performance.now()/1000}resume(){}createAnalyser(){return new An()}
       createMediaStreamSource(){feed.sig=feed.mic;feed.pos=0;return{connect(){},disconnect(){}}}
-      async decodeAudioData(buf){if(st.decodeFails)throw new Error('bad');const d=files.next;return{duration:d.length/48000,data:d,sampleRate:48000,length:d.length,numberOfChannels:1,getChannelData:()=>d}}
+      async decodeAudioData(buf){if(st.decodeFails)throw new Error('bad');const d=typeof files.next==='function'?files.next():files.next;return{duration:d.length/48000,data:d,sampleRate:48000,length:d.length,numberOfChannels:1,getChannelData:()=>d}}
       createBuffer(ch,n,rate){const d=new Float32Array(n);st.buffers.push({rate,data:d});return{sampleRate:rate,length:n,duration:n/rate,numberOfChannels:ch,data:d,getChannelData:()=>d,copyToChannel(a){d.set(a)}}}
       createOscillator(){const o={type:'',frequency:{value:0},connect(){},start(){st.tones.push(o.frequency.value)},stop(){}};return o}
       createGain(){return{gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){}}}
