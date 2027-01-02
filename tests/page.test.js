@@ -734,7 +734,7 @@ test('due porte: Insegno va da elenco a scheda a lezione, con gli altri strument
   p.click('shw');assert.equal(dove(p),'act');assert.equal(p.$('hwg').value,'Più squillo');assert.equal(p.$('hwbox').open,true);assert.equal(p.$('tabs').hidden,true,'una lezione passata non ha strumenti');p.click('back');assert.equal(dove(p),'stu');await p.wait(20);
   p.click('svt');assert.equal(p.$('main').dataset.tab,'test');assert.equal(p.text('asub'),'Canta Anna');p.click('back');await p.wait(20);
   p.mic(voice({...P.pulita,f0:220}));p.click('lgo');await p.wait(300);assert.equal(p.text('atit'),'Lezione con Anna');assert.equal(p.$('back').hidden,true);assert.deepEqual(vis(p),[]);assert.equal(p.$('lend').hidden,false);assert.equal(p.$('hwbox').open,false,'durante la lezione i compiti restano chiusi');
-  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test','resp','piano','mappa']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
+  p.click('ltools');assert.equal(p.$('ltools').getAttribute('aria-expanded'),'true');assert.deepEqual(vis(p),['lezione','live','qualita','corpo','armo','allena','conf','test','resp','piano','mappa','acuti']);p.click('tab-qualita');p.click('ltools');assert.equal(p.$('main').dataset.tab,'lezione','chiudendo gli strumenti si torna alla lezione');assert.deepEqual(vis(p),[]);
   p.click('lend');await p.wait(80);assert.equal(p.$('back').hidden,false);assert.equal(p.$('tabs').hidden,true);assert.equal(p.$('hwbox').open,true);p.click('back');assert.equal(dove(p),'stu');assert.equal(p.d.querySelectorAll('#lpast [data-l]').length,2,'la lezione appena finita è nella scheda');done(p)});
 
 test('due porte: uscendo da un\'attività il microfono si ferma e la registrazione si salva; il tasto Indietro segue le schermate',async()=>{
@@ -2038,3 +2038,59 @@ test('mappa: le registrazioni di prima danno i mesi passati una volta sola, senz
 test('mappa: in lezione si riempie quella dell\'allievo e mai quella del proprietario',async()=>{
   const p=await open({storage:{'vl-allievi':impAL()}}),q=s=>p.d.querySelector(s);p.mic(voice({...P.pulita,f0:hz(57)}));p.click('ar-lezioni');q('[data-al="1"]').click();p.click('lgo');await p.wait(1300);p.click('ltools');p.click('tab-mappa');await p.wait(40);assert.match(p.text('mpwho'),/Canta: /);p.click('lend');await p.wait(100);
   const al=JSON.parse(p.w.localStorage.getItem('vl-allievi')).al;assert.ok(al.find(a=>a.id===1).mp);assert.equal(Object.keys(al.find(a=>a.id===1).mp.k).length,1);assert.equal(mpLS(p),null);done(p)});
+
+// --- Scala degli acuti ---
+const acP=(alta,leggera,x={})=>({v:1,sex:'m',young:false,R:{bassa:{n:41,d:1},alta:{n:alta,d:1},...(leggera?{leggera:{n:leggera,d:1}}:{})},old:[],...x}),acD=i=>'2026-12-'+String(i).padStart(2,'0');
+const acLog=(k,n,da,e=1,g=3)=>Array.from({length:g},(_,i)=>({d:acD(da+i),k,n,e})),acLS=p=>JSON.parse(p.w.localStorage.getItem('vl-acuti')||'null'),acB=(p,b)=>p.d.querySelector(`#accard [data-b=${b}]`);
+const acOpen=async(log=[],x={})=>{const p=await open({storage:{'vl-voce':JSON.stringify(acP(64,70)),'vl-acuti':JSON.stringify({v:1,g:null,log}),...x}});p.w.VoiceLoud.setClock(()=>new Date(2026,11,28,12));p.click('ar-studio');p.d.querySelector('#m-al [data-act=acuti]').click();return p};
+test('acuti: limiti dal Voice test per uomini, donne e voci in crescita, senza contare le note spinte',async()=>{
+  const p=await open(),A=p.w.VoiceLoud.ac,L=(x,o)=>({...A.limiti(x,o)});
+  assert.deepEqual(L(acP(64,70)),{a:64,l:70,lo:62,g:69,top:76,young:false});assert.equal(L(acP(64,70),{g:72}).g,72);assert.equal(L(acP(64,70),{g:99}).g,76,'traguardo entro il massimo');
+  const f={...acP(71,81),sex:'f'};f.R.bassa.n=55;assert.equal(L(f).a,71,'donne: la voce piena, non quella di testa');assert.equal(L(f).g,76);
+  assert.equal(L({...acP(66,70),R:{...acP(66,70).R,alta:{n:66,str:63,d:1}}}).a,62,'note spinte fuori');const y=L(acP(64,70,{young:true}));assert.equal(y.g,64);assert.equal(y.top,64);assert.equal(A.limiti({v:1,sex:'m',R:{}},null),null);done(p)});
+
+test('acuti: un gradino si conquista in tre giorni facili, e leggera, piena e graffiata si aprono in ordine',async()=>{
+  const p=await open(),A=p.w.VoiceLoud.ac,Z=A.limiti(acP(64,66),null),st=(log,d='2026-12-28',i='2026-12-27')=>A.stato({v:1,log},Z,d,i);
+  let s=st([]);assert.deepEqual([...s.next],['L',65]);assert.equal(s.chiuso('P',65),'');assert.match(s.chiuso('P',66),/Prima serve Fa3 piena/);assert.equal(s.chiuso('L',67),'');assert.match(s.chiuso('L',68),/Sol3 leggera/);assert.match(s.chiuso('P',67),/Sol3 leggera/);assert.match(s.chiuso('G',62),/6 giorni di voce piena: finora 0/);
+  s=st([{d:'2026-12-28',k:'L',n:65,e:1}]);assert.deepEqual([...s.next],['P',65]);s=st([{d:'2026-12-28',k:'L',n:65,e:3}]);assert.equal(s.next,null,'leggera faticosa: niente piena');
+  s=st([{d:'2026-12-28',k:'L',n:65,e:1},{d:'2026-12-28',k:'P',n:65,e:1},{d:'2026-12-28',k:'P',n:65,e:1}]);assert.equal(s.gg('P',65),1,'un giorno vale uno');assert.equal(s.next,null,'per oggi basta');
+  assert.equal(st([...acLog('P',65,1),{d:acD(9),k:'P',n:65,e:3}]).vinto('P',65),true,'conquistata resta');assert.equal(st([...acLog('P',65,1,1,2),{d:acD(9),k:'P',n:65,e:3}]).gg('P',65),1,'tanta fatica toglie un giorno');
+  assert.equal(st([...acLog('P',65,1,2),...acLog('P',65,5,4)]).gg('P',65),0,'con fatica o in falsetto non conta');
+  const sei=[...acLog('P',65,1),...acLog('P',66,5)];s=st(sei);assert.equal(s.chiuso('G',62),'');assert.match(s.chiuso('G',63),/Do♯?3|Re3 graffiata/);assert.match(st([...sei,...acLog('G',62,10)]).chiuso('G',63),/^$/);
+  const g4=[...sei,...acLog('G',62,10),...acLog('G',63,14),...acLog('G',64,18)];assert.match(st(g4).chiuso('G',65),/Sol3 piena e pulita: il graffio va su note/);assert.match(st([...sei,{d:'2026-12-27',k:'G',n:62,e:1}]).chiuso('G',62),/Ieri hai già graffiato/);
+  assert.match(st([...sei,...Array(8).fill({d:'2026-12-28',k:'G',n:62,e:2})]).chiuso('G',62),/Per oggi basta graffio/);
+  const Y=A.limiti(acP(64,70,{young:true}),null),y=A.stato({v:1,log:sei},Y,'2026-12-28','2026-12-27');assert.match(y.chiuso('G',62),/voce in crescita/);assert.equal(y.next,null);assert.equal(y.tutto,true);done(p)});
+
+test('acuti: la prova riesce solo con la nota tenuta e il suono giusto, e il motivo è chiaro',async()=>{
+  const p=await open(),A=p.w.VoiceLoud.ac,run=(k,f,secs=4)=>{const r={k,n:72,t:0,voce:0,M:[],H:[],h:0,best:0,buco:0,x:0,s:0};let y='';for(let t=0;t<secs&&!y;t+=.02)y=A.passo(r,{ok:true,m:72,x:false,s:false,...f(t)},.02);return[y,y?r.t:A.motivo(r)]};
+  let r=run('P',()=>({}));assert.equal(r[0],'ok');assert.ok(Math.abs(r[1]-2)<.05);assert.equal(run('P',t=>t%.6<.15?{ok:false}:{})[0],'ok','un buco breve non conta');assert.match(run('P',t=>t%1<.4?{ok:false}:{})[1],/durata 0,6 secondi: ne servono 2/);
+  assert.match(run('P',()=>({x:true}))[1],/uscita graffiata/);assert.match(run('G',()=>({}))[1],/uscita pulita/);r=run('G',()=>({x:true}));assert.equal(r[0],'ok');assert.ok(Math.abs(r[1]-1)<.05);assert.match(run('P',()=>({s:true}))[1],/sembra spinto/);
+  assert.match(run('P',()=>({ok:false,m:60}))[1],/un'ottava sotto/);assert.match(run('P',()=>({ok:false,m:70}))[1],/2 semitoni sotto/);assert.match(run('P',()=>({ok:false,m:null}))[1],/Non ti ho sentito/);assert.equal(run('P',t=>({x:t<1.5}))[0],'ok','si può ripulire la nota strada facendo');done(p)});
+
+test('acuti: con la voce distorta la nota si riconosce dalle armoniche anche quando quella dal vivo salta',async()=>{
+  // Come il Do5 del video di Aldo: prima armonica debole, seconda fortissima, righe a un terzo della nota.
+  const N=48000*2,x=new Float32Array(N),f=hz(72);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647-.5,L=[[1,0],[2,22],[3,15],[4,5],[5,-4],[6,0],[1/3,-2],[2/3,2],[4/3,-1],[5/3,4],[7/3,6]];
+  for(let i=0;i<N;i++){let v=0;for(const[k,d]of L)v+=10**(d/20)*Math.sin(2*Math.PI*f*k*i/48000+k);x[i]=v*.012+rnd()*.05}
+  const p=await open(),V=p.w.VoiceLoud,A=V.ac;p.mic(x);p.click('mic');await p.wait(700);assert.ok(Math.abs(V.S.m-72)>1,'dal vivo sbaglia: '+V.S.m);assert.equal(A.giusta(72),true);assert.equal(A.ruvida(72),true);for(const n of[60,65,67,79,84])assert.equal(A.pettine(n),false,'nota '+n);
+  for(const[pr,n]of[['overdrive',60],['belt',64],['falsetto',69]]){p.mic(voice({...P[pr],f0:hz(n)}));await p.wait(500);assert.equal(A.giusta(n),true,pr);assert.equal(A.ruvida(n),false,pr+' è pulita');for(const d of[-12,-7,-5,5,7,12])assert.equal(A.giusta(n+d),false,pr+' '+d)}done(p)});
+
+test('acuti: dalla domanda sulla voce alla prova col microfono, giudizio e registro; i tre falliti chiudono la nota per oggi',async()=>{
+  const p=await acOpen();p.mic(voice({...P.pulita,f0:hz(65)}));assert.equal(p.text('atit'),'Scala degli acuti');assert.match(p.text('accard'),/com'è la voce oggi/);acB(p,'bene').click();assert.equal(acLS(p).ok,'2026-12-28');assert.match(p.text('accard'),/Leggera.*Fa3/);
+  acB(p,'suona').click();assert.ok(Math.abs(p.st.tones.at(-1)-hz(65))<.5);acB(p,'via').click();await p.wait(300);assert.ok(p.w.VoiceLoud.ac.run);assert.match(p.text('accard'),/Ascolta la nota/);assert.equal(acLS(p).log.length,0);
+  p.w.VoiceLoud.ac.CA.attesa=.2;for(let i=0;i<60&&!acB(p,'e1');i++)await p.wait(100);assert.match(p.text('accard'),/Fa3 leggera: riuscita/);assert.equal(acB(p,'e4'),null,'falsetto si chiede solo sulla piena');acB(p,'e1').click();
+  assert.deepEqual(acLS(p).log,[{d:'2026-12-28',k:'L',n:65,e:1}]);assert.match(p.text('accard'),/Piena e pulita.*Fa3/);assert.ok(p.d.querySelector('[data-c=L65] i'),'provata oggi');
+  p.mic(voice({...P.pulita,f0:hz(60)}));p.w.VoiceLoud.ac.CA.finestra=.6;for(let j=0;j<3;j++){acB(p,'via').click();await p.wait(50);for(let i=0;i<40&&p.w.VoiceLoud.ac.run;i++)await p.wait(60);assert.match(p.text('accard'),/5 semitoni sotto/)}
+  assert.match(p.text('accard'),/Tre tentativi/);assert.deepEqual(acLS(p).log[1],{d:'2026-12-28',k:'P',n:65,e:0});acB(p,'ok').click();assert.match(p.text('accard'),/Per oggi basta/);
+  p.d.querySelector('[data-c=P67]').click();assert.match(p.text('accard'),/Nota scelta.*Prima serve Fa♯3 piena/);assert.equal(acB(p,'via'),null);p.$('acg').value='72';p.$('acg').dispatchEvent(new p.w.Event('change'));assert.equal(acLS(p).g,72);assert.ok(p.d.querySelector('[data-c=G72]'));
+  p.d.querySelector('[data-c=L65]').click();acB(p,'via').click();await p.wait(80);assert.ok(p.w.VoiceLoud.ac.run);p.click('back');await p.wait(60);assert.equal(p.w.VoiceLoud.ac.run,null,'uscendo si ferma');assert.match(p.text('mac'),/Piena fino a Mi3, traguardo Do4/);
+  p.d.querySelector('#m-al [data-act=acuti]').click();p.click('acclr');assert.equal(acLS(p).log.length,2);p.click('acclr');assert.equal(acLS(p).log.length,0);done(p)});
+
+test('acuti: voce roca, alcol o dolore chiudono la giornata e il motivo non viene mai salvato',async()=>{
+  const p=await acOpen();for(const[b,t]of[['roca',/foniatra/],['alcol',/attenua il dolore/]]){acB(p,b).click();assert.match(p.text('accard'),/Per oggi la scala è chiusa/);assert.match(p.text('accard'),t);assert.deepEqual(Object.keys(acLS(p)).sort(),['g','log','st','v']);assert.doesNotMatch(p.w.localStorage.getItem('vl-acuti'),/roca|alcol|male/);acB(p,'riapri').click();assert.match(p.text('accard'),/com'è la voce/)}
+  acB(p,'bene').click();p.mic(voice({...P.pulita,f0:hz(65)}));p.w.VoiceLoud.ac.CA.attesa=.1;acB(p,'via').click();for(let i=0;i<60&&!acB(p,'male');i++)await p.wait(100);acB(p,'male').click();assert.match(p.text('accard'),/chiusa.*dolore/);assert.equal(acLS(p).log.length,0);assert.equal(acLS(p).ok,undefined);
+  p.w.VoiceLoud.setClock(()=>new Date(2026,11,29,12));p.click('back');await p.wait(40);p.d.querySelector('#m-al [data-act=acuti]').click();assert.match(p.text('accard'),/com'è la voce/,'il giorno dopo si riapre');done(p)});
+
+test('acuti: senza Voice test lo chiede; la scala dell\'allievo resta separata da quella del proprietario',async()=>{
+  const p=await open({storage:{'vl-allievi':JSON.stringify({v:1,al:[{id:1,n:'Anna',c:1,vt:{...acP(71,81),sex:'f'}}],les:[]})}});p.click('ar-studio');assert.equal(p.text('mac'),'Prima serve il Voice test');p.d.querySelector('#m-al [data-act=acuti]').click();assert.equal(p.$('acneed').hidden,false);assert.equal(p.$('acbody').hidden,true);p.click('actest');assert.equal(p.text('atit'),'Voice test');
+  p.click('back');await p.wait(40);p.d.querySelector('#menu [data-up]').click();await p.wait(40);p.click('ar-lezioni');p.d.querySelector('#lstud [data-al="1"]').click();assert.match(p.text('sacx'),/Da Si3 verso Mi4/);p.click('sac');assert.match(p.text('acwho'),/Canta: Anna/);acB(p,'bene').click();
+  assert.ok(JSON.parse(p.w.localStorage.getItem('vl-allievi')).al[0].ac.ok);assert.equal(acLS(p),null);done(p)});

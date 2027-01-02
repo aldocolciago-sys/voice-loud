@@ -120,6 +120,14 @@ App web in un solo file (`index.html`, nessuna libreria tranne Firebase Auth e F
 - La voce distorta non allarga la mappa (la nota dal vivo salta sulle sotto-armoniche).
 - Segnali di fatica: spinta (`S.press`, `S.strain`) e nota che balla almeno il doppio del solito di chi canta, su due tenute o più. Sui 45 esempi di `esempi/`, con gli esempi dello stesso cantante uniti, nessun falso allarme, ma i professionisti non faticano e quasi nessuno ha abbastanza note per il confronto: mai verificati su una voce che fatica davvero. La spinta scatta di rado, anche nel belting.
 
+## Scala degli acuti
+- Richiesta di Aldo (2 gen 2027): gli acuti distorti gli riuscivano una sera e di solito no. Vista `acuti` in tutte e due le porte, modulo prima di Respiro (`VoiceLoud.ac`). Il resto dell'app lo chiama solo con `acHook` (`tick`, `draw`, `halt`).
+- Ogni nota in tre passi: leggera (`L`), piena (`P`), graffiata (`G`). Limiti dal Voice test di chi canta (`limiti`): mai note fisse. Voce in crescita: niente oltre ciò che tiene già e niente graffio.
+- `vl-acuti` per il proprietario, campo `ac` dell'allievo: solo il registro delle prove; `stato` ricava tutto da lì. Un gradino vale tre giorni facili; il graffio si apre dopo sei giorni di voce piena, con due semitoni di margine, mai due giorni di fila. Soglie in `CA`, scelte a mano, mai verificate da un insegnante.
+- Dolore, voce roca e alcol chiudono la giornata (`st`), ma il motivo non si salva mai: è un dato sulla salute.
+- Con la voce distorta la nota dal vivo non basta: sul video di Aldo (Do5 e La4, non nel repository) era giusta nel 9% e 0% degli istanti. `pettine` cerca le armoniche della nota chiesta: 100% e circa 80%, e 88-100% sulle quattro note distorte di `esempi/`; sulle due note pulite provate nessuna nota sbagliata accettata. Con l'urlo di un esempio accetta anche l'ottava sotto.
+- L'app non distingue con certezza voce piena e falsetto: lo chiede. I segnali di spinta in gola non bocciano il graffio, perché scattano anche quando la nota dal vivo salta.
+
 ## Respiro
 - Vista `resp` in tutte e due le porte, modulo in fondo a `index.html` (`RSX` = esercizi, `VoiceLoud.rs` per i test). Guidati (`plan`, fasi in secondi, senza microfono) e prove col microfono (`mis`). Il resto dell'app lo chiama solo con `rsHook.halt` (da `haltOwn` e `setTab`) e `rsHook.draw`.
 - Progressi: `vl-resp` per il proprietario, campo `rs` dell'allievo in `vl-allievi`. Opzioni: `vl-ropt`.

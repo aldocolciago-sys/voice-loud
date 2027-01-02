@@ -291,7 +291,7 @@ test('telefono: scomposizione di un file vero in armoniche e formanti, ascolto d
 
 test('telefono 360px: ogni tab senza sbordare, con Registra, Riascolta e Storico sempre a portata di dito',async()=>{
   const {pg,ctx,errs}=await page(360,780,true);
-  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano','diario','mappa'];
+  await tab(pg,'live');const tabs=['live','qualita','corpo','armo','allena','conf','test','resp','piano','diario','mappa','acuti'];
   assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#tabs [data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t)),CANTA,'viste di Canta');
   await pg.click('#mic');await pg.waitForFunction(()=>document.getElementById('nn').textContent==='La2',null,{timeout:8000});
   await pg.click('#rec');await pg.waitForTimeout(1500);await pg.click('#rec');await pg.waitForFunction(()=>!document.getElementById('replay').hidden);
@@ -542,6 +542,14 @@ test('gola in realtà aumentata: trova il viso, mette la laringe sotto il mento,
     assert.deepEqual(await pg.evaluate(()=>window.__tr.map(t=>t.kind+t.readyState)),['videoended']);assert.equal(await pg.locator('#gola').count(),0);assert.ok(await pg.isVisible('#anat'),'torna Anatomia');
     await pg.click('#vG');const g2=await (await pg.waitForSelector('#gola')).contentFrame();await fino(g2,()=>!!window.GolaAR,8000);await pg.waitForTimeout(600);assert.deepEqual(await g2.evaluate(()=>GolaAR.fix),fix);
     await pg.keyboard.press('Escape');assert.equal(await pg.isVisible('#golap'),false);assert.deepEqual(ext,[],'nessun altro sito');assert.deepEqual(errs,[])}finally{await b.close()}});
+
+test('acuti: su telefono e computer sta nello schermo, i pulsanti si toccano bene e la prova ascolta il microfono',async()=>{
+  const g=(k,n,a,c=3)=>Array.from({length:c},(_,i)=>({d:'2026-12-'+String(a+i).padStart(2,'0'),k,n,e:1})),log=[...g('L',65,1),...g('P',65,1),...g('P',66,4),...g('G',62,8),...g('P',67,8,2)];
+  for(const[w,h,m]of[[360,780,true],[1366,768,false]]){const{pg,ctx,errs}=await page(w,h,m);await pg.evaluate(log=>{localStorage.setItem('vl-voce',JSON.stringify({v:1,sex:'m',young:false,R:{bassa:{n:41,d:1},alta:{n:64,d:1},leggera:{n:72,d:1}},old:[]}));localStorage.setItem('vl-acuti',JSON.stringify({v:1,g:72,log}));localStorage.setItem('vl-not','en')},log);await pg.reload();await tab(pg,'acuti');
+    await pg.click('#accard [data-b=bene]');assert.match(await pg.innerText('#accard'),/G4/);assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sborda a '+w);
+    assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('#acsec button,#acsec select')].filter(e=>e.offsetParent&&(e.getBoundingClientRect().height<44||e.scrollWidth>e.clientWidth+1)).map(e=>e.textContent)),[]);
+    await pg.evaluate(()=>scrollTo(0,0));await pg.screenshot({path:path.join(ROOT,'test-results',`acuti-${w}.png`),fullPage:m});
+    await pg.click('#accard [data-b=via]');await pg.waitForFunction(()=>/sali|scendi/.test((document.getElementById('acnow')||{}).textContent),null,{timeout:8000});await pg.click('#accard [data-b=stop]');assert.equal(await pg.evaluate(()=>VoiceLoud.ac.run),null);assert.deepEqual(errs,[]);await ctx.close()}});
 
 test('mappa: su telefono e computer sta nello schermo, si tocca una nota e il microfono la riempie',async()=>{
   const c=(a,b,f)=>{const o={};for(let n=a;n<=b;n++)for(let v=f(n)[0];v<=f(n)[1];v++)o[n+','+v]=[n%5?1.2:.8,f(n)[2]&&v>f(n)[1]-3?1:0];return o},k={'2026-11':{c:c(47,61,n=>[-15+Math.round(Math.abs(n-53)/3),-6-Math.round(Math.abs(n-56)/3)])},'2027-01':{c:c(44,65,n=>[-17+Math.round(Math.abs(n-53)/3),n>61?-5:-5-Math.round(Math.max(0,57-n)/3),n>61])}};
